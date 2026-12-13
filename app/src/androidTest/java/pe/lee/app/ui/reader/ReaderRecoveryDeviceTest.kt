@@ -1,7 +1,10 @@
 package pe.lee.app.ui.reader
 
+import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -20,10 +23,14 @@ class ReaderRecoveryDeviceTest {
             val document = PdfDocument()
             try {
                 val page = document.startPage(PdfDocument.PageInfo.Builder(320, 180, 1).create())
+                page.canvas.drawText("Lee.pe", 24f, 48f, Paint().apply { textSize = 20f })
                 document.finishPage(page)
                 original.outputStream().use(document::writeTo)
             } finally {
                 document.close()
+            }
+            PdfRenderer(ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY)).use { renderer ->
+                assertEquals(1, renderer.pageCount)
             }
             copy.writeText("incomplete")
             val handle = runBlocking { openReaderPdf(context, Uri.fromFile(original), Uri.fromFile(copy)) }
