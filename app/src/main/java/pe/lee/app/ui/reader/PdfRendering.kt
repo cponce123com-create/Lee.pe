@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import kotlin.coroutines.coroutineContext
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -304,18 +306,7 @@ private suspend fun openSeekableCopy(context: Context, uri: Uri, sourceSizeBytes
         }
         context.contentResolver.openInputStream(uri)?.use { input ->
             copy.outputStream().use { output ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                var copiedBytes = 0L
-                while (true) {
-                    coroutineContext.ensureActive()
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    if (copiedBytes + count > availableBytes) {
-                        throw IOException(context.getString(R.string.pdf_open_no_space))
-                    }
-                    output.write(buffer, 0, count)
-                    copiedBytes += count
-                }
+                copyPdfBytes(input, output, availableBytes)
             }
         } ?: throw IOException(context.getString(R.string.pdf_open_read_failed))
         coroutineContext.ensureActive()
@@ -323,5 +314,19 @@ private suspend fun openSeekableCopy(context: Context, uri: Uri, sourceSizeBytes
         PdfHandle(openRenderer(descriptor), copy).also { transferred = true }
     } finally {
         if (!transferred) copy.delete()
+    }
+}
+
+internal suspend fun copyPdfBytes(input: InputStream, output: OutputStream, availableBytes: Long) {
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    var remaining = availableBytes
+    while (true) {
+        coroutineContext.ensureActive()
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count == 0) throw IOException("PDF provider made no progress")
+        if (count > remaining) throw IOException("Insufficient space for the temporary PDF")
+        output.write(buffer, 0, count)
+        remaining -= count
     }
 }

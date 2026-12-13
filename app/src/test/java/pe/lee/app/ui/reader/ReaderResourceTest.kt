@@ -1,11 +1,14 @@
 package pe.lee.app.ui.reader
 
+import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -111,5 +114,34 @@ class ReaderResourceTest {
             }
         }
         assertEquals(listOf("copy"), calls)
+    }
+
+    @Test
+    fun exactSpaceBudgetAcceptsMultipleChunks() = runBlocking {
+        val bytes = ByteArray(DEFAULT_BUFFER_SIZE + 1) { it.toByte() }
+        val output = ByteArrayOutputStream()
+        copyPdfBytes(bytes.inputStream(), output, bytes.size.toLong())
+        assertArrayEquals(bytes, output.toByteArray())
+    }
+
+    @Test
+    fun oversizedStreamNeverWritesBeyondBudget() {
+        val bytes = ByteArray(DEFAULT_BUFFER_SIZE + 1)
+        val output = ByteArrayOutputStream()
+        assertThrows(IOException::class.java) {
+            runBlocking { copyPdfBytes(bytes.inputStream(), output, DEFAULT_BUFFER_SIZE.toLong()) }
+        }
+        assertEquals(DEFAULT_BUFFER_SIZE, output.size())
+    }
+
+    @Test(timeout = 5_000)
+    fun stalledProviderStopsInsteadOfLooping() {
+        val input = object : InputStream() {
+            override fun read(): Int = -1
+            override fun read(bytes: ByteArray, offset: Int, length: Int): Int = 0
+        }
+        assertThrows(IOException::class.java) {
+            runBlocking { copyPdfBytes(input, ByteArrayOutputStream(), 1L) }
+        }
     }
 }

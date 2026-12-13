@@ -7,12 +7,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** Only transfer ownership after the caller resumes. Cancellation can discard an IO result in transit. */
-internal suspend fun <S : Any, R : Any> openReaderResource(
-    original: S,
-    offline: S?,
-    release: (R) -> Unit,
-    open: suspend (S) -> R,
-): R {
+internal suspend fun <S : Any, R : Any> openReaderResource(original: S, offline: S?, release: (R) -> Unit, open: suspend (S) -> R): R {
     var pending: R? = null
     return try {
         val result = withContext(Dispatchers.IO) {
