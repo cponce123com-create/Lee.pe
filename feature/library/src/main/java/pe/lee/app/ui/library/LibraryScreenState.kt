@@ -36,10 +36,7 @@ private const val DEFAULT_DAILY_GOAL_MINUTES = 30
 private const val MIN_DAILY_GOAL_MINUTES = 5
 private const val MAX_DAILY_GOAL_MINUTES = 240
 
-internal class OrganizingBookSelection(
-    private val selectedId: MutableState<String?>,
-    private val books: List<LocalBook>,
-) {
+internal class OrganizingBookSelection(private val selectedId: MutableState<String?>, private val books: List<LocalBook>) {
     var value: LocalBook?
         get() = selectedId.value?.let { id -> books.firstOrNull { it.id == id } }
         set(book) {
