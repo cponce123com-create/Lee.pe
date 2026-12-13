@@ -276,31 +276,7 @@ internal fun LibraryProcessDialogs(
         AlertDialog(
             onDismissRequest = { if (!backupBusy.value) backupPreview.value = null },
             title = { Text(stringResource(R.string.backup_confirm_restore_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        pluralStringResource(
-                            R.plurals.backup_books_count,
-                            selected.archive.snapshot.books.size,
-                            selected.archive.snapshot.books.size,
-                        ),
-                    )
-                    Text(pluralStringResource(R.plurals.backup_exact_matches_count, selected.exactMatches, selected.exactMatches))
-                    Text(pluralStringResource(R.plurals.backup_title_matches_count, selected.titleMatches, selected.titleMatches))
-                    Text(pluralStringResource(R.plurals.backup_unavailable_books_count, selected.unavailable, selected.unavailable))
-                    Text(
-                        pluralStringResource(
-                            R.plurals.backup_annotations_count,
-                            selected.archive.snapshot.annotations.size,
-                            selected.archive.snapshot.annotations.size,
-                        ),
-                    )
-                    Text(
-                        stringResource(R.string.backup_restore_safety_notice),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
+            text = { BackupMatchSummary(selected) },
             confirmButton = {
                 TextButton(
                     enabled = !backupBusy.value && selected.exactMatches + selected.titleMatches > 0,

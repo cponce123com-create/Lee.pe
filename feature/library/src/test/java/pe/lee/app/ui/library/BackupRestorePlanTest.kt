@@ -47,6 +47,19 @@ class BackupRestorePlanTest {
     }
 
     @Test
+    fun reviewListsOnlyBooksMatchedByTitle() {
+        val other = book.copy(id = "other", title = "Otro", uri = "different")
+        val missing = book.copy(id = "missing", title = "Falta", uri = "missing")
+        val saved = listOf(book, other, missing)
+        val archive = LocalBackupArchive(LocalBackupSnapshot(saved, emptyList(), emptyList()), emptyMap(), null)
+        val planned = LocalBackupMatcher(listOf(book, other.copy(uri = "local"))).plan(saved)
+        val preview = LocalBackupPreview(archive, planned.backupTargets())
+        assertEquals(listOf(other), preview.titleBooks)
+        assertEquals(1, preview.exactMatches)
+        assertEquals(1, preview.unavailable)
+    }
+
+    @Test
     fun repeatedSessionsWriteOnceAndUseMaximumInAnyOrder() {
         val records = listOf(session, session.copy(durationSeconds = 120), session.copy(durationSeconds = 100))
         val expected = session.copy(bookUri = "local", durationSeconds = 120)

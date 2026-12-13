@@ -48,7 +48,11 @@ internal data class LocalLibraryRestoreResult(val merge: LocalBackupMergeReport,
 
 internal data class LocalBackupPreview(val archive: LocalBackupArchive, val targets: Map<String, BackupTarget>) {
     val exactMatches = targets.count { it.key == it.value.uri }
-    val titleMatches = targets.size - exactMatches
+    val titleBooks = archive.snapshot.books.filter { book ->
+        val target = targets[book.uri]
+        target != null && target.uri != book.uri
+    }
+    val titleMatches = titleBooks.size
     val unavailable = archive.snapshot.books.size - targets.size
 }
 
