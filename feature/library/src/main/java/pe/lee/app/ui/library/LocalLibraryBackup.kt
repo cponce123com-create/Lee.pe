@@ -438,7 +438,8 @@ internal object LocalLibraryBackup {
                 validBoolean("pdf-continuous:")
                 if (o.has("audioPositionMs") && !o.isNull("audioPositionMs")) {
                     val value = o.get("audioPositionMs")
-                    if (value !is Number || value.toDouble() != value.toLong().toDouble() ||
+                    if (value !is Number ||
+                        value.toDouble() != value.toLong().toDouble() ||
                         value.toLong() !in 0L..315_360_000_000L
                     ) {
                         throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)

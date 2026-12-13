@@ -47,8 +47,7 @@ internal fun restoredPdfPage(book: ReaderBook?, legacyPage: Int, count: Int): In
     return saved.coerceIn(0, count.coerceAtLeast(1) - 1)
 }
 
-internal fun pdfProgress(page: Int, count: Int): Float =
-    if (count <= 1) 0f else page.coerceIn(0, count - 1).toFloat() / (count - 1)
+internal fun pdfProgress(page: Int, count: Int): Float = if (count <= 1) 0f else page.coerceIn(0, count - 1).toFloat() / (count - 1)
 
 /** A valid locator may include a fragment even when the spine only lists its document. */
 internal fun <T : Any> resolveEpubLocator(
