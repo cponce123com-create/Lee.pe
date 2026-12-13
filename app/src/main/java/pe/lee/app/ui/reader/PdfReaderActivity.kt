@@ -96,14 +96,13 @@ internal fun PdfReaderScreen(
     var panOffset by screenState.panOffset
     var loading by screenState.loading
     var rendering by screenState.rendering
-    var errorMessage by screenState.errorMessage
+    var errorMessageRes by screenState.errorMessageRes
     var readerControlsVisible by screenState.readerControlsVisible
     var selectionMode by screenState.selectionMode
     val renderMutex = remember { Mutex() }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val pdfRenderFailedMessage = stringResource(R.string.pdf_render_failed)
     val pdfSearchEmptyQueryMessage = stringResource(R.string.pdf_search_empty_query)
     val pdfSearchRequiresAndroid15Message = stringResource(R.string.pdf_search_requires_android15)
     val pdfSearchInProgressMessage = stringResource(R.string.pdf_search_in_progress_document)
@@ -113,8 +112,8 @@ internal fun PdfReaderScreen(
     LaunchedEffect(viewModel, uri) { viewModel.openBook(uri.toString()) }
 
     // Do not count reading time on the error screen or while the PDF is loading (A-28).
-    LaunchedEffect(loading, errorMessage, pageCount) {
-        onReadingVisibilityChange(!loading && errorMessage == null && pageCount > 0)
+    LaunchedEffect(loading, errorMessageRes, pageCount) {
+        onReadingVisibilityChange(!loading && errorMessageRes == null && pageCount > 0)
     }
 
     LaunchedEffect(pageIndex) { panOffset = Offset.Zero }
@@ -143,11 +142,11 @@ internal fun PdfReaderScreen(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: IOException) {
-            errorMessage = context.getString(pdfOpenFailureMessage(failure))
+            errorMessageRes = pdfOpenFailureMessage(failure)
         } catch (denied: SecurityException) {
-            errorMessage = context.getString(pdfOpenFailureMessage(denied))
+            errorMessageRes = pdfOpenFailureMessage(denied)
         } catch (_: Exception) {
-            errorMessage = context.getString(R.string.pdf_open_failed)
+            errorMessageRes = R.string.pdf_open_failed
         }
         loading = false
     }
@@ -218,7 +217,7 @@ internal fun PdfReaderScreen(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            errorMessage = pdfRenderFailedMessage
+            errorMessageRes = R.string.pdf_render_failed
         } finally {
             rendering = false
         }
@@ -285,8 +284,8 @@ internal fun PdfReaderScreen(
         }
     }
 
-    errorMessage?.let { message ->
-        ReaderErrorScreen(stringResource(R.string.pdf_open_failed_title), message, onRetry, onBack)
+    errorMessageRes?.let { messageRes ->
+        ReaderErrorScreen(stringResource(R.string.pdf_open_failed_title), stringResource(messageRes), onRetry, onBack)
         return
     }
 
