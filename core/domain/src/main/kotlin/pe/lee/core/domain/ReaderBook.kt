@@ -9,6 +9,7 @@ data class ReaderBook(
     val readProgress: Float,
     val epubLocator: String?,
     val pdfPageIndex: Int,
+    val lastOpenedAt: Long? = null,
 )
 
 /** Operations the EPUB and PDF readers need from the local book store. */

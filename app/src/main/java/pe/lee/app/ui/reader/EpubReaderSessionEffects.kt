@@ -12,6 +12,7 @@ import android.view.MenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -42,12 +43,10 @@ import pe.lee.app.R
 import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.ui.audio.TtsPlaybackService
 import pe.lee.core.domain.ReaderAnnotation
+import pe.lee.core.domain.readingProgressOr
 import pe.lee.feature.sharecard.R as ShareCardR
 import pe.lee.feature.sharecard.navigation.ShareCardArgs
 import pe.lee.feature.sharecard.navigation.shareCardIntent
-
-/** Minimum interval between locator persists; scroll mode emits continuously. */
-private const val LOCATOR_SAVE_INTERVAL_MS = 2_000L
 
 @OptIn(ExperimentalReadiumApi::class)
 @Composable
@@ -135,35 +134,18 @@ internal fun EpubReaderSessionEffects(
             val savedBook = viewModel.findBook(uri.toString())
             viewModel.markOpened(uri.toString(), System.currentTimeMillis())
             val legacyLocatorJson = settings.getString(SettingsRepository.Store.LIBRARY, ReaderActivity.locatorPreferenceKey(uri), null)
-            val locatorJson = savedBook?.epubLocator ?: legacyLocatorJson
-            val parsedLocator = locatorJson?.let {
-                runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull()
-            }
-            // A locator from another edition or book can parse fine yet point to a
-            // resource that does not exist here; opening it leaves a blank page and
-            // the bad value stays in Room forever (A-34).
-            val initialLocator = parsedLocator?.takeIf { candidate ->
-                val target = candidate.href.toString()
-                opened.readingOrder.any { link -> link.href.toString() == target }
-            }
+            val initialLocator = resolveEpubLocator(
+                savedBook?.epubLocator,
+                legacyLocatorJson,
+                opened.readingOrder.map { it.href.toString() },
+                parse = { Locator.fromJSON(JSONObject(it)) },
+                href = { it.href.toString() },
+            )
             val preferencesJson = settings.getString(SettingsRepository.Store.LIBRARY, ReaderActivity.preferencesPreferenceKey(uri), null)
             session.epubPreferences.value = preferencesJson?.let { json ->
                 runCatching { EpubPreferencesSerializer().deserialize(json) }.getOrNull()
             } ?: EpubPreferences()
-            session.progress.value = (
-                initialLocator?.locations?.totalProgression
-                    ?: savedBook?.readProgress?.toDouble()
-                    ?: 0.0
-                ).toFloat().coerceIn(0f, 1f)
-
-            if (savedBook?.epubLocator.isNullOrBlank() && legacyLocatorJson != null && initialLocator != null) {
-                viewModel.saveProgress(
-                    uri = uri.toString(),
-                    locatorJson = legacyLocatorJson,
-                    progress = session.progress.value,
-                    openedAt = System.currentTimeMillis(),
-                )
-            }
+            session.progress.value = readingProgressOr(initialLocator?.locations?.totalProgression, savedBook?.readProgress ?: 0f)
 
             val selectionActionCallback = object : BaseActionModeCallback() {
                 private var actionJob: kotlinx.coroutines.Job? = null
@@ -452,52 +434,39 @@ internal fun EpubReaderSessionEffects(
         current.sleepTimerMinutes.collect { minutes -> session.ttsTimerMinutes.value = minutes }
     }
 
-    LaunchedEffect(session.navigator.value) {
-        val reader = session.navigator.value ?: return@LaunchedEffect
-        // Scroll mode emits a locator several times per second. Persisting each
-        // one wrote to Room and SharedPreferences on every frame; throttle to one
-        // write every two seconds. A lifecycle observer below persists the final
-        // current locator when the activity pauses.
-        var lastSavedAt = 0L
-        reader.currentLocator.collect { locator ->
-            val now = System.currentTimeMillis()
-            if (now - lastSavedAt < LOCATOR_SAVE_INTERVAL_MS) return@collect
-            lastSavedAt = now
-            val totalProgression = locator.locations.totalProgression
-            if (totalProgression != null) session.progress.value = totalProgression.toFloat().coerceIn(0f, 1f)
-            val locatorJson = locator.toJSON().toString()
+    val navigator = session.navigator.value
+    val checkpoints = remember(uri, navigator, coroutineScope) {
+        ReaderCheckpoints<Locator>(coroutineScope) { locator ->
+            val json = locator.toJSON().toString()
             settings.apply(SettingsRepository.Store.LIBRARY) {
-                putString(ReaderActivity.locatorPreferenceKey(uri), locatorJson)
+                putString(ReaderActivity.locatorPreferenceKey(uri), json)
             }
             (context.applicationContext as pe.lee.app.LeePeApplication).persistReaderProgress(
                 uri = uri.toString(),
-                locator = locatorJson,
-                progress = (totalProgression?.toFloat() ?: session.progress.value).toDouble(),
+                locator = json,
+                progress = readingProgressOr(locator.locations.totalProgression, session.progress.value).toDouble(),
                 at = System.currentTimeMillis(),
             )
         }
     }
-
-    DisposableEffect(activity, uri, session.navigator.value) {
+    LaunchedEffect(checkpoints) {
+        navigator?.currentLocator?.collect { locator ->
+            session.progress.value = readingProgressOr(locator.locations.totalProgression, session.progress.value)
+            checkpoints.offer(locator)
+        }
+    }
+    DisposableEffect(activity, checkpoints) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
-                val locator = session.navigator.value?.currentLocator?.value ?: return@LifecycleEventObserver
-                val progress = locator.locations.totalProgression?.toFloat()
-                    ?.coerceIn(0f, 1f) ?: session.progress.value
-                session.progress.value = progress
-                settings.apply(SettingsRepository.Store.LIBRARY) {
-                    putString(ReaderActivity.locatorPreferenceKey(uri), locator.toJSON().toString())
-                }
-                (context.applicationContext as pe.lee.app.LeePeApplication).persistReaderProgress(
-                    uri = uri.toString(),
-                    locator = locator.toJSON().toString(),
-                    progress = progress.toDouble(),
-                    at = System.currentTimeMillis(),
-                )
+                navigator?.currentLocator?.value?.let(checkpoints::offer)
+                checkpoints.flush()
             }
         }
         activity.lifecycle.addObserver(observer)
-        onDispose { activity.lifecycle.removeObserver(observer) }
+        onDispose {
+            activity.lifecycle.removeObserver(observer)
+            checkpoints.flush()
+        }
     }
 
     return buildEpubReaderSessionActions(

@@ -22,6 +22,43 @@ class LocalLibraryBackupTest {
     """.trimIndent()
 
     @Test
+    fun pdfPageRejectsFractionalOrWrappedIndices() {
+        for (raw in listOf("1.5", "-0.5", "4294967296", "1e30")) {
+            val invalid = book.replace("\"pdfPageIndex\":0", "\"pdfPageIndex\":$raw")
+            assertThrows(IOException::class.java) { LocalLibraryBackup.parse(root(books = "[$invalid]")) }
+        }
+    }
+
+    @Test
+    fun pdfPageAndContinuousModeSurviveParsing() {
+        val pdf = book.replace("EPUB", "PDF").replace("\"pdfPageIndex\":0", "\"pdfPageIndex\":42")
+        val settings = """{"content://example/test":{"pdf-continuous:":true}}"""
+        val archive = LocalLibraryBackup.parse(root(books = "[$pdf]", settings = settings))
+        assertEquals(42, archive.snapshot.books.single().pdfPageIndex)
+        assertTrue(archive.settings.getValue("content://example/test").getBoolean("pdf-continuous:"))
+    }
+
+    @Test
+    fun invalidReaderSettingsAreRejectedBeforeMerge() {
+        val entries = listOf(
+            "\"pdf-continuous:\":1",
+            "\"tts-speed:\":0",
+            "\"reader-brightness:\":2",
+            "\"audioPositionMs\":-0.5",
+            "\"audioPositionMs\":1.25",
+        )
+        for (entry in entries) {
+            val settings = """{"content://example/test":{$entry}}"""
+            assertThrows(IOException::class.java) { LocalLibraryBackup.parse(root(books = "[$book]", settings = settings)) }
+        }
+    }
+
+    @Test
+    fun repeatedUriCannotOverwriteAnotherReaderPosition() {
+        assertThrows(IOException::class.java) { LocalLibraryBackup.parse(root(books = "[$book,$book]")) }
+    }
+
+    @Test
     fun validEmptyBackupIsAllowed() {
         val archive = LocalLibraryBackup.parse(root())
         assertEquals(0, archive.snapshot.books.size)

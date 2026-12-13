@@ -40,6 +40,22 @@ class LeePeApplication : Application() {
         }
     }
 
+    internal fun persistPdfProgress(uri: String, page: Int, progress: Float, at: Long) {
+        readerProgressScope.launch {
+            try {
+                readerProgressMutex.withLock {
+                    container.books.savePdfProgress(uri, page, progress, at)
+                    val legacyKey = "pdf-page:$uri"
+                    if (container.settings.contains(SettingsRepository.Store.LIBRARY, legacyKey)) {
+                        container.settings.apply(SettingsRepository.Store.LIBRARY) { remove(legacyKey) }
+                    }
+                }
+            } catch (error: android.database.sqlite.SQLiteException) {
+                android.util.Log.e("LeePePdf", "Progress save failed", error)
+            }
+        }
+    }
+
     private val startupScope = CoroutineScope(SupervisorJob())
     val container: AppContainer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { AppContainer(this) }
 

@@ -25,6 +25,7 @@ class BookRepository(private val dao: BookDao) : ReaderBookRepository {
             readProgress = ReadingProgress.from(book.readProgress).fraction,
             epubLocator = book.epubLocator,
             pdfPageIndex = book.pdfPageIndex,
+            lastOpenedAt = book.lastOpenedAt,
         )
     }
     suspend fun insertBooks(books: List<BookEntity>) = dao.insertAll(

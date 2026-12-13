@@ -42,7 +42,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -140,18 +143,13 @@ internal fun PdfReaderScreen(
 
     LaunchedEffect(uri) {
         try {
+            // Resolve the saved position before publishing a handle to the renderer.
+            val savedBook = viewModel.findBook(uri.toString())
+            val legacyPage = settings.getInt(SettingsRepository.Store.LIBRARY, "pdf-page:$uri", 0)
             val opened = openPdf(context, documentUri)
             handle = opened
             pageCount = opened.renderer.pageCount
-            val savedBook = viewModel.findBook(uri.toString())
-            viewModel.markOpened(uri.toString(), System.currentTimeMillis())
-            val legacyPageKey = "pdf-page:$uri"
-            val savedPage = if (settings.contains(SettingsRepository.Store.LIBRARY, legacyPageKey)) {
-                settings.getInt(SettingsRepository.Store.LIBRARY, legacyPageKey, 0)
-            } else {
-                savedBook?.pdfPageIndex ?: 0
-            }
-            val restoredPage = savedPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+            val restoredPage = restoredPdfPage(savedBook, legacyPage, pageCount)
             pageIndex = restoredPage
             sliderPage = restoredPage.toFloat()
             loading = false
@@ -186,14 +184,37 @@ internal fun PdfReaderScreen(
         }
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val checkpoints = remember(uri, coroutineScope) {
+        ReaderCheckpoints<Int>(coroutineScope) { page ->
+            (context.applicationContext as LeePeApplication).persistPdfProgress(
+                uri.toString(),
+                page,
+                pdfProgress(page, pageCount),
+                System.currentTimeMillis(),
+            )
+        }
+    }
+    DisposableEffect(lifecycle, checkpoints) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) checkpoints.flush()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            checkpoints.flush()
+        }
+    }
+
     LaunchedEffect(handle, pageIndex, pageCount, continuousScroll) {
         val current = handle ?: return@LaunchedEffect
         if (pageCount == 0 || continuousScroll) return@LaunchedEffect
         rendering = true
         try {
+            val requestedIndex = pageIndex
             val rendered = renderMutex.withLock {
                 withContext(Dispatchers.IO) {
-                    val page = current.renderer.openPage(pageIndex)
+                    val page = current.renderer.openPage(requestedIndex)
                     try {
                         val maxWidthPx = with(density) { 900.dp.roundToPx() }
                         val size = pdfBitmapSize(
@@ -211,15 +232,10 @@ internal fun PdfReaderScreen(
                     }
                 }
             }
-            bitmap = rendered
-            settings.apply(SettingsRepository.Store.LIBRARY) { putInt("pdf-page:$uri", pageIndex) }
-            val progress = if (pageCount <= 1) 0f else pageIndex.toFloat() / (pageCount - 1)
-            viewModel.saveProgress(
-                uri = uri.toString(),
-                pageIndex = pageIndex,
-                progress = progress,
-                openedAt = System.currentTimeMillis(),
-            )
+            if (requestedIndex == pageIndex) {
+                bitmap = rendered
+                checkpoints.offer(requestedIndex)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -238,14 +254,7 @@ internal fun PdfReaderScreen(
                 val currentPage = visiblePage.coerceIn(0, pageCount - 1)
                 pageIndex = currentPage
                 sliderPage = currentPage.toFloat()
-                val currentProgress = if (pageCount <= 1) 0f else currentPage.toFloat() / (pageCount - 1)
-                settings.apply(SettingsRepository.Store.LIBRARY) { putInt("pdf-page:$uri", currentPage) }
-                viewModel.saveProgress(
-                    uri = uri.toString(),
-                    pageIndex = currentPage,
-                    progress = currentProgress,
-                    openedAt = System.currentTimeMillis(),
-                )
+                checkpoints.offer(currentPage)
             }
     }
 
