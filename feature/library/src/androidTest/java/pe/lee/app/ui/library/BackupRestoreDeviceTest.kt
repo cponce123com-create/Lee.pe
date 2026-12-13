@@ -43,8 +43,7 @@ class BackupRestoreDeviceTest {
     // Isolate the preference files as well as the database from the rest of the suite.
     private val isolated = object : ContextWrapper(context) {
         override fun getApplicationContext(): Context = this
-        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences =
-            context.getSharedPreferences("$key-$name", mode)
+        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = context.getSharedPreferences("$key-$name", mode)
     }
 
     private suspend fun withDatabase(block: suspend (LeeDatabase) -> Unit) {

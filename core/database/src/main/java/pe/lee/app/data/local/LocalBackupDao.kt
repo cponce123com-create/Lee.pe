@@ -153,10 +153,7 @@ interface LocalBackupDao {
      * Same title/format is a convenience, exposed explicitly in the preview.
      */
     @Transaction
-    suspend fun merge(
-        snapshot: LocalBackupSnapshot,
-        expectedTargets: Map<String, BackupTarget>? = null,
-    ): LocalBackupMergeReport {
+    suspend fun merge(snapshot: LocalBackupSnapshot, expectedTargets: Map<String, BackupTarget>? = null): LocalBackupMergeReport {
         val matches = LocalBackupMatcher(allBooks()).plan(snapshot.books)
         if (expectedTargets != null && matches.backupTargets() != expectedTargets) {
             throw BackupTargetsChangedException()

@@ -9,8 +9,6 @@ import pe.lee.app.data.local.LocalBackupSnapshot
 class LocalBackupRepository(private val dao: LocalBackupDao) {
     suspend fun snapshot(): LocalBackupSnapshot = dao.snapshot()
     suspend fun allBooks(): List<BookEntity> = dao.allBooks()
-    suspend fun merge(
-        snapshot: LocalBackupSnapshot,
-        expectedTargets: Map<String, BackupTarget>? = null,
-    ): LocalBackupMergeReport = dao.merge(snapshot, expectedTargets)
+    suspend fun merge(snapshot: LocalBackupSnapshot, expectedTargets: Map<String, BackupTarget>? = null): LocalBackupMergeReport =
+        dao.merge(snapshot, expectedTargets)
 }
