@@ -22,6 +22,24 @@ class LocalLibraryBackupTest {
     """.trimIndent()
 
     @Test
+    fun restoresAudioSpeedIndependentlyOfNarrationVoice() {
+        val audio = book.replace("EPUB", "Audio")
+        val extras = """{"content://example/test":{"audio-speed:":1.25,"tts-speed:":0.75,"audioPositionMs":12000}}"""
+        val saved = LocalLibraryBackup.parse(root(books = "[$audio]", settings = extras)).settings.getValue("content://example/test")
+        assertEquals(1.25, saved.getDouble("audio-speed:"), 0.0)
+        assertEquals(0.75, saved.getDouble("tts-speed:"), 0.0)
+        assertEquals(12000L, saved.getLong("audioPositionMs"))
+    }
+
+    @Test
+    fun rejectsUnsupportedAudioSpeedRangeAndTypes() {
+        for (speed in listOf("0", "2.1", "true", "\"fast\"")) {
+            val extras = """{"content://example/test":{"audio-speed:":$speed}}"""
+            assertThrows(IOException::class.java) { LocalLibraryBackup.parse(root(books = "[$book]", settings = extras)) }
+        }
+    }
+
+    @Test
     fun pdfPageRejectsFractionalOrWrappedIndices() {
         for (raw in listOf("1.5", "-0.5", "4294967296", "1e30")) {
             val invalid = book.replace("\"pdfPageIndex\":0", "\"pdfPageIndex\":$raw")

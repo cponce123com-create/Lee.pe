@@ -44,6 +44,9 @@ class AudioPlayerViewModel : ViewModel() {
                 mutableState.value = mutableState.value.copy(playing = isPlaying)
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    mutableState.value = mutableState.value.copy(error = null, errorMessageRes = null)
+                }
                 refreshPosition()
             }
             override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
@@ -62,7 +65,7 @@ class AudioPlayerViewModel : ViewModel() {
             playing = player.isPlaying,
             speed = player.playbackParameters.speed,
             error = null,
-            errorMessageRes = null,
+            errorMessageRes = player.playerError?.let { pe.lee.app.R.string.audio_playback_failed },
         )
         positionJob = viewModelScope.launch {
             while (isActive && controller === player) {
@@ -91,10 +94,23 @@ class AudioPlayerViewModel : ViewModel() {
     }
 
     fun playPause() {
-        if (controller?.isPlaying == true) controller?.pause() else controller?.play()
+        val player = controller ?: return
+        when {
+            player.playbackState == Player.STATE_ENDED -> {
+                player.seekTo(0L)
+                player.play()
+            }
+            player.playbackState == Player.STATE_IDLE -> {
+                mutableState.value = mutableState.value.copy(error = null, errorMessageRes = null)
+                player.prepare()
+                player.play()
+            }
+            player.playWhenReady -> player.pause()
+            else -> player.play()
+        }
     }
     fun seekTo(positionMs: Long) {
-        controller?.seekTo(positionMs.coerceAtLeast(0L))
+        controller?.let { it.seekTo(boundedAudioPosition(positionMs, it.duration)) }
         refreshPosition()
     }
     fun setSpeed(speed: Float) {

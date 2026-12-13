@@ -402,6 +402,7 @@ internal fun EpubReaderSessionEffects(
                 session.ttsVoices.value = sortedLocalSpanishVoices(activeSession.navigator.voices)
                 session.ttsIsPlaying.value = activeSession.navigator.playback.value.playWhenReady
             } else {
+                session.ttsTimerMinutes.value = 0
                 session.ttsNavigator.value = null
                 session.ttsIsPlaying.value = false
                 session.ttsSentence.value = ""
@@ -438,6 +439,8 @@ internal fun EpubReaderSessionEffects(
     val navigator = session.navigator.value
     val checkpoints = remember(uri, navigator, coroutineScope) {
         ReaderCheckpoints<Locator>(coroutineScope) { locator ->
+            // The speech service owns the precise utterance while narration is active.
+            if (session.ttsNavigator.value?.playback?.value?.playWhenReady == true) return@ReaderCheckpoints
             val json = locator.toJSON().toString()
             settings.apply(SettingsRepository.Store.LIBRARY) {
                 putString(ReaderActivity.locatorPreferenceKey(uri), json)

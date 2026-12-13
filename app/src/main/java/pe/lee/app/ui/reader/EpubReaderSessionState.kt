@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.Job
 import org.readium.navigator.media.tts.AndroidTtsNavigator
 import org.readium.navigator.media.tts.android.AndroidTtsEngine
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
@@ -18,6 +19,7 @@ internal class EpubReaderSessionState(uri: Uri, settings: SettingsRepository) {
     val publication = mutableStateOf<Publication?>(null)
     val publicationOwner = mutableStateOf<SharedResourceLease<Publication>?>(null)
     val navigator = mutableStateOf<EpubNavigatorFragment?>(null)
+    var preparingTts: Job? = null
     val ttsNavigator = mutableStateOf<AndroidTtsNavigator?>(null)
     val ttsServiceBinding = mutableStateOf<TtsPlaybackService.ServiceBinding?>(null)
     val ttsIsPlaying = mutableStateOf(false)

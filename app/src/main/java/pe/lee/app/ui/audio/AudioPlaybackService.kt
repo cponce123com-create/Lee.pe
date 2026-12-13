@@ -19,6 +19,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import pe.lee.app.LeePeApplication
 import pe.lee.app.MainActivity
 import pe.lee.app.data.repository.AudioProgressStore
 
@@ -28,9 +29,9 @@ class AudioPlaybackService : MediaSessionService() {
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
     private var progressSaveJob: Job? = null
-    private var sleepTimerJob: Job? = null
-    private var lastSavedMediaId: String? = null
-    private var lastSavedPositionMs: Long = -1L
+    private val sleepTimer = BookSleepTimer(serviceScope)
+    private val checkpoints = AudioCheckpoints { id, position -> AudioProgressStore.put(this, id, position) }
+    private val playback get() = (application as LeePeApplication).playback
 
     override fun onCreate() {
         super.onCreate()
@@ -48,32 +49,39 @@ class AudioPlaybackService : MediaSessionService() {
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
+                    playback.activate(exoPlayer) { exoPlayer.pause() }
                     startProgressSaveLoop(exoPlayer)
                 } else {
+                    if (!exoPlayer.playWhenReady) playback.release(exoPlayer)
                     progressSaveJob?.cancel()
                     progressSaveJob = null
-                    savePosition(exoPlayer, force = true)
+                    savePosition(exoPlayer)
                 }
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) playback.activate(exoPlayer) { exoPlayer.pause() } else playback.release(exoPlayer)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_ENDED) {
-                    savePosition(exoPlayer, force = true)
+                    playback.release(exoPlayer)
+                    sleepTimer.cancel()
+                    savePosition(exoPlayer)
                 }
             }
 
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 val previousId = oldPosition.mediaItem?.mediaId
                 if (!previousId.isNullOrBlank() && previousId != newPosition.mediaItem?.mediaId) {
-                    AudioProgressStore.put(this@AudioPlaybackService, previousId, oldPosition.positionMs.coerceAtLeast(0L))
+                    checkpoints.leave(previousId, oldPosition.positionMs)
                 }
-                savePosition(exoPlayer, force = true)
+                savePosition(exoPlayer)
             }
 
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-                lastSavedMediaId = null
-                lastSavedPositionMs = -1L
-                savePosition(exoPlayer, force = true)
+                sleepTimer.cancel()
+                savePosition(exoPlayer)
                 mediaItem?.let { item ->
                     val openPlayer = Intent(this@AudioPlaybackService, AudioPlayerActivity::class.java)
                         .setData(Uri.parse(item.mediaId))
@@ -102,17 +110,12 @@ class AudioPlaybackService : MediaSessionService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_SET_SLEEP_TIMER) {
-            val minutes = intent.getIntExtra(EXTRA_SLEEP_TIMER_MINUTES, 0).coerceIn(0, 60)
-            sleepTimerJob?.cancel()
-            sleepTimerJob = if (minutes > 0) {
-                serviceScope.launch {
-                    delay(minutes * MILLIS_PER_MINUTE)
-                    player?.pause()
-                    sleepTimerJob = null
-                }
-            } else {
-                null
-            }
+            sleepTimer.schedule(
+                book = intent.getStringExtra(EXTRA_TIMER_BOOK),
+                minutes = intent.getIntExtra(EXTRA_SLEEP_TIMER_MINUTES, 0),
+                currentBook = { player?.currentMediaItem?.mediaId },
+                pause = { player?.pause() },
+            )
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -121,7 +124,10 @@ class AudioPlaybackService : MediaSessionService() {
         MediaSessionAccess.sessionFor(this, controllerInfo, mediaSession)
 
     override fun onDestroy() {
-        player?.let { savePosition(it, force = true) }
+        player?.let {
+            playback.release(it)
+            savePosition(it)
+        }
         serviceScope.cancel()
         mediaSession?.release()
         mediaSession = null
@@ -130,14 +136,8 @@ class AudioPlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    private fun savePosition(player: Player, force: Boolean) {
-        val mediaId = player.currentMediaItem?.mediaId ?: return
-        val position = if (player.playbackState == Player.STATE_ENDED) 0L else player.currentPosition
-        val sameItem = lastSavedMediaId == mediaId
-        if (!force && sameItem && position - lastSavedPositionMs < PROGRESS_SAVE_INTERVAL_MS) return
-        AudioProgressStore.put(this, mediaId, position)
-        lastSavedMediaId = mediaId
-        lastSavedPositionMs = position
+    private fun savePosition(player: Player) {
+        checkpoints.save(player.currentMediaItem?.mediaId, player.currentPosition, player.playbackState == Player.STATE_ENDED)
     }
 
     private fun startProgressSaveLoop(player: ExoPlayer) {
@@ -145,7 +145,7 @@ class AudioPlaybackService : MediaSessionService() {
         progressSaveJob = serviceScope.launch {
             while (isActive && player.isPlaying) {
                 delay(PROGRESS_SAVE_INTERVAL_MS)
-                if (player.isPlaying) savePosition(player, force = false)
+                if (player.isPlaying) savePosition(player)
             }
         }
     }
@@ -154,6 +154,6 @@ class AudioPlaybackService : MediaSessionService() {
         const val ACTION_SET_SLEEP_TIMER = "pe.lee.app.audio.SET_SLEEP_TIMER"
         const val EXTRA_SLEEP_TIMER_MINUTES = "pe.lee.app.audio.SLEEP_TIMER_MINUTES"
         private const val PROGRESS_SAVE_INTERVAL_MS = 5_000L
-        private const val MILLIS_PER_MINUTE = 60_000L
+        const val EXTRA_TIMER_BOOK = "pe.lee.app.audio.TIMER_BOOK"
     }
 }

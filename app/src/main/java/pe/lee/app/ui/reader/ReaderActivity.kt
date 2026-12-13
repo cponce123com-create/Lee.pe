@@ -429,7 +429,7 @@ internal fun EpubReaderScreen(
                             else -> 0
                         }
                         ttsTimerMinutes = nextTimer
-                        ttsServiceBinding?.binder?.setSleepTimer(nextTimer)
+                        ttsServiceBinding?.binder?.setSleepTimer(ttsNavigator, nextTimer)
                     },
                     onStop = { sessionActions.stopTts() },
                     // Real insets instead of guessed offsets: with gesture navigation

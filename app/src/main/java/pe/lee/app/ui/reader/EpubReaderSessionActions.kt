@@ -10,8 +10,8 @@ import android.view.accessibility.AccessibilityManager
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.readium.navigator.media.tts.AndroidTtsNavigator
 import org.readium.navigator.media.tts.AndroidTtsNavigatorFactory
 import org.readium.navigator.media.tts.TtsNavigator
 import org.readium.navigator.media.tts.android.AndroidTtsPreferences
@@ -61,14 +61,12 @@ private fun createEpubReaderSessionActions(
     session: EpubReaderSessionState,
     onRequestNotificationPermission: () -> Unit,
 ): EpubReaderSessionActions {
-    var prepareJob: Job? = null
-
     fun stopTts() {
-        prepareJob?.cancel()
-        prepareJob = null
+        session.preparingTts?.cancel()
+        session.preparingTts = null
         val binding = session.ttsServiceBinding.value
         if (binding != null) {
-            binding.binder.stop()
+            binding.binder.stop(session.ttsNavigator.value)
             binding.unbind()
         } else {
             session.ttsNavigator.value?.close()
@@ -108,8 +106,8 @@ private fun createEpubReaderSessionActions(
         if (shouldHideReaderChromeAfterTtsStart(isFirstPlay = true, touchExplorationEnabled = touchExplorationEnabled)) {
             session.chromeVisible.value = false
         }
-        if (prepareJob?.isActive == true) return
-        prepareJob = coroutineScope.launch {
+        if (session.preparingTts?.isActive == true) return
+        session.preparingTts = coroutineScope.launch {
             val app = context.applicationContext as Application
             val binding = session.ttsServiceBinding.value ?: try {
                 TtsPlaybackService.bind(app).also { session.ttsServiceBinding.value = it }
@@ -119,6 +117,7 @@ private fun createEpubReaderSessionActions(
                 session.ttsError.value = context.getString(R.string.tts_background_start_failed)
                 return@launch
             }
+            session.ttsError.value = null
             val binder = binding.binder
             val existing = binder.currentSession
             if (existing?.bookUri == uri.toString()) {
@@ -156,14 +155,11 @@ private fun createEpubReaderSessionActions(
                 session.ttsError.value = context.getString(R.string.tts_not_supported)
                 return@launch
             }
+            var requestedNavigator: AndroidTtsNavigator? = null
             val speech = factory.createNavigator(
                 listener = object : TtsNavigator.Listener {
                     override fun onStopRequested() {
-                        coroutineScope.launch {
-                            binder.stop()
-                            binding.unbind()
-                            if (session.ttsServiceBinding.value === binding) session.ttsServiceBinding.value = null
-                        }
+                        binder.requestStop(requestedNavigator)
                     }
                 },
                 initialLocator = (session.navigator.value as? VisualNavigator)?.firstVisibleElementLocator()
@@ -173,6 +169,7 @@ private fun createEpubReaderSessionActions(
                 session.ttsError.value = context.getString(R.string.tts_prepare_failed)
                 return@launch
             }
+            requestedNavigator = speech
             val localVoices = sortedLocalSpanishVoices(speech.voices)
             session.ttsVoices.value = localVoices
             val savedVoice = session.ttsSelectedVoiceId.value?.let { id ->
@@ -206,7 +203,13 @@ private fun createEpubReaderSessionActions(
             } catch (error: Exception) {
                 runCatching { voiceOwner.close() }
                 runCatching { speech.close() }
-                throw error
+                if (error is CancellationException) throw error
+                session.ttsError.value = context.getString(R.string.tts_background_start_failed)
+                return@launch
+            }
+            if (binder.currentSession?.navigator !== speech) {
+                session.ttsError.value = context.getString(R.string.tts_voice_unavailable)
+                return@launch
             }
             session.ttsError.value = null
             session.ttsNavigator.value = speech
