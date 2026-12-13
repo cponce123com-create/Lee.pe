@@ -39,6 +39,9 @@ class ReaderRecoveryDeviceTest {
                 it.renderer.openPage(0).use { page -> assertEquals(320, page.width) }
             }
             assertEquals("incomplete", copy.readText())
+            val missing = Uri.fromFile(File(original.parentFile, original.name + ".missing.pdf"))
+            val offline = runBlocking { openReaderPdf(context, missing, Uri.fromFile(original)) }
+            offline.use { assertEquals(1, it.renderer.pageCount) }
         } finally {
             original.delete()
             copy.delete()

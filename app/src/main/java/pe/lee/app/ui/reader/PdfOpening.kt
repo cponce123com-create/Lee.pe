@@ -37,7 +37,22 @@ internal class PdfHandle(val renderer: PdfRenderer, val cachedCopy: File?) : Aut
 }
 
 internal suspend fun openReaderPdf(context: Context, uri: Uri, offline: Uri?): PdfHandle =
-    openReaderResource(uri, offline, PdfHandle::close) { source -> openPdf(context, source) }
+    openReaderResource(uri, offline, PdfHandle::close) { source ->
+        if (source != uri && source.scheme == "file") {
+            val path = source.path ?: throw IOException(context.getString(R.string.pdf_open_read_failed))
+            if (!hasPdfHeader(File(path))) throw IOException(context.getString(R.string.pdf_open_failed))
+        }
+        openPdf(context, source)
+    }
+
+// Avoid passing incomplete offline copies to the native renderer. Accept leading bytes before the header.
+private const val PDF_HEADER_WINDOW = 1024
+
+internal fun hasPdfHeader(file: File): Boolean = file.inputStream().use { input ->
+    val prefix = ByteArray(PDF_HEADER_WINDOW)
+    val length = input.read(prefix)
+    length > 0 && String(prefix, 0, length, Charsets.ISO_8859_1).contains("%PDF-")
+}
 
 private suspend fun openPdf(context: Context, uri: Uri): PdfHandle {
     purgeStaleCopies(context)

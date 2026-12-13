@@ -1,6 +1,7 @@
 package pe.lee.app.ui.reader
 
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
@@ -10,8 +11,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import pe.lee.app.R
 
@@ -145,6 +148,20 @@ class ReaderResourceTest {
         }
         assertThrows(IOException::class.java) {
             runBlocking { copyPdfBytes(input, ByteArrayOutputStream(), 1L) }
+        }
+    }
+
+    @Test
+    fun offlineHeaderCheckAcceptsPreambleAndRejectsNonPdfFiles() {
+        val file = File.createTempFile("offline", ".pdf")
+        try {
+            assertFalse(hasPdfHeader(file))
+            file.writeText("incomplete")
+            assertFalse(hasPdfHeader(file))
+            file.writeText("  %PDF-1.7")
+            assertTrue(hasPdfHeader(file))
+        } finally {
+            file.delete()
         }
     }
 }
