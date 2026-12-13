@@ -31,6 +31,7 @@ private const val BACKUP_SCHEMA = "lee.pe.local-library"
 private const val BACKUP_VERSION = 2
 private const val MIN_BACKUP_VERSION = 1
 internal const val MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
+private const val MIN_AUDIO_SPEED = 0.75
 private const val MAX_PDF_PAGE_INDEX = 1_000_000
 private val DAY_KEY = Regex("\\d{4}-\\d{2}-\\d{2}")
 private const val ENCRYPTED_BACKUP_OVERHEAD_BYTES = 57
@@ -437,7 +438,7 @@ internal object LocalLibraryBackup {
                 validText("epub-preferences:", 32000)
                 validText("tts-voice:", 512)
                 validFloat("reader-brightness:", -1.0, 1.0)
-                validFloat("audio-speed:", 0.75, 2.0)
+                validFloat("audio-speed:", MIN_AUDIO_SPEED, 2.0)
                 validFloat("tts-speed:", 0.5, 2.0)
                 validBoolean("keep-screen-on:")
                 validBoolean("pdf-continuous:")
