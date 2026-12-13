@@ -9,7 +9,6 @@ import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import pe.lee.app.data.local.BookEntity
 import pe.lee.app.data.local.CollectionEntity
@@ -57,93 +56,13 @@ internal object LocalLibraryBackup {
             val settingsRepository = SettingsRepository(context)
             val librarySettings = settingsRepository.all(SettingsRepository.Store.LIBRARY)
             val goal = settingsRepository.getInt(SettingsRepository.Store.READING_STATS, "daily_goal_minutes", 30)
-            val root = JSONObject()
-                .put("schema", BACKUP_SCHEMA)
-                .put("version", BACKUP_VERSION)
-                .put("exportedAt", System.currentTimeMillis())
-                .put("dailyGoalMinutes", goal)
-            val books = JSONArray()
-            val annotations = JSONArray()
-            val sessions = JSONArray()
-            val collections = JSONArray()
-            val bookSettings = JSONObject()
-            // One read of the audio positions instead of one SharedPreferences lookup
-            // per audio book (A-11).
-            val audioPositions = SettingsRepository(context).all(SettingsRepository.Store.AUDIO_PROGRESS)
-            for (b in snapshot.books) {
-                val bookJson = JSONObject().put("uri", b.uri).put("title", b.title)
-                    .put("format", b.format).put("importedAt", b.importedAt)
-                    .put("lastOpenedAt", b.lastOpenedAt)
-                    .put("epubLocator", b.epubLocator)
-                    .put("readProgress", b.readProgress.toDouble())
-                    .put("pdfPageIndex", b.pdfPageIndex)
-                    .put("isFavorite", b.isFavorite).put("collectionId", b.collectionId)
-                // Version 2: every shelf of the book, not just the legacy single name.
-                val collectionNames = snapshot.bookCollectionNames[b.uri].orEmpty()
-                if (collectionNames.isNotEmpty()) {
-                    bookJson.put("collections", JSONArray(collectionNames))
-                }
-                books.put(bookJson)
-                val extras = JSONObject()
-                for (key in listOf(
-                    "epub-preferences:",
-                    "reader-brightness:",
-                    "keep-screen-on:",
-                    "audio-speed:",
-                    "tts-speed:",
-                    "tts-voice:",
-                    "pdf-continuous:",
-                )) {
-                    val source = key + b.uri
-                    if (librarySettings.containsKey(source)) {
-                        extras.put(key, librarySettings[source])
-                    }
-                }
-                if (b.format == "Audio") {
-                    extras.put(
-                        "audioPositionMs",
-                        audioPositions[AudioProgressStore.positionKey(b.uri)] ?: 0L,
-                    )
-                }
-                bookSettings.put(b.uri, extras)
-            }
-            for (collection in snapshot.collections) {
-                collections.put(
-                    JSONObject()
-                        .put("name", collection.name)
-                        .put("sortOrder", collection.sortOrder),
-                )
-            }
-            for (a in snapshot.annotations) {
-                annotations.put(
-                    JSONObject().put("id", a.id).put("bookUri", a.bookUri)
-                        .put("kind", a.kind).put("locatorJson", a.locatorJson)
-                        .put("selectedText", a.selectedText).put("noteText", a.noteText)
-                        .put("colorArgb", a.colorArgb).put("createdAt", a.createdAt)
-                        .put("updatedAt", a.updatedAt),
-                )
-            }
-            for (s in snapshot.sessions) {
-                sessions.put(
-                    JSONObject().put("dayKey", s.dayKey).put("bookUri", s.bookUri)
-                        .put("durationSeconds", s.durationSeconds),
-                )
-            }
-            root.put("books", books).put("annotations", annotations)
-                .put("sessions", sessions).put("settings", bookSettings)
-                .put("collections", collections)
-            val bytes = root.toString().toByteArray(Charsets.UTF_8)
-            if (bytes.size > MAX_ARCHIVE_BYTES - ENCRYPTED_BACKUP_OVERHEAD_BYTES) {
-                bytes.fill(0)
-                throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT)
-            }
-            // Never write an archive that our own importer cannot read.
-            parse(bytes.toString(Charsets.UTF_8))
-            val encrypted = try {
-                ExportBackupUseCase()(bytes, password)
-            } finally {
-                bytes.fill(0)
-            }
+            val encrypted = encode(
+                snapshot,
+                librarySettings,
+                settingsRepository.all(SettingsRepository.Store.AUDIO_PROGRESS),
+                goal,
+                password,
+            )
             try {
                 val output = context.contentResolver.openOutputStream(uri, "wt")
                     ?: throw BackupArchiveException(BackupArchiveException.Reason.DESTINATION_UNAVAILABLE)
@@ -157,29 +76,50 @@ internal object LocalLibraryBackup {
         }
     }
 
+    internal fun encode(
+        snapshot: LocalBackupSnapshot,
+        librarySettings: Map<String, *>,
+        audioPositions: Map<String, *>,
+        goal: Int,
+        password: String,
+    ): ByteArray {
+        val root = JSONObject()
+            .put("schema", BACKUP_SCHEMA)
+            .put("version", BACKUP_VERSION)
+            .put("exportedAt", System.currentTimeMillis())
+            .put("dailyGoalMinutes", goal)
+        appendBackupRecords(root, snapshot, librarySettings, audioPositions)
+        val bytes = root.toString().toByteArray(Charsets.UTF_8)
+        return try {
+            if (bytes.size > MAX_ARCHIVE_BYTES - ENCRYPTED_BACKUP_OVERHEAD_BYTES) {
+                throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT)
+            }
+            // Validate before opening the destination, including the annotations written by both readers.
+            parse(bytes.toString(Charsets.UTF_8))
+            ExportBackupUseCase()(bytes, password)
+        } finally {
+            bytes.fill(0)
+        }
+    }
+
+    internal fun decode(payload: ByteArray, password: String?): LocalBackupArchive = try {
+        if (password == null && LocalBackupCipher.isEncrypted(payload)) throw BackupPasswordRequiredException()
+        val plaintext = ImportBackupUseCase()(payload, password)
+        try {
+            parse(plaintext.toString(Charsets.UTF_8))
+        } finally {
+            if (plaintext !== payload) plaintext.fill(0)
+        }
+    } finally {
+        payload.fill(0)
+    }
+
     suspend fun preview(context: Context, uri: Uri, backupRepository: LocalBackupRepository, password: String? = null): LocalBackupPreview =
         withContext(Dispatchers.IO) {
             try {
                 val input = context.contentResolver.openInputStream(uri)
                     ?: throw BackupArchiveException(BackupArchiveException.Reason.SOURCE_UNAVAILABLE)
-                val payload = readArchivePayload(input)
-                val jsonBytes = try {
-                    if (LocalBackupCipher.isEncrypted(payload)) {
-                        val suppliedPassword = password ?: throw BackupPasswordRequiredException()
-                        ImportBackupUseCase()(payload, suppliedPassword)
-                    } else {
-                        payload
-                    }
-                } catch (error: Exception) {
-                    payload.fill(0)
-                    throw error
-                }
-                val archive = try {
-                    parse(jsonBytes.toString(Charsets.UTF_8))
-                } finally {
-                    jsonBytes.fill(0)
-                    if (jsonBytes !== payload) payload.fill(0)
-                }
+                val archive = decode(readArchivePayload(input), password)
                 val current = backupRepository.allBooks()
                 val matches = LocalBackupMatcher(current).plan(archive.snapshot.books)
                 val exact = matches.count { it.key == it.value.uri }
@@ -207,6 +147,21 @@ internal object LocalLibraryBackup {
             }
         }
         return buffer.toByteArray()
+    }
+
+    internal fun missingAudioPositions(
+        archive: LocalBackupArchive,
+        uriMap: Map<String, String>,
+        current: Map<String, *>,
+    ): Map<String, Long> = buildMap {
+        for (book in archive.snapshot.books) {
+            val localUri = uriMap[book.uri]
+            val position = archive.settings[book.uri]?.opt("audioPositionMs")
+            if (book.format == "Audio" && localUri != null && position is Number) {
+                val key = AudioProgressStore.positionKey(localUri)
+                if (key !in current) put(key, position.toLong())
+            }
+        }
     }
 
     @Suppress("CyclomaticComplexMethod")
@@ -246,11 +201,11 @@ internal object LocalLibraryBackup {
                     }
                 }
             }
-            val audioPositions = report.uriMap.mapNotNull { (backupUri, localUri) ->
-                val settings = preview.archive.settings[backupUri] ?: return@mapNotNull null
-                if (!settings.has("audioPositionMs") || AudioProgressStore.get(context, localUri) != 0L) return@mapNotNull null
-                AudioProgressStore.positionKey(localUri) to settings.getLong("audioPositionMs").coerceAtLeast(0L)
-            }
+            val audioPositions = missingAudioPositions(
+                preview.archive,
+                report.uriMap,
+                settingsRepository.all(SettingsRepository.Store.AUDIO_PROGRESS),
+            )
             val audioSettingsPersisted = if (audioPositions.isEmpty()) {
                 true
             } else {
@@ -273,10 +228,18 @@ internal object LocalLibraryBackup {
             )
         }
 
+    private fun JSONObject.backupInteger(key: String): Int {
+        val value = get(key)
+        if (value !is Number || value.toDouble() != value.toInt().toDouble()) {
+            throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
+        }
+        return value.toInt()
+    }
+
     internal fun parse(json: String): LocalBackupArchive {
         try {
             val root = JSONObject(json)
-            val version = root.getInt("version")
+            val version = root.backupInteger("version")
             if (root.getString("schema") != BACKUP_SCHEMA ||
                 version !in MIN_BACKUP_VERSION..BACKUP_VERSION
             ) {
@@ -379,7 +342,7 @@ internal object LocalLibraryBackup {
                 val kind = o.text("kind", 24)
                 if (!noteIds.add(id) ||
                     bookUri !in validUris ||
-                    kind !in setOf("NOTE", "HIGHLIGHT", "BOOKMARK")
+                    kind !in setOf("NOTE", "HIGHLIGHT", "BOOKMARK", "UNDERLINE")
                 ) {
                     throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
                 }
@@ -400,7 +363,7 @@ internal object LocalLibraryBackup {
                 val o = rawSessions.getJSONObject(i)
                 val uri = o.text("bookUri", 4096)
                 val day = o.text("dayKey", 10)
-                val amount = o.getLong("durationSeconds")
+                val amount = o.backupInteger("durationSeconds").toLong()
                 if (uri !in validUris ||
                     !isValidBackupDayKey(day) ||
                     amount !in 0L..86_400L
@@ -454,7 +417,7 @@ internal object LocalLibraryBackup {
                 extras[uri] = o
             }
             val goal = if (root.has("dailyGoalMinutes") && !root.isNull("dailyGoalMinutes")) {
-                root.getInt("dailyGoalMinutes").coerceIn(5, 240)
+                root.backupInteger("dailyGoalMinutes").coerceIn(5, 240)
             } else {
                 null
             }
