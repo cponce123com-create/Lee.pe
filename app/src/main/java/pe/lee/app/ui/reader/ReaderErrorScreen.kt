@@ -21,13 +21,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pe.lee.app.R
 
+private val readerErrorBackground = Color(0xFF07111F)
+private val readerErrorText = Color(0xFFD3DCEC)
+
 @Composable
 internal fun ReaderErrorScreen(title: String, message: String, onRetry: () -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF07111F))
+            .background(readerErrorBackground)
             .readerSafeDrawingInsets()
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
@@ -35,7 +38,7 @@ internal fun ReaderErrorScreen(title: String, message: String, onRetry: () -> Un
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center)
-        if (message != title) Text(message, color = Color(0xFFD3DCEC), textAlign = TextAlign.Center)
+        if (message != title) Text(message, color = readerErrorText, textAlign = TextAlign.Center)
         Button(onClick = onRetry, modifier = Modifier.testTag("reader-retry")) {
             Text(stringResource(R.string.reader_retry))
         }

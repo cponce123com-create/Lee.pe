@@ -18,6 +18,10 @@ Estados: **P** pendiente, **OK** aprobado, **F** fallo, **N/A** fuera del alcanc
 | SAF-02 | Cancelar el selector y retirar el acceso al archivo de prueba, renombrándolo o desmontando el volumen. La app informa el problema y permite volver a seleccionar. | P | P | P | P | P |
 | SAF-03 | Exportar respaldo a una ubicación elegida y restaurarlo con el selector. Comprobar contenido y manejo de cancelación. | P | P | P | P | P |
 | SAF-04 | Revocar el permiso de un EPUB y un PDF con progreso guardado y abrirlos desde Continuar leyendo. Verificar el aviso de acceso y volver a vincular el archivo original. Comprobar que se recupera la posición guardada. | P | P | P | P | P |
+| SAF-05 | Abrir un PDF y un EPUB de prueba sin copia local con el volumen desmontado. Conectar el volumen, pulsar Reintentar y verificar la posición. Comprobar también Volver a la biblioteca y el gesto Atrás con fuente ampliada. | P | P | P | P | P |
+| LEC-01 | Anotar el tiempo de lectura. Dejar un error de apertura visible durante dos minutos, alternar con otra app y volver. Comprobar que el contador no aumenta. Reintentar con el libro disponible y comprobar que vuelve a registrar tiempo. | P | P | P | P | P |
+| PDF-03 | Con un PDF escaneado de alta resolución, alternar diez veces página individual y desplazamiento continuo. Registrar memoria de la app al inicio, tras cada ciclo y al cerrar. Comparar con la versión anterior usando el mismo archivo y dispositivo. Comprobar que no hay cierres ni imágenes de otra página. | P | P | P | P | P |
+| SAF-06 | En un entorno de prueba con cuota limitada, abrir un PDF que requiera copia temporal y supere el espacio disponible. Verificar el aviso, la limpieza de la copia parcial y el reintento tras ampliar la cuota. | P | P | P | P | P |
 
 Para Xiaomi y Samsung, ejecuta primero con los ajustes de batería predeterminados y repite con ahorro activado. Usa un perfil sin restricciones únicamente para aislar un fallo y registra el cambio. Distingue quitar de Recientes de forzar detención.
 

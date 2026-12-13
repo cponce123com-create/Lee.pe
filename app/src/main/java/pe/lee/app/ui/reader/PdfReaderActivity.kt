@@ -34,6 +34,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -139,13 +140,16 @@ internal fun PdfReaderScreen(
             val restoredPage = restoredPdfPage(savedBook, legacyPage, pageCount)
             pageIndex = restoredPage
             sliderPage = restoredPage.toFloat()
-            loading = false
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (failure: Exception) {
+        } catch (failure: IOException) {
             errorMessage = context.getString(pdfOpenFailureMessage(failure))
-            loading = false
+        } catch (denied: SecurityException) {
+            errorMessage = context.getString(pdfOpenFailureMessage(denied))
+        } catch (_: Exception) {
+            errorMessage = context.getString(R.string.pdf_open_failed)
         }
+        loading = false
     }
 
     // Bitmaps are released by the garbage collector once the new page replaces them.
