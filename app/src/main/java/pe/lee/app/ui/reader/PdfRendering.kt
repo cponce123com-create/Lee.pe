@@ -168,17 +168,7 @@ internal fun PdfContinuousPage(
                 withContext(Dispatchers.IO) {
                     val page = currentRenderer.openPage(pageIndex)
                     try {
-                        val size = pdfBitmapSize(
-                            page.width,
-                            page.height,
-                            maxWidthPx = targetWidthPx,
-                            maxHeightPx = 2200,
-                            maxPixels = pixelBudget,
-                        )
-                        Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).also {
-                            it.eraseColor(android.graphics.Color.WHITE)
-                            page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        }
+                        renderPdfBitmap(page, targetWidthPx, pixelBudget, maxHeightPx = 2200)
                     } finally {
                         page.close()
                     }

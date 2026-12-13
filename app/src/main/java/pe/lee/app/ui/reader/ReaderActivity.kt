@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,9 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
@@ -77,6 +74,7 @@ internal fun EpubReaderScreen(
     settings: SettingsRepository,
     openPublication: suspend () -> Publication,
     onReadingVisibilityChange: (Boolean) -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -185,6 +183,11 @@ internal fun EpubReaderScreen(
         }
     }
 
+    errorMessage?.let { message ->
+        ReaderErrorScreen(stringResource(R.string.epub_open_failed), message, onRetry, onBack)
+        return
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -224,21 +227,7 @@ internal fun EpubReaderScreen(
             }
         }
 
-        errorMessage?.let { message ->
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Text(stringResource(R.string.epub_open_failed), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(message, color = Color(0xFFD1D8E5))
-                Button(onClick = onBack) { Text(stringResource(R.string.epub_back_to_library)) }
-            }
-        }
-
-        if (!loading && errorMessage == null) {
+        if (!loading) {
             if (chromeVisible) {
                 ReaderChrome(
                     title = title,
@@ -455,6 +444,9 @@ internal fun EpubReaderScreen(
 }
 class ReaderActivity : FragmentActivity() {
     private var readingSessionRecorder: ReadingSessionRecorder? = null
+    private val visibility = ReadingVisibility { active ->
+        if (active) readingSessionRecorder?.onResume() else readingSessionRecorder?.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The Readium navigator owns a Publication held in memory. Restoring the old
@@ -489,13 +481,8 @@ class ReaderActivity : FragmentActivity() {
                     viewModel = readerViewModel,
                     settings = container.settings,
                     openPublication = { openReaderEpub(this@ReaderActivity, uri, offlineCopyUri) },
-                    onReadingVisibilityChange = { active ->
-                        if (active) {
-                            readingSessionRecorder?.onResume()
-                        } else {
-                            readingSessionRecorder?.onPause()
-                        }
-                    },
+                    onReadingVisibilityChange = visibility::setReadable,
+                    onRetry = { recreate() },
                     onBack = { finish() },
                 )
             }
@@ -504,11 +491,11 @@ class ReaderActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        readingSessionRecorder?.onResume()
+        visibility.setResumed(true)
     }
 
     override fun onPause() {
-        readingSessionRecorder?.onPause()
+        visibility.setResumed(false)
         super.onPause()
     }
 

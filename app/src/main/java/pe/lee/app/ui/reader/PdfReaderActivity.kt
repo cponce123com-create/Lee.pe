@@ -1,7 +1,5 @@
 package pe.lee.app.ui.reader
 
-import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -10,20 +8,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,9 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
@@ -73,6 +60,7 @@ internal fun PdfReaderScreen(
     viewModel: PdfReaderViewModel,
     settings: SettingsRepository,
     onReadingVisibilityChange: (Boolean) -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -114,8 +102,6 @@ internal fun PdfReaderScreen(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val pdfPermissionLostMessage = stringResource(R.string.epub_permission_lost)
-    val pdfOpenFailedMessage = stringResource(R.string.pdf_open_failed)
     val pdfRenderFailedMessage = stringResource(R.string.pdf_render_failed)
     val pdfSearchEmptyQueryMessage = stringResource(R.string.pdf_search_empty_query)
     val pdfSearchRequiresAndroid15Message = stringResource(R.string.pdf_search_requires_android15)
@@ -126,8 +112,8 @@ internal fun PdfReaderScreen(
     LaunchedEffect(viewModel, uri) { viewModel.openBook(uri.toString()) }
 
     // Do not count reading time on the error screen or while the PDF is loading (A-28).
-    LaunchedEffect(loading, errorMessage) {
-        onReadingVisibilityChange(!loading && errorMessage == null)
+    LaunchedEffect(loading, errorMessage, pageCount) {
+        onReadingVisibilityChange(!loading && errorMessage == null && pageCount > 0)
     }
 
     LaunchedEffect(pageIndex) { panOffset = Offset.Zero }
@@ -156,11 +142,8 @@ internal fun PdfReaderScreen(
             loading = false
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: SecurityException) {
-            errorMessage = pdfPermissionLostMessage
-            loading = false
-        } catch (_: Exception) {
-            errorMessage = pdfOpenFailedMessage
+        } catch (failure: Exception) {
+            errorMessage = context.getString(pdfOpenFailureMessage(failure))
             loading = false
         }
     }
@@ -204,7 +187,12 @@ internal fun PdfReaderScreen(
 
     LaunchedEffect(handle, pageIndex, pageCount, continuousScroll) {
         val current = handle ?: return@LaunchedEffect
-        if (pageCount == 0 || continuousScroll) return@LaunchedEffect
+        if (continuousScroll) {
+            bitmap = null
+            rendering = false
+            return@LaunchedEffect
+        }
+        if (pageCount == 0) return@LaunchedEffect
         rendering = true
         try {
             val requestedIndex = pageIndex
@@ -213,16 +201,7 @@ internal fun PdfReaderScreen(
                     val page = current.renderer.openPage(requestedIndex)
                     try {
                         val maxWidthPx = with(density) { 900.dp.roundToPx() }
-                        val size = pdfBitmapSize(
-                            page.width,
-                            page.height,
-                            maxWidthPx,
-                            maxPixels = pdfPixelBudget(context.applicationContext),
-                        )
-                        Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).also {
-                            it.eraseColor(android.graphics.Color.WHITE)
-                            page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        }
+                        renderPdfBitmap(page, maxWidthPx, pdfPixelBudget(context.applicationContext))
                     } finally {
                         page.close()
                     }
@@ -300,6 +279,11 @@ internal fun PdfReaderScreen(
                 pdfSearchJob = null
             }
         }
+    }
+
+    errorMessage?.let { message ->
+        ReaderErrorScreen(stringResource(R.string.pdf_open_failed_title), message, onRetry, onBack)
+        return
     }
 
     BoxWithConstraints(
@@ -402,35 +386,14 @@ internal fun PdfReaderScreen(
             moveToPage = ::moveToPage,
             searchPdf = ::searchPdf,
         )
-
-        errorMessage?.let { message ->
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp),
-                color = Color(0xFF15253A),
-                shape = RoundedCornerShape(22.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.pdf_open_failed_title),
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 19.sp,
-                    )
-                    Text(message, color = Color(0xFFD3DCEC))
-                    Button(onClick = onBack) { Text(stringResource(R.string.pdf_back_to_library)) }
-                }
-            }
-        }
     }
 }
+
 class PdfReaderActivity : ComponentActivity() {
     private var readingSessionRecorder: ReadingSessionRecorder? = null
+    private val visibility = ReadingVisibility { active ->
+        if (active) readingSessionRecorder?.onResume() else readingSessionRecorder?.onPause()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -461,13 +424,8 @@ class PdfReaderActivity : ComponentActivity() {
                     title = title,
                     viewModel = readerViewModel,
                     settings = container.settings,
-                    onReadingVisibilityChange = { active ->
-                        if (active) {
-                            readingSessionRecorder?.onResume()
-                        } else {
-                            readingSessionRecorder?.onPause()
-                        }
-                    },
+                    onReadingVisibilityChange = visibility::setReadable,
+                    onRetry = { recreate() },
                     onBack = { finish() },
                 )
             }
@@ -476,11 +434,11 @@ class PdfReaderActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        readingSessionRecorder?.onResume()
+        visibility.setResumed(true)
     }
 
     override fun onPause() {
-        readingSessionRecorder?.onPause()
+        visibility.setResumed(false)
         super.onPause()
     }
 
