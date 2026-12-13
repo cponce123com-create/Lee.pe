@@ -119,6 +119,10 @@ jobs:
           retention-days: 30
 
   benchmarks:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [LibraryBenchmarks, PageTurnBenchmark]
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -137,7 +141,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Measure startup, scroll, EPUB opening and page turns
+      # Compile before boot so the emulator is only active during measurements.
+      - name: Build benchmark APKs
+        run: ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g -PenableBenchmarks=true :app:assembleBenchmark :benchmark:assembleBenchmark
+      - name: Measure ${{ matrix.suite }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 35
@@ -147,12 +154,12 @@ jobs:
           disable-animations: false
           script: |
             adb shell settings put global animator_duration_scale 1
-            ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g -PenableBenchmarks=true -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR :benchmark:connectedBenchmarkAndroidTest
+            ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g -PenableBenchmarks=true -Pandroid.testInstrumentationRunnerArguments.class=pe.lee.benchmark.${{ matrix.suite }} -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR :benchmark:connectedBenchmarkAndroidTest
       - name: Upload benchmark results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: macrobenchmark-api35-emulator
+          name: macrobenchmark-api35-emulator-${{ matrix.suite }}
           path: |
             benchmark/build/outputs/
             benchmark/build/reports/
