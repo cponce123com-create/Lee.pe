@@ -2,21 +2,24 @@ package pe.lee.app.ui.audio
 
 import android.app.Application
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.ServiceConnection
+import android.media.AudioManager
 import android.os.Binder
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -26,14 +29,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.navigator.media.common.Media3Adapter
 import org.readium.navigator.media.tts.AndroidTtsNavigator
 import org.readium.navigator.media.tts.TtsNavigator
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import pe.lee.app.LeePeApplication
 import pe.lee.app.R
 import pe.lee.app.ui.reader.ReaderActivity
+import pe.lee.app.ui.reader.ReaderCheckpoints
 
 @OptIn(ExperimentalReadiumApi::class)
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -45,9 +51,11 @@ class TtsPlaybackService : MediaSessionService() {
         val bookUri: String,
         val title: String,
         val releasePublication: () -> Unit,
+        persist: (Locator) -> Unit,
     ) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        var sleepTimerJob: Job? = null
+        internal val timer = BookSleepTimer(scope)
+        internal val checkpoints = ReaderCheckpoints(scope, persist)
         val sleepTimerMinutes = MutableStateFlow(0)
     }
 
@@ -80,26 +88,32 @@ class TtsPlaybackService : MediaSessionService() {
                 .setSessionActivity(pendingIntent)
                 .setId(bookUri.hashCode().toString())
                 .build()
-            addSession(session)
-            val activeSession = Session(navigator, publication, session, bookUri, title, releasePublication)
+            try {
+                addSession(session)
+            } catch (error: IllegalStateException) {
+                session.release()
+                throw error
+            }
+            val activeSession = Session(navigator, publication, session, bookUri, title, releasePublication) { locator ->
+                (application as LeePeApplication).persistReaderProgress(
+                    uri = bookUri,
+                    locator = locator.toJSON().toString(),
+                    progress = locator.locations.totalProgression,
+                    at = System.currentTimeMillis(),
+                )
+            }
             sessionState.value = activeSession
             activeBookUri = bookUri
-
             activeSession.scope.launch {
-                var lastSavedAt = 0L
                 navigator.currentLocator.collect { locator ->
-                    val now = System.currentTimeMillis()
-                    if (now - lastSavedAt >= 3_000L) {
-                        (application as LeePeApplication).persistReaderProgress(
-                            uri = bookUri,
-                            locator = locator.toJSON().toString(),
-                            progress = locator.locations.totalProgression,
-                            at = now,
-                        )
-                        lastSavedAt = now
-                    }
+                    if (sessionState.value === activeSession) activeSession.checkpoints.offer(locator)
                 }
             }
+            observePlayback(activeSession)
+        }
+
+        private fun observePlayback(activeSession: Session) {
+            val navigator = activeSession.navigator
             activeSession.scope.launch {
                 while (isActive) {
                     delay(WAKE_LOCK_RENEW_INTERVAL_MS)
@@ -112,9 +126,16 @@ class TtsPlaybackService : MediaSessionService() {
             }
             activeSession.scope.launch {
                 navigator.playback.collect { playback ->
+                    if (sessionState.value !== activeSession) return@collect
                     val shouldHoldWakeLock = playback.playWhenReady &&
                         playback.state !is TtsNavigator.State.Ended &&
                         playback.state !is TtsNavigator.State.Failure
+                    if (shouldHoldWakeLock) {
+                        coordinator.activate(activeSession) { navigator.pause() }
+                    } else {
+                        coordinator.release(activeSession)
+                        flush(activeSession)
+                    }
                     updateWakeLock(shouldHoldWakeLock)
                     if (playback.state is TtsNavigator.State.Ended || playback.state is TtsNavigator.State.Failure) {
                         if (sessionState.value === activeSession) closeSession()
@@ -123,36 +144,33 @@ class TtsPlaybackService : MediaSessionService() {
             }
         }
 
-        fun setSleepTimer(minutes: Int) {
-            val activeSession = sessionState.value ?: return
-            val safeMinutes = minutes.coerceIn(0, 60)
-            activeSession.sleepTimerJob?.cancel()
-            activeSession.sleepTimerMinutes.value = safeMinutes
-            activeSession.sleepTimerJob = if (safeMinutes > 0) {
-                activeSession.scope.launch {
-                    delay(safeMinutes * 60_000L)
-                    if (sessionState.value === activeSession) {
-                        activeSession.navigator.pause()
-                        activeSession.sleepTimerMinutes.value = 0
-                    }
-                }
-            } else {
-                null
-            }
+        private fun flush(active: Session) {
+            active.checkpoints.offer(active.navigator.currentLocator.value)
+            active.checkpoints.flush()
+        }
+
+        fun setSleepTimer(expected: AndroidTtsNavigator?, minutes: Int) {
+            val active = currentSession?.takeIf { it.navigator === expected } ?: return
+            val safeMinutes = minutes.coerceIn(0, MAX_TIMER_MINUTES)
+            active.sleepTimerMinutes.value = safeMinutes
+            active.timer.schedule(
+                book = active.bookUri,
+                minutes = safeMinutes,
+                currentBook = { currentSession?.takeIf { it === active }?.bookUri },
+                pause = {
+                    active.navigator.pause()
+                    active.sleepTimerMinutes.value = 0
+                },
+            )
         }
 
         fun closeSession() {
             val activeSession = sessionState.value ?: return
-            val finalLocator = activeSession.navigator.currentLocator.value
-            (application as LeePeApplication).persistReaderProgress(
-                uri = activeSession.bookUri,
-                locator = finalLocator.toJSON().toString(),
-                progress = finalLocator.locations.totalProgression,
-                at = System.currentTimeMillis(),
-            )
+            coordinator.release(activeSession)
+            flush(activeSession)
             sessionState.value = null
             activeBookUri = null
-            activeSession.sleepTimerJob?.cancel()
+            activeSession.timer.cancel()
             activeSession.sleepTimerMinutes.value = 0
             activeSession.scope.cancel()
             try {
@@ -167,7 +185,12 @@ class TtsPlaybackService : MediaSessionService() {
             }
         }
 
-        fun stop() {
+        fun requestStop(expected: AndroidTtsNavigator?) {
+            currentSession?.scope?.launch { stop(expected) }
+        }
+
+        fun stop(expected: AndroidTtsNavigator?) {
+            if (expected == null || currentSession?.navigator !== expected) return
             closeSession()
             ServiceCompat.stopForeground(this@TtsPlaybackService, ServiceCompat.STOP_FOREGROUND_REMOVE)
             this@TtsPlaybackService.stopSelf()
@@ -188,11 +211,23 @@ class TtsPlaybackService : MediaSessionService() {
         }
     }
 
+    private val coordinator get() = (application as LeePeApplication).playback
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) binder.currentSession?.navigator?.pause()
+        }
+    }
     private val binder by lazy { ReaderBinder() }
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
+        ContextCompat.registerReceiver(
+            this,
+            noisyReceiver,
+            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:epub-tts")
             .apply { setReferenceCounted(false) }
@@ -211,6 +246,7 @@ class TtsPlaybackService : MediaSessionService() {
         MediaSessionAccess.sessionFor(this, controllerInfo, binder.currentSession?.mediaSession)
 
     override fun onDestroy() {
+        unregisterReceiver(noisyReceiver)
         binder.closeSession()
         updateWakeLock(false)
         wakeLock = null
@@ -237,7 +273,8 @@ class TtsPlaybackService : MediaSessionService() {
         var activeBookUri: String? = null
             private set
 
-        /** Safety net: a stuck session must never keep the CPU awake forever. */
+        private const val MAX_TIMER_MINUTES = 60
+        private const val CONNECTION_TIMEOUT_MS = 10_000L
         private const val WAKE_LOCK_RENEW_INTERVAL_MS = 10L * 60L * 1000L
         private const val WAKE_LOCK_TIMEOUT_MS = 30L * 60L * 1000L
 
@@ -269,7 +306,9 @@ class TtsPlaybackService : MediaSessionService() {
                 throw IllegalStateException(application.getString(R.string.tts_service_start_failed))
             }
             return try {
-                ServiceBinding(result.await(), application, connection)
+                val connected = withTimeoutOrNull(CONNECTION_TIMEOUT_MS) { result.await() }
+                    ?: error(application.getString(R.string.tts_service_connection_failed))
+                ServiceBinding(connected, application, connection)
             } catch (cancelled: CancellationException) {
                 runCatching { application.unbindService(connection) }
                 throw cancelled

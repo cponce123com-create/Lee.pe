@@ -12,9 +12,11 @@ import pe.lee.app.data.repository.BookRepository
 import pe.lee.app.data.repository.LocalBackupRepository
 import pe.lee.app.data.repository.ReadingStatsRepository
 import pe.lee.app.data.repository.SettingsRepository
+import pe.lee.app.ui.audio.PlaybackCoordinator
 import pe.lee.feature.sharecard.data.QuoteCardCacheCleaner
 
 class LeePeApplication : Application() {
+    internal val playback = PlaybackCoordinator()
     private val readerProgressScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     internal val readerProgress = ReaderProgressQueue(readerProgressScope)
 

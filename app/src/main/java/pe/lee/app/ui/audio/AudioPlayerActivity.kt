@@ -71,6 +71,7 @@ import pe.lee.app.LeePeApplication
 import pe.lee.app.R
 import pe.lee.app.data.local.OfflineBookStore
 import pe.lee.app.data.repository.AudioProgressStore
+import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.ui.formatPlaybackSpeed
 import pe.lee.app.ui.reader.readerSafeDrawingInsets
 import pe.lee.app.ui.theme.LeePeTheme
@@ -102,6 +103,7 @@ class AudioPlayerActivity : ComponentActivity() {
             LeePeTheme {
                 AudioPlayerScreen(
                     title = title,
+                    bookId = uri.toString(),
                     controller = controllerState.value,
                     viewModel = audioViewModel,
                     error = connectionError.value,
@@ -115,6 +117,7 @@ class AudioPlayerActivity : ComponentActivity() {
         val future = MediaController.Builder(this, token).buildAsync()
         controllerFuture = future
         future.addListener({
+            if (controllerFuture !== future || isFinishing || isDestroyed) return@addListener
             try {
                 val controller = future.get()
                 controllerState.value = controller
@@ -131,6 +134,8 @@ class AudioPlayerActivity : ComponentActivity() {
                         )
                         .build()
                     controller.setMediaItem(item, AudioProgressStore.get(this, mediaId))
+                    val speed = container.settings.getFloat(SettingsRepository.Store.LIBRARY, "audio-speed:$mediaId", 1f)
+                    controller.setPlaybackSpeed(validAudioSpeed(speed))
                     controller.prepare()
                     controller.play()
                 }
@@ -181,6 +186,7 @@ private val SLEEP_TIMER_OPTIONS_MINUTES = listOf(
 @Suppress("CyclomaticComplexMethod")
 private fun AudioPlayerScreen(
     title: String,
+    bookId: String,
     controller: MediaController?,
     viewModel: AudioPlayerViewModel,
     error: String?,
@@ -189,7 +195,7 @@ private fun AudioPlayerScreen(
     val playerState by viewModel.state.collectAsStateWithLifecycle()
     var sliderPosition by remember(controller) { mutableFloatStateOf(0f) }
     var scrubbing by remember(controller) { mutableStateOf(false) }
-    val speeds = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+    val speeds = audioSpeeds
     val context = LocalContext.current
     var sleepTimerMenuExpanded by remember(controller) { mutableStateOf(false) }
 
@@ -319,7 +325,11 @@ private fun AudioPlayerScreen(
                     Text(stringResource(R.string.audio_speed), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(enabled = controller != null, onClick = {
                         val index = speeds.indexOf(playerState.speed).coerceAtLeast(0)
-                        viewModel.setSpeed(speeds[(index + 1) % speeds.size])
+                        val next = speeds[(index + 1) % speeds.size]
+                        if (controller?.currentMediaItem?.mediaId == bookId) {
+                            viewModel.setSpeed(next)
+                            SettingsRepository(context).apply(SettingsRepository.Store.LIBRARY) { putFloat("audio-speed:$bookId", next) }
+                        }
                     }) {
                         Text("${formatPlaybackSpeed(playerState.speed)}×", fontWeight = FontWeight.Bold)
                     }
@@ -346,6 +356,7 @@ private fun AudioPlayerScreen(
                                     context.startService(
                                         Intent(context, AudioPlaybackService::class.java)
                                             .setAction(AudioPlaybackService.ACTION_SET_SLEEP_TIMER)
+                                            .putExtra(AudioPlaybackService.EXTRA_TIMER_BOOK, bookId)
                                             .putExtra(AudioPlaybackService.EXTRA_SLEEP_TIMER_MINUTES, minutes),
                                     )
                                     sleepTimerMenuExpanded = false
@@ -358,6 +369,7 @@ private fun AudioPlayerScreen(
                                 context.startService(
                                     Intent(context, AudioPlaybackService::class.java)
                                         .setAction(AudioPlaybackService.ACTION_SET_SLEEP_TIMER)
+                                        .putExtra(AudioPlaybackService.EXTRA_TIMER_BOOK, bookId)
                                         .putExtra(AudioPlaybackService.EXTRA_SLEEP_TIMER_MINUTES, 0),
                                 )
                                 sleepTimerMenuExpanded = false
