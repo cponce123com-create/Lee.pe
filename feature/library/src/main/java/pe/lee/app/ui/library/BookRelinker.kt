@@ -85,9 +85,10 @@ internal object BookRelinker {
                 runCatching { context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             }
         }
-        return staged == null || settings.update(Store.LIBRARY) {
-            remove(STAGED_URI)
-            remove(NEW_GRANT)
-        }
+        return staged == null ||
+            settings.update(Store.LIBRARY) {
+                remove(STAGED_URI)
+                remove(NEW_GRANT)
+            }
     }
 }
