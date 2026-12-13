@@ -54,9 +54,7 @@ internal object LocalFolderScanner {
         }
         val resolver = context.contentResolver
         val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-        val queue = ArrayDeque<Pair<String, Int>>()
-        queue.add(rootId to 0)
-        val seenFolders = HashSet<String>()
+        val queue = ScanFolderQueue(rootId, MAX_DIRECTORIES, MAX_DEPTH)
         val seenFiles = HashSet<String>()
         val existingKeys = alreadyImported.asSequence().map { catalogKey(Uri.parse(it)) }.toHashSet()
         val found = ArrayList<Book>()
@@ -68,17 +66,11 @@ internal object LocalFolderScanner {
 
         while (queue.isNotEmpty()) {
             coroutineContext.ensureActive()
-            if (seenFolders.size >= MAX_DIRECTORIES || files >= MAX_FILES) {
+            if (files >= MAX_FILES) {
                 reachedLimit = true
                 break
             }
             val (parentId, depth) = queue.removeFirst()
-            if (!seenFolders.add(parentId)) continue
-            if (depth > MAX_DEPTH) {
-                skippedFolders++
-                reachedLimit = true
-                continue
-            }
             val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
             val projection = arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -115,9 +107,7 @@ internal object LocalFolderScanner {
                     if (childId.isNullOrBlank()) continue
                     val mime = if (mimeIndex >= 0) rows.getString(mimeIndex) else null
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        if (depth < MAX_DEPTH) {
-                            queue.add(childId to depth + 1)
-                        } else {
+                        if (!queue.offer(childId, depth + 1)) {
                             skippedFolders++
                             reachedLimit = true
                         }
@@ -149,19 +139,40 @@ internal object LocalFolderScanner {
                     )
                     if (files - lastProgressFiles >= 100) {
                         lastProgressFiles = files
-                        onProgress(Progress(seenFolders.size, files, found.size))
+                        onProgress(Progress(queue.visited, files, found.size))
                     }
                 }
             }
-            onProgress(Progress(seenFolders.size, files, found.size))
+            onProgress(Progress(queue.visited, files, found.size))
         }
         Result(
             books = found,
             visitedFiles = files.coerceAtMost(MAX_FILES),
-            visitedFolders = seenFolders.size,
+            visitedFolders = queue.visited,
             duplicates = duplicates,
             skippedFolders = skippedFolders,
             limitReached = reachedLimit,
         )
+    }
+}
+
+/** Mark folders on enqueue so repeated links cannot fill the queue before the first visit. */
+internal class ScanFolderQueue(root: String, private val limit: Int, private val maxDepth: Int) {
+    private val discovered = hashSetOf(root)
+    private val pending = ArrayDeque<Pair<String, Int>>().apply { add(root to 0) }
+
+    val visited: Int get() = discovered.size - pending.size
+
+    fun isNotEmpty(): Boolean = pending.isNotEmpty()
+
+    fun removeFirst(): Pair<String, Int> = pending.removeFirst()
+
+    fun offer(id: String, depth: Int): Boolean = when {
+        id in discovered -> true
+        depth > maxDepth || discovered.size >= limit -> false
+        else -> {
+            discovered.add(id)
+            pending.add(id to depth)
+        }
     }
 }

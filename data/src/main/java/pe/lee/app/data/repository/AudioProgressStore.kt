@@ -1,8 +1,7 @@
 package pe.lee.app.data.repository
 
 import android.content.Context
-import java.security.MessageDigest
-import pe.lee.app.data.repository.SettingsRepository
+import pe.lee.app.data.storageDigest
 
 object AudioProgressStore {
     private val store = SettingsRepository.Store.AUDIO_PROGRESS
@@ -24,9 +23,5 @@ object AudioProgressStore {
      */
     fun positionKey(mediaId: String): String = key(mediaId)
 
-    private fun key(mediaId: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-            .digest(mediaId.toByteArray(Charsets.UTF_8))
-        return "position_" + digest.joinToString("") { "%02x".format(it) }
-    }
+    private fun key(mediaId: String): String = "position_" + storageDigest(mediaId)
 }

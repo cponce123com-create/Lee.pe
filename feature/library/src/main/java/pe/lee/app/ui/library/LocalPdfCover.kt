@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +66,7 @@ private object PdfThumbnailCache {
     private const val MAX_CACHE_KIB = 6 * 1024
 
     private val thumbnails = object : LruCache<String, Bitmap>(MAX_CACHE_KIB) {
-        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount - 1) / 1024 + 1
     }
     private val failed = object : LruCache<String, Boolean>(256) {}
 
@@ -75,55 +76,63 @@ private object PdfThumbnailCache {
      * keep the grid responsive without the stampede (P-04).
      */
     private val permits = Semaphore(2)
+    private val gate = CoverLoadGate()
 
     suspend fun load(context: Context, uri: Uri): Bitmap? {
         coroutineContext.ensureActive()
         val key = uri.toString()
-        return loadPdfCoverAfterCacheCheck(
-            permits = permits,
-            lookup = {
-                synchronized(thumbnails) {
-                    thumbnails.get(key)?.let { PdfCoverCacheLookup.Hit(it) }
-                        ?: if (failed.get(key) == true) PdfCoverCacheLookup.Failed else PdfCoverCacheLookup.Miss
-                }
-            },
-        ) {
-            coroutineContext.ensureActive()
-            var cacheFailure = true
-            val result = try {
-                val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
-                descriptor?.use { fd ->
-                    PdfRenderer(fd).use { renderer ->
-                        if (renderer.pageCount <= 0) return@use null
-                        renderer.openPage(0).use { page ->
-                            if (page.width <= 0 || page.height <= 0) return@use null
-                            val ratio = min(MAX_WIDTH.toFloat() / page.width, MAX_HEIGHT.toFloat() / page.height)
-                            val width = (page.width * ratio).roundToInt().coerceIn(1, MAX_WIDTH)
-                            val height = (page.height * ratio).roundToInt().coerceIn(1, MAX_HEIGHT)
-                            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                                Canvas(bitmap).drawColor(AndroidColor.WHITE)
-                                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            }
-                        }
-                    }
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: SecurityException) {
-                cacheFailure = false
-                null
-            } catch (_: Exception) {
-                null
+        return gate.withKey(key) { loadCached(context, uri, key) }
+    }
+
+    private fun renderFirstPage(context: Context, uri: Uri): Bitmap? {
+        val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
+        return descriptor.use { fd ->
+            PdfRenderer(fd).use { renderer ->
+                if (renderer.pageCount <= 0) null else renderer.openPage(0).use { page -> renderThumbnail(page) }
             }
-            synchronized(thumbnails) {
-                if (result == null) {
-                    if (cacheFailure) failed.put(key, true)
-                } else {
-                    thumbnails.put(key, result)
-                }
-            }
-            result
         }
+    }
+
+    private fun renderThumbnail(page: PdfRenderer.Page): Bitmap? {
+        if (page.width <= 0 || page.height <= 0) return null
+        val ratio = min(MAX_WIDTH.toFloat() / page.width, MAX_HEIGHT.toFloat() / page.height)
+        val width = (page.width * ratio).roundToInt().coerceIn(1, MAX_WIDTH)
+        val height = (page.height * ratio).roundToInt().coerceIn(1, MAX_HEIGHT)
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+            Canvas(bitmap).drawColor(AndroidColor.WHITE)
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        }
+    }
+
+    private suspend fun loadCached(context: Context, uri: Uri, key: String): Bitmap? = loadPdfCoverAfterCacheCheck(
+        permits = permits,
+        lookup = {
+            synchronized(thumbnails) {
+                thumbnails.get(key)?.let { PdfCoverCacheLookup.Hit(it) }
+                    ?: if (failed.get(key) == true) PdfCoverCacheLookup.Failed else PdfCoverCacheLookup.Miss
+            }
+        },
+    ) {
+        coroutineContext.ensureActive()
+        var cacheFailure = true
+        val result = try {
+            renderFirstPage(context, uri)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: SecurityException) {
+            cacheFailure = false
+            null
+        } catch (_: Exception) {
+            null
+        }
+        synchronized(thumbnails) {
+            if (result == null) {
+                if (cacheFailure) failed.put(key, true)
+            } else {
+                thumbnails.put(key, result)
+            }
+        }
+        result
     }
 }
 
@@ -135,10 +144,12 @@ private object PdfThumbnailCache {
 internal fun LocalPdfCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = Modifier) {
     val sourceUri = offlineCopyUri ?: originalUri
     val context = androidx.compose.ui.platform.LocalContext.current
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = sourceUri) {
-        value = withContext(Dispatchers.IO) {
-            coroutineContext.ensureActive()
-            PdfThumbnailCache.load(context.applicationContext, sourceUri)
+    val bitmap by key(sourceUri) {
+        produceState<Bitmap?>(initialValue = null, key1 = sourceUri) {
+            value = withContext(Dispatchers.IO) {
+                coroutineContext.ensureActive()
+                PdfThumbnailCache.load(context.applicationContext, sourceUri)
+            }
         }
     }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {

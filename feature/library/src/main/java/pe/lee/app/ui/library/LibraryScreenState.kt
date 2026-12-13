@@ -118,11 +118,11 @@ internal fun rememberLibraryScreenState(
         }
     }
     val books = remember(storedBooks, offlineCopyUris, libraryState.bookCollectionNames) {
-        storedBooks.map {
+        storedBooks.mapIndexed { index, book ->
             LocalBook(
-                it.id, Uri.parse(it.uri), it.title, it.format, it.isFavorite, it.importedAt, it.lastOpenedAt,
-                it.readProgress, it.collectionId, offlineCopyUris[it.uri],
-                libraryState.bookCollectionNames[it.id].orEmpty(),
+                book.id, bookUris[index], book.title, book.format, book.isFavorite, book.importedAt, book.lastOpenedAt,
+                book.readProgress, book.collectionId, offlineCopyUris[book.uri],
+                libraryState.bookCollectionNames[book.id].orEmpty(),
             )
         }
     }
@@ -178,9 +178,10 @@ internal fun rememberLibraryScreenState(
         mutableStateOf(settings.getString(SettingsRepository.Store.LIBRARY, BOOKSHELF_LAYOUT_KEY))
     }
     val libraryBookIds = remember(books) { books.map(LocalBook::id) }
-    val bookshelfLayout = remember(bookshelfLayoutJsonState.value, libraryBookIds) {
-        BookshelfLayout.decode(bookshelfLayoutJsonState.value)?.reconcile(libraryBookIds)
-            ?: BookshelfLayout.automatic(libraryBookIds)
+    val savedJson = bookshelfLayoutJsonState.value
+    val savedLayout = remember(savedJson) { BookshelfLayout.decode(savedJson) }
+    val bookshelfLayout = remember(savedLayout, libraryBookIds) {
+        savedLayout?.reconcile(libraryBookIds) ?: BookshelfLayout.automatic(libraryBookIds)
     }
 
     fun persistBookshelfLayout(layout: BookshelfLayout) {
@@ -200,16 +201,12 @@ internal fun rememberLibraryScreenState(
         settings.apply(SettingsRepository.Store.LIBRARY) { putString(BOOKSHELF_SORT_MODE_KEY, mode.name) }
     }
 
-    LaunchedEffect(libraryState.isLoaded, libraryBookIds, bookshelfLayoutJsonState.value) {
-        if (libraryState.isLoaded) {
-            val existing = BookshelfLayout.decode(bookshelfLayoutJsonState.value)
-            if (existing != null) {
-                val reconciled = existing.reconcile(libraryBookIds)
-                val encoded = BookshelfLayout.encode(reconciled)
-                if (encoded != bookshelfLayoutJsonState.value) {
-                    bookshelfLayoutJsonState.value = encoded
-                    settings.apply(SettingsRepository.Store.LIBRARY) { putString(BOOKSHELF_LAYOUT_KEY, encoded) }
-                }
+    LaunchedEffect(libraryState.isLoaded, libraryBookIds, savedJson) {
+        if (libraryState.isLoaded && savedLayout != null && savedLayout != bookshelfLayout) {
+            val encoded = withContext(Dispatchers.Default) { BookshelfLayout.encode(bookshelfLayout) }
+            if (bookshelfLayoutJsonState.value == savedJson) {
+                bookshelfLayoutJsonState.value = encoded
+                settings.apply(SettingsRepository.Store.LIBRARY) { putString(BOOKSHELF_LAYOUT_KEY, encoded) }
             }
         }
     }

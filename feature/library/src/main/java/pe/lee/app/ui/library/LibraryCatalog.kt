@@ -205,19 +205,12 @@ internal fun LibraryCatalog(
         )
     }
 
-    val coverRows = remember(orderedBooks) { orderedBooks.chunked(3) }
     val configuration = LocalConfiguration.current
     val naturalCabinetHeight = (configuration.screenWidthDp - 12).coerceAtMost(600).dp * 1.5f
     val availableCabinetHeight = (configuration.screenHeightDp - 220).coerceAtLeast(260).dp
     val shelfHeight = minOf(naturalCabinetHeight, availableCabinetHeight)
     val mixedShelfHeight = minOf(naturalCabinetHeight / 1.5f / MIXED_CABINET_ASPECT, availableCabinetHeight)
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
-    val customOrder = sortMode.value == LibrarySortMode.CUSTOM
-    val shelfBooks = remember(orderedBooks, bookshelfLayout.hiddenBookIds, customOrder) {
-        if (customOrder) orderedBooks.filterNot { it.id in bookshelfLayout.hiddenBookIds } else orderedBooks
-    }
-    val booksById = remember(books) { books.associateBy(LocalBook::id) }
-    val shelves = remember(shelfBooks, bookshelfLayout, customOrder) { buildShelfDisplay(shelfBooks, bookshelfLayout, customOrder) }
     LazyColumn(
         modifier = Modifier.fillMaxSize()
             .semantics { testTagsAsResourceId = true }
@@ -414,6 +407,14 @@ internal fun LibraryCatalog(
             }
         } else {
             item(key = "interactive-shelves") {
+                val customOrder = sortMode.value == LibrarySortMode.CUSTOM
+                val shelfBooks = remember(orderedBooks, bookshelfLayout.hiddenBookIds, customOrder) {
+                    if (customOrder) orderedBooks.filterNot { it.id in bookshelfLayout.hiddenBookIds } else orderedBooks
+                }
+                val booksById = remember(books) { books.associateBy(LocalBook::id) }
+                val shelves = remember(shelfBooks, bookshelfLayout, customOrder) {
+                    buildShelfDisplay(shelfBooks, bookshelfLayout, customOrder)
+                }
                 InteractiveMixedShelf(
                     layout = bookshelfLayout,
                     shelves = shelves,
@@ -485,9 +486,7 @@ internal fun LibraryCatalog(
             decorationCount = bookshelfLayout.decorations.size,
             viewMode = viewMode.value,
             onViewModeChange = onViewModeChange,
-            coverRows = coverRows,
-            shelves = shelves,
-            booksById = booksById,
+            coverBooks = orderedBooks,
             savingBookUri = savingBookUri.value,
             onBookAction = ::handleBookAction,
             onMoveBook = { id, shelfDelta, orderDelta ->

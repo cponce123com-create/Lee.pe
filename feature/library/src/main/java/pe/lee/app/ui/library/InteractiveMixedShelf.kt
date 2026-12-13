@@ -108,9 +108,13 @@ internal fun InteractiveMixedShelf(
     onDecorationClick: (String) -> Unit,
 ) {
     val drag = remember { ShelfDragState() }
-    val visibleIds = shelves.flatMap { it.objects }.filterIsInstance<ShelfObject.Book>().map { it.placement.bookId }.toSet()
-    val displayedBooks = shelves.flatMap { it.objects }.filterIsInstance<ShelfObject.Book>().map { it.placement }
-    val initial = layout.copy(books = layout.books.filterNot { it.bookId in visibleIds } + displayedBooks)
+    val displayedBooks = remember(shelves) {
+        shelves.asSequence().flatMap { it.objects.asSequence() }.filterIsInstance<ShelfObject.Book>().map { it.placement }.toList()
+    }
+    val visibleIds = remember(displayedBooks) { displayedBooks.mapTo(HashSet()) { it.bookId } }
+    val initial = remember(layout, displayedBooks) {
+        layout.copy(books = layout.books.filterNot { it.bookId in visibleIds } + displayedBooks)
+    }
     var draft by remember { mutableStateOf(initial) }
     var beforeDrag by remember { mutableStateOf(initial) }
     var edgeDirection by remember { mutableStateOf(0) }
@@ -120,12 +124,15 @@ internal fun InteractiveMixedShelf(
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
         val availableWidth = minOf(maxWidth.value, maxHeight.value * MIXED_CABINET_ASPECT) * MIXED_ROW_WIDTH
         val capacity = availableWidth / 45f
-        val shown = draft.objectsByShelf().mapNotNull { (shelf, items) ->
-            val objects = items.filter { it !is ShelfObject.Book || it.placement.bookId in visibleIds }
-            objects.takeIf { it.isNotEmpty() }?.let { ShelfDisplay(shelf, it) }
+        val shown = remember(draft, visibleIds) {
+            draft.objectsByShelf().mapNotNull { (shelf, items) ->
+                val objects = items.filter { it !is ShelfObject.Book || it.placement.bookId in visibleIds }
+                objects.takeIf { it.isNotEmpty() }?.let { ShelfDisplay(shelf, it) }
+            }
         }
-        val lines = packMixedShelves(shown, capacity, gapUnits = 3f / 45f).let { packed ->
-            val emptyShelf = beforeDrag.nextEmptyShelfIndex()
+        val packed = remember(shown, capacity) { packMixedShelves(shown, capacity, gapUnits = 3f / 45f) }
+        val emptyShelf = remember(beforeDrag) { beforeDrag.nextEmptyShelfIndex() }
+        val lines = remember(packed, drag.activeKey, emptyShelf) {
             if (drag.activeKey != null && emptyShelf != null && shown.none { it.index == emptyShelf }) {
                 packed + MixedShelfLine(emptyShelf, emptyList())
             } else {
@@ -188,7 +195,10 @@ internal fun InteractiveMixedShelf(
                 }
             },
             overlay = { moving ->
-                shown.flatMap { it.objects }.firstOrNull { it.stableKey == moving }?.let { item ->
+                val overlayItem = remember(shown, moving) {
+                    shown.asSequence().flatMap { it.objects.asSequence() }.firstOrNull { it.stableKey == moving }
+                }
+                overlayItem?.let { item ->
                     MixedShelfObject(item, booksById, Modifier.fillMaxSize(), onOpen, onDecorationClick, flatTop = true)
                 }
             },

@@ -55,12 +55,12 @@ import pe.lee.feature.library.R
 internal data class ShelfDisplay(val index: Int, val objects: List<ShelfObject>)
 
 internal fun buildShelfDisplay(orderedBooks: List<LocalBook>, layout: BookshelfLayout, customOrder: Boolean): List<ShelfDisplay> {
-    val booksById = orderedBooks.associateBy { it.id }
     if (customOrder) {
+        val visibleIds = orderedBooks.mapTo(HashSet()) { it.id }
         return layout.objectsByShelf().mapNotNull { (shelf, items) ->
             val objects = items.filter { item ->
                 when (item) {
-                    is ShelfObject.Book -> item.placement.bookId in booksById
+                    is ShelfObject.Book -> item.placement.bookId in visibleIds
                     is ShelfObject.Decor -> true
                 }
             }

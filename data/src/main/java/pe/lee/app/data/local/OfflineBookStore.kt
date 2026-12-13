@@ -6,7 +6,6 @@ import android.os.StatFs
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.RandomAccessFile
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -14,6 +13,7 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import pe.lee.app.data.storageDigest
 import pe.lee.core.domain.StorageException
 
 /**
@@ -49,13 +49,18 @@ object OfflineBookStore {
             }
             ?.toMap()
             .orEmpty()
-        return originalUris.mapNotNull { uri ->
-            available[sha256(uri.toString())]?.let { uri.toString() to it }
-        }.toMap()
+        return buildMap {
+            if (available.isNotEmpty()) {
+                for (uri in originalUris) {
+                    val key = uri.toString()
+                    available[storageDigest(key)]?.let { put(key, it) }
+                }
+            }
+        }
     }
 
     suspend fun saveCopy(context: Context, originalUri: Uri, displayName: String): File = withContext(Dispatchers.IO) {
-        val contentHash = sha256(originalUri.toString())
+        val contentHash = storageDigest(originalUri.toString())
         saveLocks.computeIfAbsent(contentHash) { ReentrantLock() }.withLock {
             findCopy(context, originalUri)?.let { return@withContext it }
 
@@ -109,7 +114,7 @@ object OfflineBookStore {
     } ?: -1L
 
     fun deleteCopy(context: Context, originalUri: Uri): Boolean {
-        val hash = sha256(originalUri.toString())
+        val hash = storageDigest(originalUri.toString())
         return saveLocks.computeIfAbsent(hash) { ReentrantLock() }.withLock {
             deleteFiles(context, "$hash.")
         }
@@ -133,10 +138,6 @@ object OfflineBookStore {
     }
 
     private fun directory(context: Context): File = File(context.applicationContext.noBackupFilesDir, DIRECTORY_NAME)
-
-    private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
-        .digest(value.toByteArray(Charsets.UTF_8))
-        .joinToString("") { byte -> "%02x".format(byte) }
 
     private const val ORPHAN_PART_MAX_AGE_MS = 24 * 60 * 60 * 1000L
 }
