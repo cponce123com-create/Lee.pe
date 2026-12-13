@@ -211,6 +211,39 @@ class LeeDatabaseMigrationTest {
     }
 
     @Test
+    fun restorePreservesOrderOfLinkedAndEmptyCollectionsAndExistingShelves() = runBlocking {
+        val databaseName = "restore-order.db"
+        context.deleteDatabase(databaseName)
+        val database = Room.databaseBuilder<LeeDatabase>(context, databaseName).build()
+        try {
+            val book = BookEntity(uri = TEST_URI, title = "Uno", format = "EPUB", importedAt = 1L)
+            database.bookDao().insert(book)
+            val dao = database.localBackupDao()
+            val existing = CollectionEntity(name = "Local", normalizedName = "local", sortOrder = 1)
+            dao.insertCollection(existing)
+            val saved = LocalBackupSnapshot(
+                books = listOf(book),
+                annotations = emptyList(),
+                sessions = emptyList(),
+                collections = listOf(
+                    existing.copy(sortOrder = 0),
+                    CollectionEntity(name = "Zeta", normalizedName = "zeta", sortOrder = 2),
+                    CollectionEntity(name = "Alfa", normalizedName = "alfa", sortOrder = 100),
+                ),
+                bookCollectionNames = mapOf(TEST_URI to listOf("Zeta")),
+            )
+            dao.merge(saved)
+            dao.merge(saved)
+            assertEquals(listOf("Local", "Zeta", "Alfa"), dao.allCollections().map { it.name })
+            assertEquals(listOf(1, 2, 100), dao.allCollections().map { it.sortOrder })
+            assertEquals(listOf("Zeta"), dao.linkedCollectionNames(book.id))
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
     fun collectionsCanBeRenamedReorderedDeletedAndCannotBeDuplicatedByCase() = runBlocking {
         val databaseName = "collection-management.db"
         context.deleteDatabase(databaseName)

@@ -45,7 +45,7 @@ internal fun rememberLibraryDocumentActions(
     backupBusy: MutableState<Boolean>,
     backupPreview: MutableState<LocalBackupPreview?>,
     backupPasswordUri: MutableState<Uri?>,
-    organizingBook: MutableState<LocalBook?>,
+    organizingBook: OrganizingBookSelection,
     onOfflineBooksChanged: () -> Unit,
 ): LibraryDocumentActions {
     val exportAnnotationsLauncher = rememberLauncherForActivityResult(

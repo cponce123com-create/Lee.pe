@@ -155,15 +155,23 @@ interface LocalBackupDao {
     @Transaction
     suspend fun merge(snapshot: LocalBackupSnapshot): LocalBackupMergeReport {
         val current = allBooks()
-        val usedUris = HashSet<String>()
-        val mapped = LinkedHashMap<String, String>()
-        val matcher = LocalBackupMatcher(current)
-        var byTitle = 0
+        // Recreate shelves that had no books, so an empty collection survives a
+        // backup/restore cycle instead of disappearing.
+        for (collection in snapshot.collections) {
+            val displayName = collection.name.trim()
+            val normalizedName = displayName.lowercase(Locale.ROOT)
+            if (normalizedName.isEmpty()) continue
+            if (findCollectionId(normalizedName) == null) {
+                insertCollection(
+                    CollectionEntity(name = displayName, normalizedName = normalizedName, sortOrder = collection.sortOrder),
+                )
+            }
+        }
+        val matches = LocalBackupMatcher(current).plan(snapshot.books)
+        val mapped = matches.mapValues { it.value.uri }
+        val byTitle = mapped.count { it.key != it.value }
         for (book in snapshot.books) {
-            val match = matcher.find(book) ?: continue
-            if (!usedUris.add(match.uri)) continue
-            mapped[book.uri] = match.uri
-            if (book.uri != match.uri) byTitle++
+            val match = matches[book.uri] ?: continue
             if ((book.lastOpenedAt ?: -1L) > (match.lastOpenedAt ?: -1L) ||
                 (match.readProgress == 0f && book.readProgress > 0f && match.lastOpenedAt == null)
             ) {
@@ -184,18 +192,6 @@ interface LocalBackupDao {
                 match.isFavorite || book.isFavorite,
                 restoredCollections,
             )
-        }
-        // Recreate shelves that had no books, so an empty collection survives a
-        // backup/restore cycle instead of disappearing.
-        for (collection in snapshot.collections) {
-            val displayName = collection.name.trim()
-            val normalizedName = displayName.lowercase(Locale.ROOT)
-            if (normalizedName.isEmpty()) continue
-            if (findCollectionId(normalizedName) == null) {
-                insertCollection(
-                    CollectionEntity(name = displayName, normalizedName = normalizedName),
-                )
-            }
         }
         var annotationCount = 0
         for (item in snapshot.annotations) {
@@ -232,15 +228,31 @@ interface LocalBackupDao {
  */
 class LocalBackupMatcher(current: List<BookEntity>) {
     private val byUri = current.associateBy { it.uri }
-    private val byTitleAndFormat = current.groupBy {
-        it.title.trim().lowercase(java.util.Locale.ROOT) to
-            it.format.trim().lowercase(java.util.Locale.ROOT)
+    private val byTitleAndFormat = current.groupBy(::key)
+
+    private fun key(book: BookEntity) = book.title.trim().lowercase(Locale.ROOT) to book.format.trim().lowercase(Locale.ROOT)
+
+    // Reserve all exact identities before considering a title. Ambiguous editions stay unlinked.
+    fun plan(saved: List<BookEntity>): Map<String, BookEntity> {
+        val counts = saved.groupingBy(::key).eachCount()
+        val reserved = saved.mapTo(HashSet()) { it.uri }
+        val matches = LinkedHashMap<String, BookEntity>()
+        for (book in saved) {
+            val exact = byUri[book.uri]
+            if (exact != null) {
+                if (exact.format.equals(book.format, ignoreCase = true)) matches[book.uri] = exact
+                continue
+            }
+            val titleKey = key(book)
+            val candidate = byTitleAndFormat[titleKey]?.singleOrNull()
+            if (counts[titleKey] == 1 && candidate != null && candidate.uri !in reserved) {
+                matches[book.uri] = candidate
+            }
+        }
+        return matches
     }
 
-    fun find(saved: BookEntity): BookEntity? = byUri[saved.uri] ?: byTitleAndFormat[
-        saved.title.trim().lowercase(java.util.Locale.ROOT) to
-            saved.format.trim().lowercase(java.util.Locale.ROOT),
-    ]?.singleOrNull()
+    fun find(saved: BookEntity): BookEntity? = plan(listOf(saved))[saved.uri]
 }
 
 /**

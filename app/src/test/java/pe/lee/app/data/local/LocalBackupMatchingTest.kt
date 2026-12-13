@@ -47,4 +47,27 @@ class LocalBackupMatchingTest {
     fun noLocalFileMeansBackupCannotCreateBrokenBook() {
         assertNull(findBackupMatch(book("content://missing/1", "Manual"), emptyList()))
     }
+
+    @Test
+    fun exactMatchWinsRegardlessOfBackupOrder() {
+        val first = book("content://a", "Manual")
+        val second = book("content://b", "Manual")
+        val matcher = LocalBackupMatcher(listOf(second))
+        val expected = mapOf(second.uri to second)
+        assertEquals(expected, matcher.plan(listOf(first, second)))
+        assertEquals(expected, matcher.plan(listOf(second, first)))
+    }
+
+    @Test
+    fun ambiguousBackupTitlesCannotClaimOneLocalBook() {
+        val matcher = LocalBackupMatcher(listOf(book("content://local", "Manual")))
+        val saved = listOf(book("content://a", "MANUAL"), book("content://b", " Manual "))
+        assertEquals(0, matcher.plan(saved).size)
+    }
+
+    @Test
+    fun sameUriWithChangedFormatIsSkipped() {
+        val original = book("content://a", "Manual")
+        assertNull(findBackupMatch(original, listOf(original.copy(format = "PDF"))))
+    }
 }

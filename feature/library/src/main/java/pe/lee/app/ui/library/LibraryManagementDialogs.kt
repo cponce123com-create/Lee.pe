@@ -39,7 +39,7 @@ internal fun LibraryManagementDialogs(
     settings: SettingsRepository,
     coroutineScope: CoroutineScope,
     pendingRemoval: MutableState<LocalBook?>,
-    organizingBook: MutableState<LocalBook?>,
+    organizingBook: OrganizingBookSelection,
     collections: List<String>,
     collectionDraft: MutableState<String>,
     showCollectionsManager: MutableState<Boolean>,

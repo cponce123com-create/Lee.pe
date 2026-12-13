@@ -1,6 +1,7 @@
 package pe.lee.app.ui.library
 
 import android.net.Uri
+import androidx.compose.runtime.mutableStateOf
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -47,6 +48,17 @@ class CatalogPipelineTest {
         id, Uri.EMPTY, title, format, favorite, imported, lastOpened, progress, null,
         if (offline) Uri.EMPTY else null, collections,
     )
+
+    @Test
+    fun dismissingOrganizationClearsTheSavedSelection() {
+        val id = mutableStateOf<String?>(null)
+        val book = book("one")
+        val selection = OrganizingBookSelection(id, listOf(book))
+        selection.value = book
+        assertEquals(book, OrganizingBookSelection(id, listOf(book)).value)
+        selection.value = null
+        assertEquals(null, OrganizingBookSelection(id, listOf(book)).value)
+    }
 
     @Test
     fun toReadExcludesAudiobooksAndStartedBooks() {
