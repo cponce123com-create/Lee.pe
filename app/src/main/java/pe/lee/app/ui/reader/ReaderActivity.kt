@@ -43,7 +43,6 @@ import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,13 +58,6 @@ import org.readium.r2.shared.publication.Layout
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.locateProgression
-import org.readium.r2.shared.util.AbsoluteUrl
-import org.readium.r2.shared.util.asset.AssetRetriever
-import org.readium.r2.shared.util.getOrElse
-import org.readium.r2.shared.util.http.DefaultHttpClient
-import org.readium.r2.shared.util.toAbsoluteUrl
-import org.readium.r2.streamer.PublicationOpener
-import org.readium.r2.streamer.parser.DefaultPublicationParser
 import pe.lee.app.LeePeApplication
 import pe.lee.app.R
 import pe.lee.app.data.local.OfflineBookStore
@@ -496,7 +488,7 @@ class ReaderActivity : FragmentActivity() {
                     title = title,
                     viewModel = readerViewModel,
                     settings = container.settings,
-                    openPublication = { openPublication(uri, offlineCopyUri) },
+                    openPublication = { openReaderEpub(this@ReaderActivity, uri, offlineCopyUri) },
                     onReadingVisibilityChange = { active ->
                         if (active) {
                             readingSessionRecorder?.onResume()
@@ -524,41 +516,6 @@ class ReaderActivity : FragmentActivity() {
         readingSessionRecorder?.close()
         readingSessionRecorder = null
         super.onDestroy()
-    }
-
-    private suspend fun openPublication(uri: Uri, offlineCopyUri: Uri?): Publication = withContext(Dispatchers.IO) {
-        suspend fun openFrom(sourceUri: Uri): Publication {
-            val url: AbsoluteUrl = sourceUri.toAbsoluteUrl()
-                ?: throw IOException(getString(R.string.reader_file_unavailable))
-
-            val httpClient = DefaultHttpClient()
-            val assetRetriever = AssetRetriever(contentResolver, httpClient)
-            val asset = assetRetriever.retrieve(url).getOrElse {
-                throw IOException(getString(R.string.epub_open_failed))
-            }
-
-            val parser = DefaultPublicationParser(
-                context = this@ReaderActivity,
-                httpClient = httpClient,
-                assetRetriever = assetRetriever,
-                pdfFactory = null,
-            )
-            return PublicationOpener(parser).open(asset, allowUserInteraction = false).getOrElse {
-                asset.close()
-                throw IOException(getString(R.string.epub_invalid_file))
-            }
-        }
-
-        val candidates = listOfNotNull(offlineCopyUri, uri).distinct()
-        var lastError: IOException? = null
-        for (candidate in candidates) {
-            try {
-                return@withContext openFrom(candidate)
-            } catch (error: IOException) {
-                lastError = error
-            }
-        }
-        throw lastError ?: IOException(getString(R.string.epub_open_failed))
     }
 
     companion object {

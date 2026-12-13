@@ -1,0 +1,115 @@
+package pe.lee.app.ui.reader
+
+import java.io.FileNotFoundException
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class ReaderResourceTest {
+    @Test
+    fun offlineSuccessTransfersOwnershipAndNeverQueriesOriginal() = runBlocking {
+        val calls = mutableListOf<String>()
+        val resource = openReaderResource("original", "copy", { error("Already transferred") }) {
+            calls.add(it)
+            "publication"
+        }
+        assertEquals("publication", resource)
+        assertEquals(listOf("copy"), calls)
+    }
+
+    @Test
+    fun missingCorruptAndInaccessibleCopiesRecover() = runBlocking {
+        for (failure in listOf(FileNotFoundException(), IOException(), SecurityException())) {
+            val calls = mutableListOf<String>()
+            val resource = openReaderResource("original", "copy", { error("Unexpected close") }) {
+                calls.add(it)
+                if (it == "copy") throw failure
+                it
+            }
+            assertEquals("original", resource)
+            assertEquals(listOf("copy", "original"), calls)
+        }
+    }
+
+    @Test
+    fun identicalOrAbsentCopyNeverRetriesOriginal() {
+        for (copy in listOf("original", null)) {
+            val calls = mutableListOf<String>()
+            assertThrows(IOException::class.java) {
+                runBlocking {
+                    openReaderResource<String, String>("original", copy, {}) {
+                        calls.add(it)
+                        throw IOException()
+                    }
+                }
+            }
+            assertEquals(listOf("original"), calls)
+        }
+    }
+
+    @Test
+    fun originalFailureReachesTheErrorScreenUnchanged() {
+        val denied = SecurityException()
+        val error = assertThrows(SecurityException::class.java) {
+            runBlocking {
+                openReaderResource<String, String>("original", "copy", {}) {
+                    if (it == "copy") throw IOException()
+                    throw denied
+                }
+            }
+        }
+        assertSame(denied, error)
+    }
+
+    @Test
+    fun cancellationAndUnexpectedErrorsDoNotStartAnotherRead() {
+        for (failure in listOf(CancellationException(), IllegalStateException())) {
+            val calls = mutableListOf<String>()
+            val error = assertThrows(IllegalStateException::class.java) {
+                runBlocking {
+                    openReaderResource<String, String>("original", "copy", {}) {
+                        calls.add(it)
+                        throw failure
+                    }
+                }
+            }
+            assertEquals(failure.javaClass, error.javaClass)
+            assertEquals(listOf("copy"), calls)
+        }
+    }
+
+    @Test
+    fun cancellationDuringAcquisitionReleasesResultExactlyOnce() {
+        val closed = mutableListOf<String>()
+        assertThrows(CancellationException::class.java) {
+            runBlocking {
+                openReaderResource("original", "copy", { resource: String -> closed.add(resource) }) {
+                    currentCoroutineContext().cancel()
+                    "handle"
+                }
+            }
+        }
+        assertEquals(listOf("handle"), closed)
+    }
+
+    @Test
+    fun cancelledProviderFailureDoesNotFallBack() {
+        val calls = mutableListOf<String>()
+        assertThrows(CancellationException::class.java) {
+            runBlocking {
+                openReaderResource<String, String>("original", "copy", {}) {
+                    calls.add(it)
+                    currentCoroutineContext().cancel()
+                    throw IOException()
+                }
+            }
+        }
+        assertEquals(listOf("copy"), calls)
+    }
+}

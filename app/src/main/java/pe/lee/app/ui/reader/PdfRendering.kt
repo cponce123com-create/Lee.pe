@@ -167,7 +167,15 @@ internal fun pdfPixelBudget(context: Context): Long =
 
 internal const val LOW_RAM_PDF_BITMAP_PIXELS = 2_097_152L
 
-internal data class PdfHandle(val renderer: PdfRenderer, val cachedCopy: File?)
+internal class PdfHandle(val renderer: PdfRenderer, val cachedCopy: File?) : AutoCloseable {
+    override fun close() {
+        try {
+            renderer.close()
+        } finally {
+            cachedCopy?.delete()
+        }
+    }
+}
 
 @Composable
 internal fun PdfContinuousPage(
@@ -261,64 +269,59 @@ internal fun PdfContinuousPage(
     }
 }
 
-internal suspend fun openPdf(context: Context, uri: Uri): PdfHandle = withContext(Dispatchers.IO) {
+internal suspend fun openReaderPdf(context: Context, uri: Uri, offline: Uri?): PdfHandle =
+    openReaderResource(uri, offline, PdfHandle::close) { source -> openPdf(context, source) }
+
+private suspend fun openPdf(context: Context, uri: Uri): PdfHandle {
     purgeStaleCopies(context)
     val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
         ?: throw IOException(context.getString(R.string.pdf_open_provider_failed))
     val sourceSizeBytes = runCatching { descriptor.statSize }.getOrDefault(-1L)
+    return try {
+        PdfHandle(openRenderer(descriptor), null)
+    } catch (_: IllegalArgumentException) {
+        // A non-seekable provider needs a private, seekable file.
+        openSeekableCopy(context, uri, sourceSizeBytes)
+    }
+}
 
-    try {
-        PdfHandle(PdfRenderer(descriptor), null)
-    } catch (error: IllegalArgumentException) {
-        runCatching { descriptor.close() }
-        val copy = File.createTempFile("lee-pe-", ".pdf", context.cacheDir)
-        try {
-            val availableBytes = StatFs(context.cacheDir.path).availableBytes
-            if (sourceSizeBytes > 0L && sourceSizeBytes > availableBytes) {
-                throw IOException(context.getString(R.string.pdf_open_no_space))
-            }
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                copy.outputStream().use { output ->
-                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var copiedBytes = 0L
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        if (copiedBytes + count > availableBytes) {
-                            throw IOException(context.getString(R.string.pdf_open_no_space))
-                        }
-                        output.write(buffer, 0, count)
-                        copiedBytes += count
-                    }
-                }
-            } ?: throw IOException(context.getString(R.string.pdf_open_read_failed))
-            coroutineContext.ensureActive()
-            val copyDescriptor = ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
-            val copyRenderer = try {
-                PdfRenderer(copyDescriptor)
-            } catch (copyError: Exception) {
-                runCatching { copyDescriptor.close() }
-                throw copyError
-            }
-            PdfHandle(copyRenderer, copy)
-        } catch (cancelled: CancellationException) {
-            copy.delete()
-            throw cancelled
-        } catch (_: Exception) {
-            copy.delete()
-            throw IOException(
-                context.getString(
-                    R.string.pdf_open_local_copy_required,
-                    context.getString(R.string.pdf_open_failed),
-                ),
-            )
+private fun openRenderer(descriptor: ParcelFileDescriptor): PdfRenderer {
+    var transferred = false
+    return try {
+        PdfRenderer(descriptor).also { transferred = true }
+    } finally {
+        if (!transferred) runCatching { descriptor.close() }
+    }
+}
+
+private suspend fun openSeekableCopy(context: Context, uri: Uri, sourceSizeBytes: Long): PdfHandle {
+    val copy = File.createTempFile("lee-pe-", ".pdf", context.cacheDir)
+    var transferred = false
+    return try {
+        val availableBytes = StatFs(context.cacheDir.path).availableBytes
+        if (sourceSizeBytes > 0L && sourceSizeBytes > availableBytes) {
+            throw IOException(context.getString(R.string.pdf_open_no_space))
         }
-    } catch (cancelled: CancellationException) {
-        runCatching { descriptor.close() }
-        throw cancelled
-    } catch (_: Exception) {
-        runCatching { descriptor.close() }
-        throw IOException(context.getString(R.string.pdf_open_failed))
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            copy.outputStream().use { output ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var copiedBytes = 0L
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (copiedBytes + count > availableBytes) {
+                        throw IOException(context.getString(R.string.pdf_open_no_space))
+                    }
+                    output.write(buffer, 0, count)
+                    copiedBytes += count
+                }
+            }
+        } ?: throw IOException(context.getString(R.string.pdf_open_read_failed))
+        coroutineContext.ensureActive()
+        val descriptor = ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
+        PdfHandle(openRenderer(descriptor), copy).also { transferred = true }
+    } finally {
+        if (!transferred) copy.delete()
     }
 }
