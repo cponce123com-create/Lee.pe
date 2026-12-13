@@ -23,64 +23,59 @@ internal object BookRelinker {
         mutex.withLock { finish(context, SettingsRepository(context)) { viewModel.findBook(it) != null } }
     }
 
-    suspend fun relink(
-        context: Context,
-        viewModel: LibraryViewModel,
-        book: LocalBook,
-        destination: Uri,
-        name: String,
-    ) = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            val settings = SettingsRepository(context)
-            check(finish(context, settings) { viewModel.findBook(it) != null })
-            val old = book.uri.toString()
-            val next = destination.toString()
-            check(viewModel.findBookById(book.id)?.uri == old)
-            val resolver = context.contentResolver
-            resolver.openInputStream(destination).use { input -> require(input != null && input.read() >= 0) }
-            if (old == next) {
-                resolver.takePersistableUriPermission(destination, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                return@withLock
-            }
-            check(viewModel.findBook(next) == null)
-            check(next !in viewModel.pendingCleanupUris())
-            // Never overwrite unowned local data or delete it during rollback.
-            check(OfflineBookStore.findCopy(context, destination) == null)
-            check(settings.all(Store.LIBRARY).keys.none { it.endsWith(":$next") })
-            check(!settings.contains(Store.AUDIO_PROGRESS, AudioProgressStore.positionKey(next)))
-            val newGrant = resolver.persistedUriPermissions.none { it.uri == destination && it.isReadPermission }
-            check(
-                settings.update(Store.LIBRARY) {
-                    putString(STAGED_URI, next)
-                    putBoolean(NEW_GRANT, newGrant)
-                },
-            )
-            try {
-                resolver.takePersistableUriPermission(destination, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                if (OfflineBookStore.findCopy(context, book.uri) != null) {
-                    OfflineBookStore.saveCopy(context, destination, name)
+    suspend fun relink(context: Context, viewModel: LibraryViewModel, book: LocalBook, destination: Uri, name: String) =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val settings = SettingsRepository(context)
+                check(finish(context, settings) { viewModel.findBook(it) != null })
+                val old = book.uri.toString()
+                val next = destination.toString()
+                check(viewModel.findBookById(book.id)?.uri == old)
+                val resolver = context.contentResolver
+                resolver.openInputStream(destination).use { input -> require(input != null && input.read() >= 0) }
+                if (old == next) {
+                    resolver.takePersistableUriPermission(destination, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    return@withLock
                 }
-                check(copyBookScopedPreferences(context, old, next))
-                val position = AudioProgressStore.get(context, old)
-                if (position > 0L) {
-                    check(settings.update(Store.AUDIO_PROGRESS) { putLong(AudioProgressStore.positionKey(next), position) })
+                check(viewModel.findBook(next) == null)
+                check(next !in viewModel.pendingCleanupUris())
+                // Never overwrite unowned local data or delete it during rollback.
+                check(OfflineBookStore.findCopy(context, destination) == null)
+                check(settings.all(Store.LIBRARY).keys.none { it.endsWith(":$next") })
+                check(!settings.contains(Store.AUDIO_PROGRESS, AudioProgressStore.positionKey(next)))
+                val newGrant = resolver.persistedUriPermissions.none { it.uri == destination && it.isReadPermission }
+                check(
+                    settings.update(Store.LIBRARY) {
+                        putString(STAGED_URI, next)
+                        putBoolean(NEW_GRANT, newGrant)
+                    },
+                )
+                try {
+                    resolver.takePersistableUriPermission(destination, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    if (OfflineBookStore.findCopy(context, book.uri) != null) {
+                        OfflineBookStore.saveCopy(context, destination, name)
+                    }
+                    check(copyBookScopedPreferences(context, old, next))
+                    val position = AudioProgressStore.get(context, old)
+                    if (position > 0L) {
+                        check(settings.update(Store.AUDIO_PROGRESS) { putLong(AudioProgressStore.positionKey(next), position) })
+                    }
+                    check(viewModel.rebindUri(book.id, next))
+                } finally {
+                    withContext(NonCancellable) {
+                        finish(context, settings) { viewModel.findBook(it) != null }
+                    }
                 }
-                check(viewModel.rebindUri(book.id, next))
-            } finally {
-                withContext(NonCancellable) {
-                    finish(context, settings) { viewModel.findBook(it) != null }
+                if (viewModel.findBook(old) == null) {
+                    DeletedBookCleanup.complete(context, old, settings, viewModel::completeCleanup)
                 }
+                Unit
             }
-            if (viewModel.findBook(old) == null) {
-                DeletedBookCleanup.complete(context, old, settings, viewModel::completeCleanup)
-            }
-            Unit
         }
-    }
 
     internal suspend fun finish(context: Context, settings: SettingsRepository, owns: suspend (String) -> Boolean): Boolean {
-        val staged = settings.getString(Store.LIBRARY, STAGED_URI) ?: return true
-        if (!owns(staged)) {
+        val staged = settings.getString(Store.LIBRARY, STAGED_URI)
+        if (staged != null && !owns(staged)) {
             val uri = Uri.parse(staged)
             val cleaned = OfflineBookStore.deleteCopy(context, uri) &&
                 AudioProgressStore.remove(context, staged) &&
@@ -90,7 +85,7 @@ internal object BookRelinker {
                 runCatching { context.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             }
         }
-        return settings.update(Store.LIBRARY) {
+        return staged == null || settings.update(Store.LIBRARY) {
             remove(STAGED_URI)
             remove(NEW_GRANT)
         }

@@ -118,9 +118,9 @@ object OfflineBookStore {
     private fun deleteFiles(context: Context, prefix: String): Boolean {
         val directory = directory(context)
         if (!directory.exists()) return true
-        val files = directory.listFiles() ?: return false
-        return files.filter { it.isFile && it.name.startsWith(prefix) }
-            .all { file -> !file.exists() || file.delete() }
+        return directory.listFiles()
+            ?.filter { it.isFile && it.name.startsWith(prefix) }
+            ?.all { file -> !file.exists() || file.delete() } ?: false
     }
 
     /** Removes incomplete copies left behind by a force stop or power loss. */
