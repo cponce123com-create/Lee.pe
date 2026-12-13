@@ -195,7 +195,10 @@ internal fun InteractiveMixedShelf(
                 }
             },
             overlay = { moving ->
-                shown.flatMap { it.objects }.firstOrNull { it.stableKey == moving }?.let { item ->
+                val overlayItem = remember(shown, moving) {
+                    shown.asSequence().flatMap { it.objects.asSequence() }.firstOrNull { it.stableKey == moving }
+                }
+                overlayItem?.let { item ->
                     MixedShelfObject(item, booksById, Modifier.fillMaxSize(), onOpen, onDecorationClick, flatTop = true)
                 }
             },

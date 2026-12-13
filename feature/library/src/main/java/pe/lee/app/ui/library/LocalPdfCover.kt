@@ -84,6 +84,27 @@ private object PdfThumbnailCache {
         return gate.withKey(key) { loadCached(context, uri, key) }
     }
 
+    private fun renderFirstPage(context: Context, uri: Uri): Bitmap? {
+        val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
+        return descriptor.use { fd ->
+            PdfRenderer(fd).use { renderer ->
+                if (renderer.pageCount <= 0) return null
+                renderer.openPage(0).use { page -> renderThumbnail(page) }
+            }
+        }
+    }
+
+    private fun renderThumbnail(page: PdfRenderer.Page): Bitmap? {
+        if (page.width <= 0 || page.height <= 0) return null
+        val ratio = min(MAX_WIDTH.toFloat() / page.width, MAX_HEIGHT.toFloat() / page.height)
+        val width = (page.width * ratio).roundToInt().coerceIn(1, MAX_WIDTH)
+        val height = (page.height * ratio).roundToInt().coerceIn(1, MAX_HEIGHT)
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+            Canvas(bitmap).drawColor(AndroidColor.WHITE)
+            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        }
+    }
+
     private suspend fun loadCached(context: Context, uri: Uri, key: String): Bitmap? {
         return loadPdfCoverAfterCacheCheck(
             permits = permits,
@@ -97,22 +118,7 @@ private object PdfThumbnailCache {
             coroutineContext.ensureActive()
             var cacheFailure = true
             val result = try {
-                val descriptor = context.contentResolver.openFileDescriptor(uri, "r")
-                descriptor?.use { fd ->
-                    PdfRenderer(fd).use { renderer ->
-                        if (renderer.pageCount <= 0) return@use null
-                        renderer.openPage(0).use { page ->
-                            if (page.width <= 0 || page.height <= 0) return@use null
-                            val ratio = min(MAX_WIDTH.toFloat() / page.width, MAX_HEIGHT.toFloat() / page.height)
-                            val width = (page.width * ratio).roundToInt().coerceIn(1, MAX_WIDTH)
-                            val height = (page.height * ratio).roundToInt().coerceIn(1, MAX_HEIGHT)
-                            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                                Canvas(bitmap).drawColor(AndroidColor.WHITE)
-                                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            }
-                        }
-                    }
-                }
+                renderFirstPage(context, uri)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
