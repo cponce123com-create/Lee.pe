@@ -147,7 +147,7 @@ internal fun PdfReaderScreen(
             (context.applicationContext as LeePeApplication).readerProgress.awaitPending(uri.toString())
             val savedBook = viewModel.findBook(uri.toString())
             val legacyPage = settings.getInt(SettingsRepository.Store.LIBRARY, "pdf-page:$uri", 0)
-            val opened = openPdf(context, documentUri)
+            val opened = openReaderPdf(context, uri, documentUri)
             handle = opened
             pageCount = opened.renderer.pageCount
             val restoredPage = restoredPdfPage(savedBook, legacyPage, pageCount)
@@ -168,17 +168,12 @@ internal fun PdfReaderScreen(
     // Bitmaps are released by the garbage collector once the new page replaces them.
     // Recycling them here would race with the frame Compose may still be drawing
     // ("Canvas: trying to use a recycled bitmap").
-    DisposableEffect(handle) {
-        val closingHandle = handle
+    DisposableEffect(screenState, renderMutex) {
         onDispose {
-            closingHandle?.let { resource ->
+            screenState.handle.value?.let { resource ->
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     renderMutex.withLock {
-                        try {
-                            resource.renderer.close()
-                        } finally {
-                            resource.cachedCopy?.delete()
-                        }
+                        resource.close()
                     }
                 }
             }
