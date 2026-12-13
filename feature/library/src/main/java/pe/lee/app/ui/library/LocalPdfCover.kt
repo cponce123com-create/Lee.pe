@@ -88,8 +88,7 @@ private object PdfThumbnailCache {
         val descriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
         return descriptor.use { fd ->
             PdfRenderer(fd).use { renderer ->
-                if (renderer.pageCount <= 0) return null
-                renderer.openPage(0).use { page -> renderThumbnail(page) }
+                if (renderer.pageCount <= 0) null else renderer.openPage(0).use { page -> renderThumbnail(page) }
             }
         }
     }
@@ -105,37 +104,35 @@ private object PdfThumbnailCache {
         }
     }
 
-    private suspend fun loadCached(context: Context, uri: Uri, key: String): Bitmap? {
-        return loadPdfCoverAfterCacheCheck(
-            permits = permits,
-            lookup = {
-                synchronized(thumbnails) {
-                    thumbnails.get(key)?.let { PdfCoverCacheLookup.Hit(it) }
-                        ?: if (failed.get(key) == true) PdfCoverCacheLookup.Failed else PdfCoverCacheLookup.Miss
-                }
-            },
-        ) {
-            coroutineContext.ensureActive()
-            var cacheFailure = true
-            val result = try {
-                renderFirstPage(context, uri)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: SecurityException) {
-                cacheFailure = false
-                null
-            } catch (_: Exception) {
-                null
-            }
+    private suspend fun loadCached(context: Context, uri: Uri, key: String): Bitmap? = loadPdfCoverAfterCacheCheck(
+        permits = permits,
+        lookup = {
             synchronized(thumbnails) {
-                if (result == null) {
-                    if (cacheFailure) failed.put(key, true)
-                } else {
-                    thumbnails.put(key, result)
-                }
+                thumbnails.get(key)?.let { PdfCoverCacheLookup.Hit(it) }
+                    ?: if (failed.get(key) == true) PdfCoverCacheLookup.Failed else PdfCoverCacheLookup.Miss
             }
-            result
+        },
+    ) {
+        coroutineContext.ensureActive()
+        var cacheFailure = true
+        val result = try {
+            renderFirstPage(context, uri)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: SecurityException) {
+            cacheFailure = false
+            null
+        } catch (_: Exception) {
+            null
         }
+        synchronized(thumbnails) {
+            if (result == null) {
+                if (cacheFailure) failed.put(key, true)
+            } else {
+                thumbnails.put(key, result)
+            }
+        }
+        result
     }
 }
 
