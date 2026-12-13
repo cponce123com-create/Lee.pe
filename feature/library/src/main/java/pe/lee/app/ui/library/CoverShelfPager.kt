@@ -70,7 +70,8 @@ internal fun CoverShelfPager(
     val pages = ((draft.size + COVER_BOOKS_PER_PAGE - 1) / COVER_BOOKS_PER_PAGE).coerceAtLeast(1)
     val pager = rememberPagerState(pageCount = { pages })
     LaunchedEffect(books) { if (drag.activeKey == null) draft = books }
-    LaunchedEffect(books.map { it.id }.toSet()) { pager.scrollToPage(0) }
+    val bookIds = remember(books) { books.mapTo(HashSet()) { it.id } }
+    LaunchedEffect(bookIds) { pager.scrollToPage(0) }
     LaunchedEffect(drag.activeKey, edge) {
         while (drag.activeKey != null && edge != 0) {
             delay(650)

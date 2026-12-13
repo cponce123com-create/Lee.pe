@@ -135,20 +135,22 @@ internal data class BookshelfLayout(
     val hiddenBookIds: Set<String> = emptySet(),
 ) {
     fun reconcile(bookIds: List<String>): BookshelfLayout {
-        val currentIds = bookIds.toSet()
-        val keptBooks = books.filter { it.bookId in currentIds }
-        val keptIds = keptBooks.mapTo(mutableSetOf()) { it.bookId }
-        val retainedHidden = hiddenBookIds.intersect(currentIds)
-        val additions = mutableListOf<BookshelfBookPlacement>()
-        bookIds.filter { it !in keptIds && it !in retainedHidden }.forEach { id ->
-            val lastShelf = (keptBooks + additions).maxOfOrNull { it.shelf } ?: 0
-            val lastOrder = (keptBooks + additions).filter { it.shelf == lastShelf }.maxOfOrNull { it.order } ?: -1
-            val shelf = if (lastOrder + 1 >= INITIAL_BOOKS_PER_SHELF) (lastShelf + 1).coerceAtMost(MAX_PERSISTED_SHELF_INDEX) else lastShelf
-            val order = if (shelf == lastShelf) lastOrder + 1 else 0
-            additions += BookshelfBookPlacement(id, shelf, order, BookOrientation.UPRIGHT)
+        val pending = bookIds.toMutableSet()
+        val retainedHidden = hiddenBookIds.intersect(pending)
+        pending.removeAll(retainedHidden)
+        val placements = books.filterTo(ArrayList(bookIds.size)) { pending.remove(it.bookId) }
+        var shelf = placements.maxOfOrNull { it.shelf } ?: 0
+        var order = placements.asSequence().filter { it.shelf == shelf }.maxOfOrNull { it.order } ?: -1
+        for (id in pending) {
+            if (order >= INITIAL_BOOKS_PER_SHELF - 1 && shelf < MAX_PERSISTED_SHELF_INDEX) {
+                shelf++
+                order = -1
+            }
+            if (order < Int.MAX_VALUE) order++
+            placements.add(BookshelfBookPlacement(id, shelf, order, BookOrientation.UPRIGHT))
         }
         return copy(
-            books = keptBooks.filterNot { it.bookId in retainedHidden }.distinctBy { it.bookId } + additions,
+            books = placements,
             decorations = decorations.filter { it.shelf >= 0 }.distinctBy { it.id },
             hiddenBookIds = retainedHidden,
         ).normalizedObjectOrders()
@@ -268,7 +270,8 @@ internal data class BookshelfLayout(
         decorations.forEach { decor ->
             grouped.getOrPut(decor.shelf) { mutableListOf() }.add(ShelfObject.Decor(decor))
         }
-        return grouped.mapValues { (_, objects) -> objects.sortedWith(shelfObjectOrder) }
+        grouped.values.forEach { it.sortWith(shelfObjectOrder) }
+        return grouped
     }
 
     fun objectsOnShelf(shelf: Int): List<ShelfObject> = buildList {
@@ -286,10 +289,7 @@ internal data class BookshelfLayout(
         1,
     )
 
-    private fun normalizedObjectOrders(): BookshelfLayout {
-        val grouped = objectsByShelf()
-        return withShelfObjects((books.map { it.shelf } + decorations.map { it.shelf }).associateWith { grouped[it].orEmpty() })
-    }
+    private fun normalizedObjectOrders(): BookshelfLayout = withShelfObjects(objectsByShelf())
 
     private fun withShelfObjects(shelves: Map<Int, List<ShelfObject>>): BookshelfLayout = copy(
         books = books.filterNot { it.shelf in shelves } + shelves.flatMap { (shelf, objects) ->
@@ -309,13 +309,15 @@ internal data class BookshelfLayout(
         private const val INITIAL_BOOKS_PER_SHELF = 5
         private const val MAX_PERSISTED_SHELF_INDEX = 4095
 
-        fun automatic(bookIds: List<String>): BookshelfLayout = BookshelfLayout().reconcile(bookIds).let { layout ->
-            layout.copy(
-                books = layout.books.mapIndexed { index, placement ->
-                    if (index % 4 == 2) placement.copy(orientation = BookOrientation.STACKED) else placement
-                },
-            )
-        }
+        private const val STACK_INTERVAL = 4
+
+        fun automatic(bookIds: List<String>): BookshelfLayout = BookshelfLayout(
+            books = bookIds.distinct().mapIndexed { index, id ->
+                val shelf = (index / INITIAL_BOOKS_PER_SHELF).coerceAtMost(MAX_PERSISTED_SHELF_INDEX)
+                val orientation = if (index % STACK_INTERVAL == 2) BookOrientation.STACKED else BookOrientation.UPRIGHT
+                BookshelfBookPlacement(id, shelf, index - shelf * INITIAL_BOOKS_PER_SHELF, orientation)
+            },
+        )
 
         fun decode(raw: String?): BookshelfLayout? {
             if (raw.isNullOrBlank()) return null

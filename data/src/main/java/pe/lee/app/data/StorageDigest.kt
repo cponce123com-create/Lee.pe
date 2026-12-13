@@ -1,0 +1,7 @@
+package pe.lee.app.data
+
+import java.security.MessageDigest
+
+internal fun storageDigest(value: String): String = MessageDigest.getInstance("SHA-256")
+    .digest(value.toByteArray(Charsets.UTF_8))
+    .toHexString()

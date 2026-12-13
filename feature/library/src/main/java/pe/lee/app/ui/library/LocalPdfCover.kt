@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +66,7 @@ private object PdfThumbnailCache {
     private const val MAX_CACHE_KIB = 6 * 1024
 
     private val thumbnails = object : LruCache<String, Bitmap>(MAX_CACHE_KIB) {
-        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount - 1) / 1024 + 1
     }
     private val failed = object : LruCache<String, Boolean>(256) {}
 
@@ -75,10 +76,15 @@ private object PdfThumbnailCache {
      * keep the grid responsive without the stampede (P-04).
      */
     private val permits = Semaphore(2)
+    private val gate = CoverLoadGate()
 
     suspend fun load(context: Context, uri: Uri): Bitmap? {
         coroutineContext.ensureActive()
         val key = uri.toString()
+        return gate.withKey(key) { loadCached(context, uri, key) }
+    }
+
+    private suspend fun loadCached(context: Context, uri: Uri, key: String): Bitmap? {
         return loadPdfCoverAfterCacheCheck(
             permits = permits,
             lookup = {
@@ -135,10 +141,12 @@ private object PdfThumbnailCache {
 internal fun LocalPdfCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = Modifier) {
     val sourceUri = offlineCopyUri ?: originalUri
     val context = androidx.compose.ui.platform.LocalContext.current
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = sourceUri) {
-        value = withContext(Dispatchers.IO) {
-            coroutineContext.ensureActive()
-            PdfThumbnailCache.load(context.applicationContext, sourceUri)
+    val bitmap by key(sourceUri) {
+        produceState<Bitmap?>(initialValue = null, key1 = sourceUri) {
+            value = withContext(Dispatchers.IO) {
+                coroutineContext.ensureActive()
+                PdfThumbnailCache.load(context.applicationContext, sourceUri)
+            }
         }
     }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {

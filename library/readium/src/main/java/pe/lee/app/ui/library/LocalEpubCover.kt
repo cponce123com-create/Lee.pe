@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,14 +68,19 @@ private object EpubCoverCache {
      * mutex serialized every cover behind the first one.
      */
     private val permits = Semaphore(2)
+    private val gate = CoverLoadGate()
     private val images = object : LruCache<String, Bitmap>(6 * 1024) {
-        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount - 1) / 1024 + 1
     }
     private val failures = object : LruCache<String, Boolean>(256) {}
 
     suspend fun get(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
         val key = uri.toString()
-        loadEpubCoverAfterCacheCheck(
+        gate.withKey(key) { loadCached(context, uri, key) }
+    }
+
+    private suspend fun loadCached(context: Context, uri: Uri, key: String): Bitmap? {
+        return loadEpubCoverAfterCacheCheck(
             permits = permits,
             lookup = {
                 synchronized(images) {
@@ -134,11 +140,13 @@ private object EpubCoverCache {
 fun LocalEpubCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = Modifier) {
     val sourceUri = offlineCopyUri ?: originalUri
     val context = androidx.compose.ui.platform.LocalContext.current
-    val cover by produceState<Bitmap?>(
-        initialValue = null,
-        key1 = sourceUri,
-    ) {
-        value = EpubCoverCache.get(context.applicationContext, sourceUri)
+    val cover by key(sourceUri) {
+        produceState<Bitmap?>(
+            initialValue = null,
+            key1 = sourceUri,
+        ) {
+            value = EpubCoverCache.get(context.applicationContext, sourceUri)
+        }
     }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (cover == null) {
