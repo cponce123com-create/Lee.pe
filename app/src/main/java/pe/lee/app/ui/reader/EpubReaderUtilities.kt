@@ -66,8 +66,24 @@ internal const val DEFAULT_HIGHLIGHT_COLOR = 0xFFFFD54F.toInt()
 internal data class TocEntry(val title: String, val link: Link, val depth: Int)
 
 internal fun flattenContents(links: List<Link>, depth: Int = 0): List<TocEntry> = buildList {
-    links.forEach { link ->
-        add(TocEntry(link.title?.takeIf { it.isNotBlank() } ?: link.href.toString(), link, depth))
-        addAll(flattenContents(link.children, depth + 1))
+    visitContents(links, depth, { it.children }) { link, level ->
+        add(TocEntry(link.title?.takeIf { it.isNotBlank() } ?: link.href.toString(), link, level))
+    }
+}
+
+/** Keep one iterator per level, even when a publisher supplies a deeply nested table of contents. */
+internal fun <T> visitContents(roots: List<T>, depth: Int, children: (T) -> List<T>, visit: (T, Int) -> Unit) {
+    val levels = ArrayDeque<Iterator<T>>()
+    levels.addLast(roots.iterator())
+    while (levels.isNotEmpty()) {
+        val current = levels.last()
+        if (current.hasNext()) {
+            val item = current.next()
+            visit(item, depth + levels.lastIndex)
+            val nested = children(item)
+            if (nested.isNotEmpty()) levels.addLast(nested.iterator())
+        } else {
+            levels.removeLast()
+        }
     }
 }
