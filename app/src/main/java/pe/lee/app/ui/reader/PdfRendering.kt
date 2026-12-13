@@ -88,13 +88,15 @@ internal fun pdfHighlightOverlays(annotations: List<ReaderAnnotation>, pageIndex
             val storedRects = json.optJSONArray("rects") ?: return@runCatching emptyList()
             (0 until storedRects.length()).mapNotNull { index ->
                 val rect = storedRects.optJSONObject(index) ?: return@mapNotNull null
+                val bounds = PdfNormalizedRect(
+                    left = rect.optDouble("left").toFloat().coerceIn(0f, 1f),
+                    top = rect.optDouble("top").toFloat().coerceIn(0f, 1f),
+                    right = rect.optDouble("right").toFloat().coerceIn(0f, 1f),
+                    bottom = rect.optDouble("bottom").toFloat().coerceIn(0f, 1f),
+                )
+                if (!(bounds.left < bounds.right && bounds.top < bounds.bottom)) return@mapNotNull null
                 PdfHighlightOverlay(
-                    rect = PdfNormalizedRect(
-                        left = rect.optDouble("left").toFloat().coerceIn(0f, 1f),
-                        top = rect.optDouble("top").toFloat().coerceIn(0f, 1f),
-                        right = rect.optDouble("right").toFloat().coerceIn(0f, 1f),
-                        bottom = rect.optDouble("bottom").toFloat().coerceIn(0f, 1f),
-                    ),
+                    rect = bounds,
                     colorArgb = annotation.colorArgb ?: DEFAULT_PDF_HIGHLIGHT_COLOR,
                     underline = annotation.kind == "UNDERLINE",
                 )
@@ -139,11 +141,13 @@ internal fun pdfBitmapSize(
 
     var width = (pageWidth * scale).roundToInt().coerceAtLeast(1)
     var height = (pageHeight * scale).roundToInt().coerceAtLeast(1)
-    while (width.toLong() * height.toLong() > budget) {
-        if (width >= height && width > 1) {
-            width--
-        } else if (height > 1) {
-            height--
+    // Extreme aspect ratios can round the short side up to one pixel.
+    // Cap the long side directly instead of decrementing millions of times.
+    if (width.toLong() * height > budget) {
+        if (width >= height) {
+            width = (budget / height).toInt()
+        } else {
+            height = (budget / width).toInt()
         }
     }
     return PdfBitmapSize(width, height)

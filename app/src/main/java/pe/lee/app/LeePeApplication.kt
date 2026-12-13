@@ -6,8 +6,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import pe.lee.app.data.local.LeeDatabase
 import pe.lee.app.data.repository.AnnotationRepository
 import pe.lee.app.data.repository.BookRepository
@@ -18,24 +16,36 @@ import pe.lee.feature.sharecard.data.QuoteCardCacheCleaner
 
 class LeePeApplication : Application() {
     private val readerProgressScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-    private val readerProgressMutex = Mutex()
+    internal val readerProgress = ReaderProgressQueue(readerProgressScope)
 
     fun persistReaderProgress(uri: String, locator: String, progress: Double?, at: Long) {
-        readerProgressScope.launch {
+        readerProgress.submit(uri) {
             try {
-                readerProgressMutex.withLock {
-                    val knownProgress = container.books.findByUri(uri)?.readProgress ?: 0f
-                    container.books.saveEpubProgress(
-                        uri = uri,
-                        locator = locator,
-                        progress = pe.lee.core.domain.readingProgressOr(progress, knownProgress),
-                        at = at,
-                    )
-                }
+                val knownProgress = container.books.findByUri(uri)?.readProgress ?: 0f
+                container.books.saveEpubProgress(
+                    uri = uri,
+                    locator = locator,
+                    progress = pe.lee.core.domain.readingProgressOr(progress, knownProgress),
+                    at = at,
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: android.database.sqlite.SQLiteException) {
                 android.util.Log.e("LeePeTts", "Progress save failed", error)
+            }
+        }
+    }
+
+    internal fun persistPdfProgress(uri: String, page: Int, progress: Float, at: Long) {
+        readerProgress.submit(uri) {
+            try {
+                container.books.savePdfProgress(uri, page, progress, at)
+                val legacyKey = "pdf-page:$uri"
+                if (container.settings.contains(SettingsRepository.Store.LIBRARY, legacyKey)) {
+                    container.settings.apply(SettingsRepository.Store.LIBRARY) { remove(legacyKey) }
+                }
+            } catch (error: android.database.sqlite.SQLiteException) {
+                android.util.Log.e("LeePePdf", "Progress save failed", error)
             }
         }
     }

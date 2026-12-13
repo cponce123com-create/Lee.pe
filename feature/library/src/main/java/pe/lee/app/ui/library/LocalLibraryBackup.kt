@@ -213,7 +213,6 @@ internal object LocalLibraryBackup {
             val report = backupRepository.merge(preview.archive.snapshot)
             val settingsRepository = SettingsRepository(context)
             val currentSettings = settingsRepository.all(SettingsRepository.Store.LIBRARY)
-            val restoredBooks = backupRepository.allBooks()
             val librarySettingsPersisted = settingsRepository.update(SettingsRepository.Store.LIBRARY) {
                 for ((backupUri, localUri) in report.uriMap) {
                     val settings = preview.archive.settings[backupUri] ?: continue
@@ -239,14 +238,6 @@ internal object LocalLibraryBackup {
                     }
                     setIfAbsent("pdf-continuous:") {
                         putBoolean("pdf-continuous:$localUri", settings.getBoolean("pdf-continuous:"))
-                    }
-                }
-                // PDF activity uses this legacy key first. Align it to Room's actual
-                // post-merge position, not blindly to a possibly older backup.
-                val restoredUris = report.uriMap.values.toHashSet()
-                for (book in restoredBooks) {
-                    if (book.uri in restoredUris && book.format == "PDF") {
-                        putInt("pdf-page:${book.uri}", book.pdfPageIndex)
                     }
                 }
             }
@@ -319,8 +310,11 @@ internal object LocalLibraryBackup {
                 if (!progression.isFinite() || progression !in 0.0..1.0) {
                     throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
                 }
-                val page = o.getInt("pdfPageIndex")
-                if (page !in 0..MAX_PDF_PAGE_INDEX) throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
+                val rawPage = o.getDouble("pdfPageIndex")
+                val page = rawPage.toInt()
+                if (rawPage != page.toDouble() || page !in 0..MAX_PDF_PAGE_INDEX) {
+                    throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
+                }
                 val savedCollections = o.optJSONArray("collections")?.let { array ->
                     buildList {
                         if (array.length() > MAX_COLLECTIONS) {
@@ -444,7 +438,10 @@ internal object LocalLibraryBackup {
                 validBoolean("pdf-continuous:")
                 if (o.has("audioPositionMs") && !o.isNull("audioPositionMs")) {
                     val value = o.get("audioPositionMs")
-                    if (value !is Number || value.toLong() !in 0L..315_360_000_000L) {
+                    if (value !is Number ||
+                        value.toDouble() != value.toLong().toDouble() ||
+                        value.toLong() !in 0L..315_360_000_000L
+                    ) {
                         throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
                     }
                 }
