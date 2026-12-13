@@ -131,6 +131,7 @@ internal fun EpubReaderSessionEffects(
             session.publicationOwner.value = SharedResourceLease(opened) { it.close() }
             session.publication.value = opened
 
+            (context.applicationContext as pe.lee.app.LeePeApplication).readerProgress.awaitPending(uri.toString())
             val savedBook = viewModel.findBook(uri.toString())
             viewModel.markOpened(uri.toString(), System.currentTimeMillis())
             val legacyLocatorJson = settings.getString(SettingsRepository.Store.LIBRARY, ReaderActivity.locatorPreferenceKey(uri), null)

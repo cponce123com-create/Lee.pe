@@ -144,6 +144,7 @@ internal fun PdfReaderScreen(
     LaunchedEffect(uri) {
         try {
             // Resolve the saved position before publishing a handle to the renderer.
+            (context.applicationContext as LeePeApplication).readerProgress.awaitPending(uri.toString())
             val savedBook = viewModel.findBook(uri.toString())
             val legacyPage = settings.getInt(SettingsRepository.Store.LIBRARY, "pdf-page:$uri", 0)
             val opened = openPdf(context, documentUri)
