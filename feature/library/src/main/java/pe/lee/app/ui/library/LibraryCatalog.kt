@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -89,7 +90,7 @@ internal fun LibraryCatalog(
     editingBook: MutableState<LocalBook?>,
     titleDraft: MutableState<String>,
     pendingMarkdown: MutableState<String?>,
-    organizingBook: MutableState<LocalBook?>,
+    organizingBook: OrganizingBookSelection,
     collectionDraft: MutableState<String>,
     scannerBusy: Boolean,
     scannerImporting: Boolean,
@@ -108,7 +109,6 @@ internal fun LibraryCatalog(
     var showBookshelfCustomizer by rememberSaveable { mutableStateOf(false) }
     var showHiddenBooks by rememberSaveable { mutableStateOf(false) }
     var showDuplicates by rememberSaveable { mutableStateOf(false) }
-    val duplicateGroups = remember(books) { findPossibleDuplicateBooks(books) }
     val replacementDecorationId = rememberSaveable { mutableStateOf<String?>(null) }
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val colors = MaterialTheme.colorScheme
@@ -178,19 +178,29 @@ internal fun LibraryCatalog(
     }
 
     if (showDuplicates) {
+        val groups by produceState<List<List<LocalBook>>?>(null, books) {
+            value = null
+            value = withContext(Dispatchers.Default) { findPossibleDuplicateBooks(books) }
+        }
         AlertDialog(
             onDismissRequest = { showDuplicates = false },
-            title = { Text("Posibles libros duplicados") },
+            title = { Text(stringResource(R.string.library_duplicates_title)) },
             text = {
-                Text(
-                    if (duplicateGroups.isEmpty()) "No se encontraron títulos repetidos del mismo formato."
-                    else duplicateGroups.take(20).joinToString("\n") { group ->
-                        "${group.first().title} (${group.first().format}): ${group.size} ejemplares"
-                    } + if (duplicateGroups.size > 20) "\n…" else "",
-                )
+                val results = groups
+                when {
+                    results == null -> Text(stringResource(R.string.library_duplicates_loading))
+                    results.isEmpty() -> Text(stringResource(R.string.library_duplicates_empty))
+                    else -> LazyColumn {
+                        items(results.size) { index ->
+                            val group = results[index]
+                            val first = group.first()
+                            Text(stringResource(R.string.library_duplicates_row, first.title, first.format, group.size))
+                        }
+                    }
+                }
             },
             confirmButton = {
-                TextButton(onClick = { showDuplicates = false }) { Text("Cerrar") }
+                TextButton(onClick = { showDuplicates = false }) { Text(stringResource(R.string.action_close)) }
             },
         )
     }

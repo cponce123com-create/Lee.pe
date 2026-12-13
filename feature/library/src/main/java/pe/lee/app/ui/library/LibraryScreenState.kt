@@ -36,6 +36,14 @@ private const val DEFAULT_DAILY_GOAL_MINUTES = 30
 private const val MIN_DAILY_GOAL_MINUTES = 5
 private const val MAX_DAILY_GOAL_MINUTES = 240
 
+internal class OrganizingBookSelection(private val selectedId: MutableState<String?>, private val books: List<LocalBook>) {
+    var value: LocalBook?
+        get() = selectedId.value?.let { id -> books.firstOrNull { it.id == id } }
+        set(book) {
+            selectedId.value = book?.id
+        }
+}
+
 /** Composition-owned library state. Saved UI choices keep their existing rememberSaveable lifecycle. */
 internal class LibraryScreenState(
     val context: Context,
@@ -59,7 +67,7 @@ internal class LibraryScreenState(
     val showCollectionsManagerState: MutableState<Boolean>,
     val collectionBeingRenamedState: MutableState<CollectionEntity?>,
     val collectionRenameDraftState: MutableState<String>,
-    val organizingBookState: MutableState<LocalBook?>,
+    val organizingBookState: OrganizingBookSelection,
     val collectionDraftState: MutableState<String>,
     val showLibraryStatsState: MutableState<Boolean>,
     val showGoalEditorState: MutableState<Boolean>,
@@ -128,17 +136,8 @@ internal fun rememberLibraryScreenState(
     val collectionBeingRenamedState = remember { mutableStateOf<CollectionEntity?>(null) }
     val collectionRenameDraftState = remember { mutableStateOf("") }
     val organizingBookIdState = rememberSaveable { mutableStateOf<String?>(null) }
-    val organizingBookState = remember { mutableStateOf<LocalBook?>(null) }
-    var organizingBook by organizingBookState
-    LaunchedEffect(organizingBook, organizingBookIdState.value, books) {
-        val selectedId = organizingBookIdState.value
-        if (organizingBook == null && selectedId != null) {
-            organizingBook = books.firstOrNull { it.id == selectedId }
-        } else if (organizingBook != null && selectedId != organizingBook?.id) {
-            organizingBookIdState.value = organizingBook?.id
-        } else if (organizingBook == null && selectedId != null && books.any { it.id == selectedId }) {
-            organizingBookIdState.value = null
-        }
+    val organizingBookState = remember(books, organizingBookIdState) {
+        OrganizingBookSelection(organizingBookIdState, books)
     }
     val collectionDraftState = remember { mutableStateOf("") }
     val showLibraryStatsState = remember { mutableStateOf(false) }
@@ -242,6 +241,7 @@ internal fun rememberLibraryScreenState(
     LaunchedEffect(context, viewModel, settings) {
         withContext(Dispatchers.IO) { OfflineBookStore.purgeOrphanedParts(context) }
         migrateLegacyLibrary(context, viewModel)
+        BookRelinker.recover(context, viewModel)
         drainPendingBookCleanup()
         if (!BundledWelcomeBook.installIfNeeded(
                 context,

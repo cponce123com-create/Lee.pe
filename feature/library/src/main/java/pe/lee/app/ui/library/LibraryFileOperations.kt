@@ -12,11 +12,11 @@ private val SUPPORTED_AUDIO_EXTENSIONS = setOf("mp3", "m4a", "m4b", "aac", "ogg"
 private const val KEY_DOCUMENT_URIS = "document_uris"
 private const val KEY_LEGACY_MIGRATED = "room_library_migrated"
 
-internal fun rebindBookScopedPreferences(context: Context, oldUri: String, newUri: String) {
+internal fun copyBookScopedPreferences(context: Context, oldUri: String, newUri: String): Boolean {
     val settings = SettingsRepository(context)
     val entries = settings.all(SettingsRepository.Store.LIBRARY).filterKeys { it.endsWith(":$oldUri") }
-    if (entries.isEmpty()) return
-    settings.apply(SettingsRepository.Store.LIBRARY) {
+    if (entries.isEmpty()) return true
+    return settings.update(SettingsRepository.Store.LIBRARY) {
         entries.forEach { (oldKey, value) ->
             val newKey = oldKey.removeSuffix(oldUri) + newUri
             when (value) {
@@ -27,7 +27,6 @@ internal fun rebindBookScopedPreferences(context: Context, oldUri: String, newUr
                 is Float -> putFloat(newKey, value)
                 is Set<*> -> putStringSet(newKey, value.filterIsInstance<String>().toSet())
             }
-            remove(oldKey)
         }
     }
 }

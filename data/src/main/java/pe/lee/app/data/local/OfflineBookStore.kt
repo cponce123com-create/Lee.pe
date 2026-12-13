@@ -109,12 +109,18 @@ object OfflineBookStore {
     } ?: -1L
 
     fun deleteCopy(context: Context, originalUri: Uri): Boolean {
-        val prefix = "${sha256(originalUri.toString())}."
+        val hash = sha256(originalUri.toString())
+        return saveLocks.computeIfAbsent(hash) { ReentrantLock() }.withLock {
+            deleteFiles(context, "$hash.")
+        }
+    }
+
+    private fun deleteFiles(context: Context, prefix: String): Boolean {
         val directory = directory(context)
         if (!directory.exists()) return true
-        val files = directory.listFiles() ?: return false
-        return files.filter { it.isFile && it.name.startsWith(prefix) }
-            .all { file -> !file.exists() || file.delete() }
+        return directory.listFiles()
+            ?.filter { it.isFile && it.name.startsWith(prefix) }
+            ?.all { file -> !file.exists() || file.delete() } ?: false
     }
 
     /** Removes incomplete copies left behind by a force stop or power loss. */
@@ -124,27 +130,6 @@ object OfflineBookStore {
             ?.asSequence()
             ?.filter { it.isFile && it.name.endsWith(".part") && it.lastModified() < cutoff }
             ?.forEach(File::delete)
-    }
-
-    @Synchronized
-    fun rebindCopy(context: Context, oldUri: Uri, newUri: Uri) {
-        if (oldUri == newUri) return
-        val source = findCopy(context, oldUri) ?: return
-        val directory = directory(context)
-        val extension = source.extension.ifBlank { "book" }
-        val target = File(directory, "${sha256(newUri.toString())}.$extension")
-        if (target.exists()) {
-            source.delete()
-            return
-        }
-        try {
-            if (source.renameTo(target)) return
-            source.copyTo(target, overwrite = false)
-            if (!source.delete()) target.delete()
-        } catch (error: Exception) {
-            target.delete()
-            throw error
-        }
     }
 
     private fun directory(context: Context): File = File(context.applicationContext.noBackupFilesDir, DIRECTORY_NAME)

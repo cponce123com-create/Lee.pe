@@ -18,8 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.lee.app.data.local.BookEntity
-import pe.lee.app.data.local.OfflineBookStore
-import pe.lee.app.data.repository.AudioProgressStore
 import pe.lee.app.data.repository.LocalBackupRepository
 import pe.lee.feature.library.R
 import pe.lee.feature.notes.R as NotesR
@@ -45,7 +43,7 @@ internal fun rememberLibraryDocumentActions(
     backupBusy: MutableState<Boolean>,
     backupPreview: MutableState<LocalBackupPreview?>,
     backupPasswordUri: MutableState<Uri?>,
-    organizingBook: MutableState<LocalBook?>,
+    organizingBook: OrganizingBookSelection,
     onOfflineBooksChanged: () -> Unit,
 ): LibraryDocumentActions {
     val exportAnnotationsLauncher = rememberLauncherForActivityResult(
@@ -226,33 +224,8 @@ internal fun rememberLibraryDocumentActions(
                     require(pickedFormat == targetBook.format) {
                         context.getString(R.string.library_relink_format, targetBook.format)
                     }
-                    context.contentResolver.takePersistableUriPermission(
-                        pickedUri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                    )
+                    BookRelinker.relink(context, viewModel, targetBook, pickedUri, displayName)
                     PersistableUriGrants.warnIfNearLimit(context)
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(pickedUri)?.use { input ->
-                            require(input.read() >= 0) {
-                                context.getString(R.string.library_relink_empty_file)
-                            }
-                        } ?: error(context.getString(R.string.library_relink_unreadable))
-                    }
-
-                    val rebound = viewModel.rebindUri(targetBook.id, pickedUri.toString())
-                    require(rebound) { context.getString(R.string.library_relink_already_linked) }
-                    if (targetBook.uri != pickedUri) {
-                        PersistableUriGrants.release(context, targetBook.uri)
-                        rebindBookScopedPreferences(context, targetBook.uri.toString(), pickedUri.toString())
-                        val audioPosition = AudioProgressStore.get(context, targetBook.uri.toString())
-                        if (audioPosition > 0L) AudioProgressStore.put(context, pickedUri.toString(), audioPosition)
-                        withContext(Dispatchers.IO) {
-                            AudioProgressStore.remove(context, targetBook.uri.toString())
-                        }
-                        withContext(Dispatchers.IO) {
-                            OfflineBookStore.rebindCopy(context, targetBook.uri, pickedUri)
-                        }
-                    }
                     organizingBook.value = null
                     onOfflineBooksChanged()
                     Toast.makeText(

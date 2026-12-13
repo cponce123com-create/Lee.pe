@@ -190,6 +190,8 @@ interface BookDao {
         val book = findById(bookId) ?: return false
         if (book.uri == newUri) return true
         if (findByUri(newUri) != null) return false
+        cancelPendingCleanup(newUri)
+        enqueueBookCleanup(PendingBookCleanupEntity(book.uri))
         updateAnnotationsUri(book.uri, newUri)
         updateSessionsUri(book.uri, newUri)
         updateBookUri(bookId, newUri)

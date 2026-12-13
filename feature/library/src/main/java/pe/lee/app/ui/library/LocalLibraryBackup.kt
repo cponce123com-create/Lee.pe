@@ -179,17 +179,9 @@ internal object LocalLibraryBackup {
                     if (jsonBytes !== payload) payload.fill(0)
                 }
                 val current = backupRepository.allBooks()
-                val matcher = LocalBackupMatcher(current)
-                val used = HashSet<String>()
-                var exact = 0
-                var byTitle = 0
-                archive.snapshot.books.forEach { book ->
-                    val match = matcher.find(book)
-                    if (match != null && used.add(match.uri)) {
-                        if (match.uri == book.uri) exact++ else byTitle++
-                    }
-                }
-                LocalBackupPreview(archive, exact, byTitle, archive.snapshot.books.size - exact - byTitle)
+                val matches = LocalBackupMatcher(current).plan(archive.snapshot.books)
+                val exact = matches.count { it.key == it.value.uri }
+                LocalBackupPreview(archive, exact, matches.size - exact, archive.snapshot.books.size - matches.size)
             } catch (error: OutOfMemoryError) {
                 throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT, error)
             }
@@ -251,8 +243,9 @@ internal object LocalLibraryBackup {
                 }
                 // PDF activity uses this legacy key first. Align it to Room's actual
                 // post-merge position, not blindly to a possibly older backup.
+                val restoredUris = report.uriMap.values.toHashSet()
                 for (book in restoredBooks) {
-                    if (book.uri in report.uriMap.values && book.format == "PDF") {
+                    if (book.uri in restoredUris && book.format == "PDF") {
                         putInt("pdf-page:${book.uri}", book.pdfPageIndex)
                     }
                 }
