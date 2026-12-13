@@ -18,7 +18,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import pe.lee.app.data.repository.AudioProgressStore
 import pe.lee.app.data.repository.SettingsRepository
+import pe.lee.app.ui.library.BookRelinker
 import pe.lee.app.ui.library.DeletedBookCleanup
+import pe.lee.app.ui.library.copyBookScopedPreferences
 
 @RunWith(AndroidJUnit4::class)
 class LeeDatabaseMigrationTest {
@@ -184,6 +186,33 @@ class LeeDatabaseMigrationTest {
     }
 
     @Test
+    fun interruptedRelinkOnlyRollsBackAnUnclaimedDestination() = runBlocking {
+        val settings = SettingsRepository(context)
+        val store = SettingsRepository.Store.LIBRARY
+        val key = "reader-test:"
+        try {
+            settings.update(store) { putBoolean(key + TEST_URI, true) }
+            for (committed in listOf(false, true)) {
+                settings.update(store) { putString("relink_staged_uri", REBOUND_URI) }
+                assertTrue(copyBookScopedPreferences(context, TEST_URI, REBOUND_URI))
+                AudioProgressStore.put(context, REBOUND_URI, 100L)
+                assertTrue(BookRelinker.finish(context, settings) { committed && it == REBOUND_URI })
+                assertEquals(committed, settings.contains(store, key + REBOUND_URI))
+                assertEquals(if (committed) 100L else 0L, AudioProgressStore.get(context, REBOUND_URI))
+                assertTrue(settings.contains(store, key + TEST_URI))
+                assertFalse(settings.contains(store, "relink_staged_uri"))
+            }
+        } finally {
+            settings.update(store) {
+                remove("relink_staged_uri")
+                remove(key + TEST_URI)
+                remove(key + REBOUND_URI)
+            }
+            AudioProgressStore.remove(context, REBOUND_URI)
+        }
+    }
+
+    @Test
     fun rebindingUriPreservesBookIdentityAnnotationsAndReadingStatistics() = runBlocking {
         val databaseName = "rebind-uri.db"
         context.deleteDatabase(databaseName)
@@ -199,11 +228,14 @@ class LeeDatabaseMigrationTest {
             database.readingSessionDao().upsert(ReadingSessionEntity("2026-11-03", TEST_URI, 90L))
 
             assertEquals(true, database.bookDao().rebindUri(original.id, REBOUND_URI))
+            assertEquals(listOf(TEST_URI), database.bookDao().pendingBookCleanupUris())
             val rebound = database.bookDao().findByUri(REBOUND_URI)
             assertNotNull(rebound)
             assertEquals(original.id, rebound?.id)
             assertEquals(REBOUND_URI, database.localBackupDao().allAnnotations().single().bookUri)
             assertEquals(REBOUND_URI, database.localBackupDao().allSessions().single().bookUri)
+            assertTrue(database.bookDao().rebindUri(original.id, TEST_URI))
+            assertEquals(listOf(REBOUND_URI), database.bookDao().pendingBookCleanupUris())
         } finally {
             database.close()
             context.deleteDatabase(databaseName)

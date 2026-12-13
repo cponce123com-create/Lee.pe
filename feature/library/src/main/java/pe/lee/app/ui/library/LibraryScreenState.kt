@@ -241,6 +241,7 @@ internal fun rememberLibraryScreenState(
     LaunchedEffect(context, viewModel, settings) {
         withContext(Dispatchers.IO) { OfflineBookStore.purgeOrphanedParts(context) }
         migrateLegacyLibrary(context, viewModel)
+        BookRelinker.recover(context, viewModel)
         drainPendingBookCleanup()
         if (!BundledWelcomeBook.installIfNeeded(
                 context,
