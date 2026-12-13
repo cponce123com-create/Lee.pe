@@ -17,10 +17,13 @@ class ReaderRecoveryDeviceTest {
         val original = File.createTempFile("original", ".pdf", context.cacheDir)
         val copy = File.createTempFile("offline", ".pdf", context.cacheDir)
         try {
-            PdfDocument().use { document ->
+            val document = PdfDocument()
+            try {
                 val page = document.startPage(PdfDocument.PageInfo.Builder(320, 180, 1).create())
                 document.finishPage(page)
                 original.outputStream().use(document::writeTo)
+            } finally {
+                document.close()
             }
             copy.writeText("incomplete")
             val handle = runBlocking { openReaderPdf(context, Uri.fromFile(original), Uri.fromFile(copy)) }
