@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import pe.lee.app.data.local.BackupTargetsChangedException
 import pe.lee.app.data.local.BookEntity
 import pe.lee.app.data.repository.LocalBackupRepository
 import pe.lee.feature.library.R
@@ -341,6 +342,9 @@ internal fun LibraryProcessDialogs(
                                 backupPreview.value = null
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
+                            } catch (_: BackupTargetsChangedException) {
+                                backupPreview.value = null
+                                Toast.makeText(context, R.string.backup_matches_changed, Toast.LENGTH_LONG).show()
                             } catch (e: Exception) {
                                 Toast.makeText(context, context.getString(R.string.backup_restore_failed), Toast.LENGTH_LONG).show()
                             } finally {
