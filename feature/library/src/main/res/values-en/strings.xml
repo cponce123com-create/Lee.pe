@@ -231,6 +231,7 @@
     </plurals>
     <string name="backup_restore_safety_notice">Only data for books already in your library will be restored. Books will not be deleted and existing annotations will not be overwritten. Check that title matches are the same edition. You can restore this file again after importing missing books.</string>
     <string name="backup_restore_result">Restored: %1$s; %2$s. Pending: %3$s</string>
+    <string name="backup_matches_changed">The library changed. Reopen the backup to review the matches before restoring.</string>
     <string name="backup_restore_failed">The backup could not be restored</string>
     <string name="backup_restoring">Restoring…</string>
     <string name="backup_restore_data">Restore data</string>

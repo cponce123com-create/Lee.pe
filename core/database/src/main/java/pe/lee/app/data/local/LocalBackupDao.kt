@@ -153,8 +153,11 @@ interface LocalBackupDao {
      * Same title/format is a convenience, exposed explicitly in the preview.
      */
     @Transaction
-    suspend fun merge(snapshot: LocalBackupSnapshot): LocalBackupMergeReport {
-        val current = allBooks()
+    suspend fun merge(snapshot: LocalBackupSnapshot, expectedTargets: Map<String, BackupTarget>? = null): LocalBackupMergeReport {
+        val matches = LocalBackupMatcher(allBooks()).plan(snapshot.books)
+        if (expectedTargets != null && matches.backupTargets() != expectedTargets) {
+            throw BackupTargetsChangedException()
+        }
         // Recreate shelves that had no books, so an empty collection survives a
         // backup/restore cycle instead of disappearing.
         for (collection in snapshot.collections) {
@@ -167,7 +170,6 @@ interface LocalBackupDao {
                 )
             }
         }
-        val matches = LocalBackupMatcher(current).plan(snapshot.books)
         val mapped = matches.mapValues { it.value.uri }
         val byTitle = mapped.count { it.key != it.value }
         for (book in snapshot.books) {
@@ -186,7 +188,7 @@ interface LocalBackupDao {
             // Version 2 archives carry every shelf of the book; version 1 only
             // had the legacy single name, so fall back to it when absent.
             val restoredCollections = snapshot.bookCollectionNames[book.uri].orEmpty()
-                .ifEmpty { listOfNotNull(match.collectionId ?: book.collectionId) }
+                .ifEmpty { listOfNotNull(match.collectionId, book.collectionId) }
             updateRestoredOrganization(
                 match.uri,
                 match.isFavorite || book.isFavorite,
@@ -198,25 +200,14 @@ interface LocalBackupDao {
             val localUri = mapped[item.bookUri] ?: continue
             if (insertAnnotationIfMissing(item.copy(bookUri = localUri)) != -1L) annotationCount++
         }
-        var sessionCount = 0
-        val existingSessions = allSessions().associateBy { it.dayKey to it.bookUri }.toMutableMap()
-        for (session in snapshot.sessions) {
-            val localUri = mapped[session.bookUri] ?: continue
-            val key = session.dayKey to localUri
-            val old = existingSessions[key]
-            if (old == null || old.durationSeconds < session.durationSeconds) {
-                val adjusted = session.copy(bookUri = localUri)
-                upsertSession(adjusted)
-                existingSessions[key] = adjusted
-                sessionCount++
-            }
-        }
+        val sessions = planSessionRestores(snapshot.sessions, mapped, allSessions())
+        for (session in sessions) upsertSession(session)
         return LocalBackupMergeReport(
             linkedBooks = mapped.size,
             skippedBooks = snapshot.books.size - mapped.size,
             linkedByTitle = byTitle,
             addedAnnotations = annotationCount,
-            restoredSessionDays = sessionCount,
+            restoredSessionDays = sessions.size,
             uriMap = mapped,
         )
     }

@@ -10,6 +10,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import pe.lee.app.data.local.BackupTarget
 import pe.lee.app.data.local.BookEntity
 import pe.lee.app.data.local.CollectionEntity
 import pe.lee.app.data.local.LocalBackupMatcher
@@ -17,6 +18,7 @@ import pe.lee.app.data.local.LocalBackupMergeReport
 import pe.lee.app.data.local.LocalBackupSnapshot
 import pe.lee.app.data.local.ReadingAnnotationEntity
 import pe.lee.app.data.local.ReadingSessionEntity
+import pe.lee.app.data.local.backupTargets
 import pe.lee.app.data.repository.AudioProgressStore
 import pe.lee.app.data.repository.LocalBackupRepository
 import pe.lee.app.data.repository.SettingsRepository
@@ -44,7 +46,15 @@ internal class BackupPasswordRequiredException : IOException()
 internal data class LocalBackupArchive(val snapshot: LocalBackupSnapshot, val settings: Map<String, JSONObject>, val dailyGoalMinutes: Int?)
 internal data class LocalLibraryRestoreResult(val merge: LocalBackupMergeReport, val preferencesPersisted: Boolean)
 
-internal data class LocalBackupPreview(val archive: LocalBackupArchive, val exactMatches: Int, val titleMatches: Int, val unavailable: Int)
+internal data class LocalBackupPreview(val archive: LocalBackupArchive, val targets: Map<String, BackupTarget>) {
+    val exactMatches = targets.count { it.key == it.value.uri }
+    val titleBooks = archive.snapshot.books.filter { book ->
+        val target = targets[book.uri]
+        target != null && target.uri != book.uri
+    }
+    val titleMatches = titleBooks.size
+    val unavailable = archive.snapshot.books.size - targets.size
+}
 
 internal data class SanitizedBackupSnapshot(val snapshot: LocalBackupSnapshot, val adjustedRecords: Int)
 
@@ -122,8 +132,7 @@ internal object LocalLibraryBackup {
                 val archive = decode(readArchivePayload(input), password)
                 val current = backupRepository.allBooks()
                 val matches = LocalBackupMatcher(current).plan(archive.snapshot.books)
-                val exact = matches.count { it.key == it.value.uri }
-                LocalBackupPreview(archive, exact, matches.size - exact, archive.snapshot.books.size - matches.size)
+                LocalBackupPreview(archive, matches.backupTargets())
             } catch (error: OutOfMemoryError) {
                 throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT, error)
             }
@@ -167,7 +176,7 @@ internal object LocalLibraryBackup {
     @Suppress("CyclomaticComplexMethod")
     suspend fun restore(context: Context, preview: LocalBackupPreview, backupRepository: LocalBackupRepository): LocalLibraryRestoreResult =
         withContext(Dispatchers.IO) {
-            val report = backupRepository.merge(preview.archive.snapshot)
+            val report = backupRepository.merge(preview.archive.snapshot, preview.targets)
             val settingsRepository = SettingsRepository(context)
             val currentSettings = settingsRepository.all(SettingsRepository.Store.LIBRARY)
             val librarySettingsPersisted = settingsRepository.update(SettingsRepository.Store.LIBRARY) {
