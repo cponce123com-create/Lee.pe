@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import pe.lee.app.R
 
 class ReaderResourceTest {
     @Test
@@ -57,8 +58,8 @@ class ReaderResourceTest {
     }
 
     @Test
-    fun originalFailureReachesTheErrorScreenUnchanged() {
-        val denied = SecurityException()
+    fun originalPermissionFailureKeepsCauseAndReaderMessage() {
+        val denied = SecurityException("original permission revoked")
         val error = assertThrows(SecurityException::class.java) {
             runBlocking {
                 openReaderResource<String, String>("original", "copy", {}) {
@@ -67,7 +68,9 @@ class ReaderResourceTest {
                 }
             }
         }
-        assertSame(denied, error)
+        // Coroutine stack recovery may wrap the same failure across the IO dispatcher.
+        assertSame(denied, generateSequence<Throwable>(error) { it.cause }.last())
+        assertEquals(R.string.epub_permission_lost, readerOpenFailureMessage(error))
     }
 
     @Test
