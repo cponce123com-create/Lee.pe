@@ -86,5 +86,4 @@ class SettingsRepository(context: Context) {
 }
 
 /** The first colon separates the preference name from the entire, unmodified document URI. */
-fun isBookPreference(key: String, uri: String): Boolean =
-    uri.isNotEmpty() && key.indexOf(':') > 0 && key.substringAfter(':') == uri
+fun isBookPreference(key: String, uri: String): Boolean = uri.isNotEmpty() && key.indexOf(':') > 0 && key.substringAfter(':') == uri
