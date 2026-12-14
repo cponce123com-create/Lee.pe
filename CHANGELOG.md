@@ -2,7 +2,11 @@
 
 ## [Sin publicar]
 
-Añade aquí los cambios de la próxima versión. Antes de etiquetar, usa un encabezado `## [MAJOR.MINOR.PATCH]` que coincida con `versionName`.
+- Los lectores EPUB y PDF permiten reintentar la apertura al recuperar el acceso al archivo. Si la copia local falla, intentan abrir el original.
+- El lector PDF avisa cuando falta espacio y puede reducir la resolución de una página si falta memoria.
+- Las estadísticas de lectura excluyen el tiempo que la app pasa en segundo plano o en la pantalla de error.
+- La restauración de respaldos admite subrayados y permite revisar los libros vinculados por título y formato. Si cambian los destinos, la app solicita otra revisión.
+- La estantería carga las filas de portadas a medida que aparecen en pantalla.
 
 ## [0.3.7]
 

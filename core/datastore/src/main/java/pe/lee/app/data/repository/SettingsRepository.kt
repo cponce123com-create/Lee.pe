@@ -22,7 +22,12 @@ class SettingsRepository(context: Context) {
 
     fun getLong(store: Store, key: String, default: Long = 0L): Long = preferences(store).getLong(key, default)
 
-    fun getFloat(store: Store, key: String, default: Float = 0f): Float = preferences(store).getFloat(key, default)
+    fun getFloat(store: Store, key: String, default: Float = 0f): Float = try {
+        preferences(store).getFloat(key, default).takeIf { it.isFinite() } ?: default
+    } catch (_: ClassCastException) {
+        // A damaged or legacy entry must not prevent opening the reader.
+        default
+    }
 
     fun getString(store: Store, key: String, default: String? = null): String? = preferences(store).getString(key, default)
 
@@ -46,7 +51,7 @@ class SettingsRepository(context: Context) {
     }
 
     fun removeBookScopedPreferences(uri: String): Boolean {
-        val keys = all(Store.LIBRARY).keys.filter { it.endsWith(":$uri") }
+        val keys = all(Store.LIBRARY).keys.filter { isBookPreference(it, uri) }
         return update(Store.LIBRARY) { keys.forEach { key -> remove(key) } }
     }
 
@@ -79,3 +84,6 @@ class SettingsRepository(context: Context) {
         internal fun apply() = delegate.apply()
     }
 }
+
+/** The first colon separates the preference name from the entire, unmodified document URI. */
+fun isBookPreference(key: String, uri: String): Boolean = uri.isNotEmpty() && key.indexOf(':') > 0 && key.substringAfter(':') == uri

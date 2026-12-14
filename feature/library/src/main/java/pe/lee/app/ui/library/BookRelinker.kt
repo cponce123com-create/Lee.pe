@@ -12,6 +12,7 @@ import pe.lee.app.data.local.OfflineBookStore
 import pe.lee.app.data.repository.AudioProgressStore
 import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.data.repository.SettingsRepository.Store
+import pe.lee.app.data.repository.isBookPreference
 
 /** Stage the new URI before Room switches ownership. Room queues cleanup of the old URI. */
 internal object BookRelinker {
@@ -41,7 +42,7 @@ internal object BookRelinker {
                 check(next !in viewModel.pendingCleanupUris())
                 // Never overwrite unowned local data or delete it during rollback.
                 check(OfflineBookStore.findCopy(context, destination) == null)
-                check(settings.all(Store.LIBRARY).keys.none { it.endsWith(":$next") })
+                check(settings.all(Store.LIBRARY).keys.none { isBookPreference(it, next) })
                 check(!settings.contains(Store.AUDIO_PROGRESS, AudioProgressStore.positionKey(next)))
                 val newGrant = resolver.persistedUriPermissions.none { it.uri == destination && it.isReadPermission }
                 check(
@@ -56,8 +57,8 @@ internal object BookRelinker {
                         OfflineBookStore.saveCopy(context, destination, name)
                     }
                     check(copyBookScopedPreferences(context, old, next))
-                    val position = AudioProgressStore.get(context, old)
-                    if (position > 0L) {
+                    if (settings.contains(Store.AUDIO_PROGRESS, AudioProgressStore.positionKey(old))) {
+                        val position = AudioProgressStore.get(context, old)
                         check(settings.update(Store.AUDIO_PROGRESS) { putLong(AudioProgressStore.positionKey(next), position) })
                     }
                     check(viewModel.rebindUri(book.id, next))

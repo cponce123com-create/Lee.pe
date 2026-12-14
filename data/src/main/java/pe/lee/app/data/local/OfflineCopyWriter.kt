@@ -48,6 +48,9 @@ internal object OfflineCopyWriter {
             checkActive()
             val count = readChunk(source, buffer)
             if (count < 0) break
+            if (sourceSize >= 0 && count > sourceSize - copied) {
+                throw StorageException(StorageException.Reason.SOURCE_CHANGED)
+            }
             if (sinceSpaceCheck >= SPACE_CHECK_INTERVAL_BYTES) {
                 val remaining = if (sourceSize >= 0) (sourceSize - copied).coerceAtLeast(count.toLong()) else count.toLong()
                 requireSpace(remaining, availableBytes)

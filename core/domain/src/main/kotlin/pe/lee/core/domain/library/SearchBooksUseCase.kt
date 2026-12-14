@@ -8,9 +8,15 @@ class SearchBooksUseCase<T>(books: List<T>, searchableText: (T) -> String) {
     private val entries = books.map { it to normalizeLibraryText(searchableText(it)) }
 
     /** Matches every word, in any order, ignoring case, accents and repeated whitespace. */
-    operator fun invoke(query: String): List<T> {
+    operator fun invoke(query: String): List<T> = matching(query) { true }
+
+    fun matching(query: String, include: (T) -> Boolean): List<T> {
         val words = normalizeLibraryText(query).split(' ').filter(String::isNotEmpty)
-        return entries.filter { (_, text) -> words.all(text::contains) }.map { it.first }
+        return buildList {
+            for ((book, text) in entries) {
+                if (include(book) && words.all(text::contains)) add(book)
+            }
+        }
     }
 }
 

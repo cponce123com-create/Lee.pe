@@ -49,3 +49,17 @@ Preparación y controles implementados. No se ha configurado, leído ni generado
 una clave privada ni se ha ejecutado la publicación firmada: la conexión disponible
 no permite administrar secretos/variables. La activación y la validación de la
 clave real siguen pendientes de la configuración del propietario.
+
+### Validación conjunta del APK y del AAB
+
+Con JDK 21 y el SDK de Android, después de generar ambos paquetes firmados, ejecuta
+`python3 scripts/verify_release_signing.py app/build/outputs/apk/release`.
+Se exige un APK y un AAB. El control comprueba el manifiesto del APK y compara la
+firma del APK y la de cada archivo de contenido del AAB con la huella de carga
+configurada en `LEE_PE_SIGNING_CERT_SHA256`. También exige configuración, manifiesto
+base y código DEX en el AAB. Conserva `signing.json` junto con los dos paquetes
+para comprobar sus hashes SHA-256 y el commit de origen.
+
+Las pruebas automáticas usan una clave desechable y datos sintéticos. Antes de
+publicar, valida los paquetes reales y prueba la instalación desde el canal interno
+de Play. La clave de distribución de Play puede diferir de la clave de carga.

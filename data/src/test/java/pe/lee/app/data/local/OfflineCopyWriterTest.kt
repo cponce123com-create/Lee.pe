@@ -151,4 +151,23 @@ class OfflineCopyWriterTest {
         assertFalse(pdf.exists())
         assertNothingPublished()
     }
+
+    @Test
+    fun growingSourceStopsBeforeReadingAnotherChunk() {
+        var reads = 0
+        val source = object : InputStream() {
+            override fun read(): Int = error("Unexpected single-byte read")
+            override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+                reads++
+                check(reads == 1)
+                return 2
+            }
+        }
+        val failure = assertThrows(StorageException::class.java) {
+            OfflineCopyWriter.write(target(), 1, { source }, { Long.MAX_VALUE }, {})
+        }
+        assertEquals(StorageException.Reason.SOURCE_CHANGED, failure.reason)
+        assertEquals(1, reads)
+        assertNothingPublished()
+    }
 }

@@ -239,5 +239,39 @@ class VerifyApkManifestTest(unittest.TestCase):
                     verify_manifest(manifest)
 
 
+    def test_release_identity_and_flags(self):
+        for flag in ("debuggable", "testOnly"):
+            xml = BASE_MANIFEST.replace("<application ", f'<application android:{flag}="true" ')
+            verify_manifest(xml, "debug")
+            with self.assertRaises(RuntimeError):
+                verify_manifest(xml)
+        with self.assertRaises(RuntimeError):
+            verify_manifest(BASE_MANIFEST.replace("pe.lee.app", "pe.lee.other"))
+
+    def test_rejects_broadened_access(self):
+        for before, after in [
+            ("<application ", '<application android:usesCleartextTraffic="true" '),
+            ("pe.lee.app.bundled", "pe.lee.app.other"),
+            ("LAUNCHER", "DEFAULT"),
+            ("</intent-filter>", '<data android:scheme="http"/></intent-filter>'),
+            ("uses-permission ", "uses-permission-sdk-m "),
+        ]:
+            xml = BASE_MANIFEST.replace(before, after).replace("FOREGROUND_SERVICE", "QUERY_ALL_PACKAGES")
+            if before != "uses-permission ":
+                xml = xml.replace("QUERY_ALL_PACKAGES", "FOREGROUND_SERVICE")
+            with self.subTest(after=after), self.assertRaises(RuntimeError):
+                verify_manifest(xml, "debug")
+
+    def test_rejects_broad_provider_paths(self):
+        from verify_debug_apk import verify_provider_paths
+        from unittest.mock import patch
+        from xml.etree import ElementTree
+        verify_provider_paths()
+        for path in ('<files-path name="bundled_books" path="."/>', '<root-path name="all" path="/"/>'):
+            xml = ElementTree.ElementTree(ElementTree.fromstring(f"<paths>{path}</paths>"))
+            with patch("verify_debug_apk.ET.parse", return_value=xml), self.assertRaises(RuntimeError):
+                verify_provider_paths()
+
+
 if __name__ == "__main__":
     unittest.main()

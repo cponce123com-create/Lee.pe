@@ -73,7 +73,7 @@ internal fun ColumnScope.PdfPageViewport(
     var panOffset by state.panOffset
     var loading by state.loading
     var rendering by state.rendering
-    var errorMessage by state.errorMessage
+    var errorMessageRes by state.errorMessageRes
     var readerControlsVisible by state.readerControlsVisible
     var selectionMode by state.selectionMode
     var selectedPdfText by dialogs.selectedPdfText
@@ -354,7 +354,7 @@ internal fun ColumnScope.PdfPageViewport(
             if (loading || rendering) {
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
             }
-            if (pageCount == 0 && !loading && errorMessage == null) {
+            if (pageCount == 0 && !loading && errorMessageRes == null) {
                 Text(stringResource(R.string.pdf_no_pages), color = Color.White)
             }
         }

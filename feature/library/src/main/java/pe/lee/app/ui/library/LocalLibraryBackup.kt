@@ -148,6 +148,7 @@ internal object LocalLibraryBackup {
             while (true) {
                 val read = stream.read(chunk)
                 if (read < 0) break
+                if (read == 0) throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
                 if (totalBytes + read > MAX_ARCHIVE_BYTES) {
                     throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT)
                 }

@@ -25,21 +25,16 @@ internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, S
     val selectedCollection = selectedCollectionState.value
     val sortMode = sortModeState.value
     // Index construction stays off the main thread and is reused while typing.
-    var indexedBooks by remember { mutableStateOf<Pair<List<LocalBook>, pe.lee.core.domain.library.SearchBooksUseCase<LocalBook>>?>(null) }
+    var indexedBooks by remember { mutableStateOf<CatalogIndex?>(null) }
     LaunchedEffect(books) {
-        indexedBooks = withContext(Dispatchers.Default) { books to librarySearchIndex(books) }
+        indexedBooks = withContext(Dispatchers.Default) { CatalogIndex(books) }
     }
-    LaunchedEffect(books, indexedBooks, query, selectedFilter, selectedCollection, sortMode, bookshelfLayout) {
-        val index = indexedBooks?.takeIf { it.first == books }?.second ?: return@LaunchedEffect
+    val customLayout = bookshelfLayout.takeIf { sortMode == LibrarySortMode.CUSTOM }
+    LaunchedEffect(books, indexedBooks, query, selectedFilter, selectedCollection, sortMode, customLayout) {
+        val index = indexedBooks?.takeIf { it.books == books } ?: return@LaunchedEffect
         catalog = withContext(Dispatchers.Default) {
             val result = computeCatalog(books, query, selectedFilter, selectedCollection, sortMode, libraryTitleComparator(), index)
-            if (sortMode == LibrarySortMode.CUSTOM) {
-                val rank = bookshelfLayout.books.sortedWith(compareBy({ it.shelf }, { it.order }))
-                    .mapIndexed { order, placement -> placement.bookId to order }.toMap()
-                result.copy(ordered = result.ordered.sortedBy { rank[it.id] ?: Int.MAX_VALUE })
-            } else {
-                result
-            }
+            if (customLayout == null) result else result.copy(ordered = customLayout.orderVisible(result.visible) { it.id })
         }
     }
     val visibleBooks = catalog.visible

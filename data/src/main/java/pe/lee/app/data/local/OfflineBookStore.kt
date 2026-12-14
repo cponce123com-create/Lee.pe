@@ -6,7 +6,6 @@ import android.os.StatFs
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.RandomAccessFile
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.coroutines.coroutineContext
@@ -23,9 +22,14 @@ import pe.lee.core.domain.StorageException
 object OfflineBookStore {
     const val EXTRA_COPY_URI = "pe.lee.app.library.OFFLINE_COPY_URI"
 
+    private val RESERVED_EXTENSIONS = setOf("lock", "part")
     private const val DIRECTORY_NAME = "lee_pe_offline_books"
 
-    private val saveLocks = ConcurrentHashMap<String, ReentrantLock>()
+    // Keep memory bounded after importing or deleting thousands of different URIs.
+    private const val LOCK_COUNT = 64
+    private val saveLocks = Array(LOCK_COUNT) { ReentrantLock() }
+
+    private fun lockFor(hash: String): ReentrantLock = saveLocks[(hash.hashCode() and Int.MAX_VALUE) % LOCK_COUNT]
 
     fun findCopy(context: Context, originalUri: Uri): File? = findCopies(context, listOf(originalUri))[originalUri.toString()]
 
@@ -38,7 +42,7 @@ object OfflineBookStore {
         if (originalUris.isEmpty()) return emptyMap()
         val available = directory(context).listFiles()
             ?.asSequence()
-            ?.filter { it.isFile && it.length() > 0L }
+            ?.filter { it.isFile && it.extension !in RESERVED_EXTENSIONS && it.length() > 0L }
             ?.mapNotNull { file ->
                 val prefix = file.name.substringBefore('.', "")
                 if (prefix.length == 64 && prefix.all { it in '0'..'9' || it in 'a'..'f' }) {
@@ -61,7 +65,7 @@ object OfflineBookStore {
 
     suspend fun saveCopy(context: Context, originalUri: Uri, displayName: String): File = withContext(Dispatchers.IO) {
         val contentHash = storageDigest(originalUri.toString())
-        saveLocks.computeIfAbsent(contentHash) { ReentrantLock() }.withLock {
+        lockFor(contentHash).withLock {
             findCopy(context, originalUri)?.let { return@withContext it }
 
             val directory = directory(context)
@@ -70,7 +74,7 @@ object OfflineBookStore {
             }
             val extension = displayName.substringAfterLast('.', "")
                 .lowercase()
-                .takeIf { it.matches(Regex("[a-z0-9]{1,8}")) }
+                .takeIf { it !in RESERVED_EXTENSIONS && it.matches(Regex("[a-z0-9]{1,8}")) }
                 ?: "book"
             val target = File(directory, "$contentHash.$extension")
             val lockFile = File(directory, "$contentHash.lock")
@@ -115,7 +119,7 @@ object OfflineBookStore {
 
     fun deleteCopy(context: Context, originalUri: Uri): Boolean {
         val hash = storageDigest(originalUri.toString())
-        return saveLocks.computeIfAbsent(hash) { ReentrantLock() }.withLock {
+        return lockFor(hash).withLock {
             deleteFiles(context, "$hash.")
         }
     }

@@ -2,6 +2,29 @@ package pe.lee.app.ui.library
 
 import pe.lee.core.domain.library.SearchBooksUseCase
 
+private const val RECENT_LIMIT = 8
+
+/** Stable top eight. Equal timestamps keep catalog order without sorting every book. */
+internal fun <T> recentItems(items: List<T>, timestamp: (T) -> Long?): List<T> {
+    val recent = ArrayList<Pair<Long, T>>(RECENT_LIMIT)
+    for (item in items) {
+        val time = timestamp(item) ?: continue
+        val position = recent.indexOfFirst { it.first < time }.let { if (it < 0) recent.size else it }
+        if (position < RECENT_LIMIT) {
+            if (recent.size == RECENT_LIMIT) recent.removeAt(recent.lastIndex)
+            recent.add(position, time to item)
+        }
+    }
+    return recent.map { it.second }
+}
+
+internal class CatalogIndex(val books: List<LocalBook>) {
+    val search = librarySearchIndex(books)
+    val recent = recentItems(books) { book ->
+        if (book.format != "Audio" && book.readProgress > 0f && book.readProgress < 1f) book.lastOpenedAt ?: 0L else null
+    }
+}
+
 /**
  * Catalog filtered, sorted and ranked once, away from the UI thread.
  *
@@ -18,9 +41,9 @@ internal fun computeCatalog(
     collection: String?,
     sortMode: LibrarySortMode,
     titleComparator: Comparator<String>,
-    search: SearchBooksUseCase<LocalBook> = librarySearchIndex(books),
+    index: CatalogIndex = CatalogIndex(books),
 ): CatalogResult {
-    val visible = search(query).filter { book ->
+    val visible = index.search.matching(query) { book ->
         matchesCatalogFilter(
             format = book.format,
             readProgress = book.readProgress,
@@ -31,11 +54,6 @@ internal fun computeCatalog(
             filter = filter,
         )
     }
-    val continueReading = books.asSequence()
-        .filter { it.format != "Audio" && it.readProgress > 0f && it.readProgress < 1f }
-        .sortedByDescending { it.lastOpenedAt ?: 0L }
-        .take(8)
-        .toList()
     val ordered = when (sortMode) {
         LibrarySortMode.CUSTOM -> visible
         LibrarySortMode.LAST_READ -> visible.sortedByDescending { it.lastOpenedAt ?: 0L }
@@ -46,7 +64,7 @@ internal fun computeCatalog(
         LibrarySortMode.TITLE_ASC ->
             visible.sortedWith(compareBy(titleComparator) { it.title })
     }
-    return CatalogResult(visible = visible, ordered = ordered, continueReading = continueReading)
+    return CatalogResult(visible = visible, ordered = ordered, continueReading = index.recent)
 }
 
 /**
@@ -78,4 +96,14 @@ internal fun matchesCatalogFilter(
 /** Rebuilt only when the catalog changes, rather than normalizing all books on every keystroke. */
 internal fun librarySearchIndex(books: List<LocalBook>) = SearchBooksUseCase(books) { book ->
     "${book.title} ${book.format} ${book.collectionNames.joinToString(" ")}"
+}
+
+/** Only sort visible placements. Preserve the catalog order of books absent from the shelf. */
+internal fun <T> BookshelfLayout.orderVisible(visible: List<T>, id: (T) -> String): List<T> {
+    val remaining = visible.associateByTo(LinkedHashMap(), id)
+    val placements = books.filter { it.bookId in remaining }.sortedWith(compareBy({ it.shelf }, { it.order }))
+    return buildList(visible.size) {
+        placements.forEach { placement -> remaining.remove(placement.bookId)?.let { add(it) } }
+        addAll(remaining.values)
+    }
 }

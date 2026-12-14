@@ -31,7 +31,7 @@ internal class PdfReaderScreenState(uri: Uri, settings: SettingsRepository) {
     val panOffset = mutableStateOf(Offset.Zero)
     val loading = mutableStateOf(true)
     val rendering = mutableStateOf(false)
-    val errorMessage = mutableStateOf<String?>(null)
+    val errorMessageRes = mutableStateOf<Int?>(null)
     val readerControlsVisible = mutableStateOf(true)
     val selectionMode = mutableStateOf(false)
 }

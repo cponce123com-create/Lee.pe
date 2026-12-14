@@ -10,8 +10,27 @@ import pe.lee.app.data.local.BookEntity
 import pe.lee.app.data.local.LocalBackupSnapshot
 import pe.lee.app.data.local.ReadingAnnotationEntity
 import pe.lee.app.data.local.ReadingSessionEntity
+import pe.lee.core.domain.BackupArchiveException
 
 class LocalLibraryBackupTest {
+    @Test
+    fun stalledBackupIsClosedAndRejectedWithoutRetryingForever() {
+        var closed = false
+        var calls = 0
+        val input = object : java.io.ByteArrayInputStream(byteArrayOf(1)) {
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                check(calls++ == 0)
+                return 0
+            }
+
+            override fun close() {
+                closed = true
+            }
+        }
+        assertThrows(BackupArchiveException::class.java) { LocalLibraryBackup.readArchivePayload(input) }
+        assertTrue(closed)
+    }
+
     private fun root(books: String = "[]", notes: String = "[]", settings: String = "{}") =
         """{"schema":"lee.pe.local-library","version":1,"books":$books,"annotations":$notes,"sessions":[],"settings":$settings}"""
 

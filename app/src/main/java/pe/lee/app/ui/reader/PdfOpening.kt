@@ -12,6 +12,7 @@ import java.io.OutputStream
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
 import pe.lee.app.R
+import pe.lee.core.domain.StorageException
 
 /** Copies abandoned by a killed process are removed before the next open. */
 private const val STALE_COPY_AGE_MS = 7L * 24L * 60L * 60L * 1000L
@@ -82,7 +83,7 @@ private suspend fun openSeekableCopy(context: Context, uri: Uri, sourceSizeBytes
     return try {
         val availableBytes = StatFs(context.cacheDir.path).availableBytes
         if (sourceSizeBytes > 0L && sourceSizeBytes > availableBytes) {
-            throw IOException(context.getString(R.string.pdf_open_no_space))
+            throw StorageException(StorageException.Reason.INSUFFICIENT_SPACE)
         }
         context.contentResolver.openInputStream(uri)?.use { input ->
             copy.outputStream().use { output ->
@@ -104,8 +105,8 @@ internal suspend fun copyPdfBytes(input: InputStream, output: OutputStream, avai
         coroutineContext.ensureActive()
         val count = input.read(buffer)
         if (count < 0) break
-        if (count == 0) throw IOException("PDF provider made no progress")
-        if (count > remaining) throw IOException("Insufficient space for the temporary PDF")
+        if (count == 0) throw StorageException(StorageException.Reason.SOURCE_UNAVAILABLE)
+        if (count > remaining) throw StorageException(StorageException.Reason.INSUFFICIENT_SPACE)
         output.write(buffer, 0, count)
         remaining -= count
     }
