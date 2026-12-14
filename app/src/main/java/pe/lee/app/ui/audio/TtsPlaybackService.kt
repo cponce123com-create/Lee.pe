@@ -22,12 +22,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.navigator.media.common.Media3Adapter
@@ -114,15 +112,8 @@ class TtsPlaybackService : MediaSessionService() {
 
         private fun observePlayback(activeSession: Session) {
             val navigator = activeSession.navigator
-            activeSession.scope.launch {
-                while (isActive) {
-                    delay(WAKE_LOCK_RENEW_INTERVAL_MS)
-                    val playback = navigator.playback.value
-                    val playing = playback.playWhenReady &&
-                        playback.state !is TtsNavigator.State.Ended &&
-                        playback.state !is TtsNavigator.State.Failure
-                    if (sessionState.value === activeSession) updateWakeLock(playing)
-                }
+            val renewals = PlaybackUpdates(activeSession.scope, WAKE_LOCK_RENEW_INTERVAL_MS) {
+                if (sessionState.value === activeSession) updateWakeLock(true)
             }
             activeSession.scope.launch {
                 navigator.playback.collect { playback ->
@@ -136,7 +127,7 @@ class TtsPlaybackService : MediaSessionService() {
                         coordinator.release(activeSession)
                         flush(activeSession)
                     }
-                    updateWakeLock(shouldHoldWakeLock)
+                    if (renewals.setActive(shouldHoldWakeLock)) updateWakeLock(shouldHoldWakeLock)
                     if (playback.state is TtsNavigator.State.Ended || playback.state is TtsNavigator.State.Failure) {
                         if (sessionState.value === activeSession) closeSession()
                     }

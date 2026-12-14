@@ -1,30 +1,43 @@
 package pe.lee.app.ui.library
 
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.isActive
 
-/**
- * All reading statistics are computed on-device. Use calendar days rather than
- * subtracting fixed 24-hour intervals to handle daylight-saving time correctly.
- */
-internal fun readingDayKey(timestampMillis: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestampMillis))
+internal fun readingDayKey(timestampMillis: Long): String = Instant.ofEpochMilli(timestampMillis)
+    .atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
-/**
- * A streak can start today, or yesterday if the user has not read yet today.
- * Missing days break the streak; duplicate database day keys count once.
- */
-internal fun calculateReadingStreak(dayKeys: List<String>, nowMillis: Long): Int {
-    val recordedDays = dayKeys.toSet()
-    val calendar = Calendar.getInstance().apply { timeInMillis = nowMillis }
-    if (readingDayKey(nowMillis) !in recordedDays) {
-        calendar.add(Calendar.DAY_OF_YEAR, -1)
+internal fun millisUntilTomorrow(now: Long, zone: ZoneId): Long {
+    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val midnight = today.plusDays(1).atStartOfDay(zone).toInstant()
+    return (midnight.toEpochMilli() - now).coerceAtLeast(1L)
+}
+
+/** A new lifecycle collection always starts with the current day, including after a long suspension. */
+internal fun readingDays(clock: () -> Long = System::currentTimeMillis): Flow<String> = flow {
+    while (currentCoroutineContext().isActive) {
+        val now = clock()
+        emit(readingDayKey(now))
+        delay(millisUntilTomorrow(now, ZoneId.systemDefault()))
     }
+}
+
+internal fun calculateReadingStreak(dayKeys: List<String>, nowMillis: Long): Int =
+    streakThrough(dayKeys, Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate())
+
+/** Count today or yesterday first. Duplicate and future entries cannot increase a streak. */
+internal fun streakThrough(dayKeys: List<String>, today: LocalDate): Int {
+    val recordedDays = dayKeys.toHashSet()
+    var day = if (today.toString() in recordedDays) today else today.minusDays(1)
     var streak = 0
-    while (readingDayKey(calendar.timeInMillis) in recordedDays) {
+    while (day.toString() in recordedDays) {
         streak++
-        calendar.add(Calendar.DAY_OF_YEAR, -1)
+        day = day.minusDays(1)
     }
     return streak
 }

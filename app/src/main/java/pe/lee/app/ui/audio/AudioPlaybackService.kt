@@ -13,12 +13,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import pe.lee.app.LeePeApplication
 import pe.lee.app.MainActivity
 import pe.lee.app.data.repository.AudioProgressStore
@@ -28,7 +24,9 @@ class AudioPlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
-    private var progressSaveJob: Job? = null
+    private val progressUpdates = PlaybackUpdates(serviceScope, PROGRESS_SAVE_INTERVAL_MS) {
+        player?.takeIf { it.isPlaying }?.let(::savePosition)
+    }
     private val sleepTimer = BookSleepTimer(serviceScope)
     private val checkpoints = AudioCheckpoints { id, position -> AudioProgressStore.put(this, id, position) }
     private val playback get() = (application as LeePeApplication).playback
@@ -48,13 +46,11 @@ class AudioPlaybackService : MediaSessionService() {
         player = exoPlayer
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                progressUpdates.setActive(isPlaying)
                 if (isPlaying) {
                     playback.activate(exoPlayer) { exoPlayer.pause() }
-                    startProgressSaveLoop(exoPlayer)
                 } else {
                     if (!exoPlayer.playWhenReady) playback.release(exoPlayer)
-                    progressSaveJob?.cancel()
-                    progressSaveJob = null
                     savePosition(exoPlayer)
                 }
             }
@@ -138,16 +134,6 @@ class AudioPlaybackService : MediaSessionService() {
 
     private fun savePosition(player: Player) {
         checkpoints.save(player.currentMediaItem?.mediaId, player.currentPosition, player.playbackState == Player.STATE_ENDED)
-    }
-
-    private fun startProgressSaveLoop(player: ExoPlayer) {
-        if (progressSaveJob?.isActive == true) return
-        progressSaveJob = serviceScope.launch {
-            while (isActive && player.isPlaying) {
-                delay(PROGRESS_SAVE_INTERVAL_MS)
-                if (player.isPlaying) savePosition(player)
-            }
-        }
     }
 
     companion object {

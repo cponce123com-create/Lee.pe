@@ -2,19 +2,18 @@ package pe.lee.app.ui.audio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
+import pe.lee.app.R
+
+private const val POSITION_REFRESH_MS = 500L
 
 data class AudioPlayerState(
     val playing: Boolean = false,
+    val replaced: Boolean = false,
     val durationMs: Long = 0,
     val positionMs: Long = 0,
     val speed: Float = 1f,
@@ -27,53 +26,30 @@ class AudioPlayerViewModel : ViewModel() {
     val state: StateFlow<AudioPlayerState> = mutableState.asStateFlow()
     private var controller: MediaController? = null
     private var listener: Player.Listener? = null
-    private var positionJob: Job? = null
+    private var expectedBook: String? = null
+    private var visible = false
+    private val updates = PlaybackUpdates(viewModelScope, POSITION_REFRESH_MS) { refreshPosition() }
 
-    fun attach(controller: MediaController?) {
-        positionJob?.cancel()
-        positionJob = null
-        listener?.let { this.controller?.removeListener(it) }
-        listener = null
+    fun attach(controller: MediaController, book: String) {
+        detach()
         this.controller = controller
-        val player = controller ?: run {
-            mutableState.value = AudioPlayerState()
-            return
-        }
+        expectedBook = book
         val playerListener = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                mutableState.value = mutableState.value.copy(playing = isPlaying)
-            }
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY) {
-                    mutableState.value = mutableState.value.copy(error = null, errorMessageRes = null)
-                }
-                refreshPosition()
-            }
-            override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
-                mutableState.value = mutableState.value.copy(speed = playbackParameters.speed)
-            }
-            override fun onPlayerError(playbackException: PlaybackException) {
-                mutableState.value = mutableState.value.copy(
-                    error = null,
-                    errorMessageRes = pe.lee.app.R.string.audio_playback_failed,
-                )
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (this@AudioPlayerViewModel.controller === controller) refreshPosition()
             }
         }
         listener = playerListener
-        player.addListener(playerListener)
-        mutableState.value = mutableState.value.copy(
-            playing = player.isPlaying,
-            speed = player.playbackParameters.speed,
-            error = null,
-            errorMessageRes = player.playerError?.let { pe.lee.app.R.string.audio_playback_failed },
-        )
-        positionJob = viewModelScope.launch {
-            while (isActive && controller === player) {
-                refreshPosition()
-                delay(500)
-            }
-        }
+        controller.addListener(playerListener)
+        refreshPosition()
     }
+
+    fun setVisible(value: Boolean) {
+        visible = value
+        refreshPosition()
+    }
+
+    private fun activePlayer(): MediaController? = controller?.takeIf { it.currentMediaItem?.mediaId == expectedBook }
 
     fun showError(message: String?) {
         mutableState.value = mutableState.value.copy(error = message)
@@ -85,8 +61,8 @@ class AudioPlayerViewModel : ViewModel() {
      * outlive the controller (rotation) and touch a released object.
      */
     fun detach() {
-        positionJob?.cancel()
-        positionJob = null
+        updates.setActive(false)
+        expectedBook = null
         listener?.let { current -> runCatching { controller?.removeListener(current) } }
         listener = null
         controller = null
@@ -94,7 +70,7 @@ class AudioPlayerViewModel : ViewModel() {
     }
 
     fun playPause() {
-        val player = controller ?: return
+        val player = activePlayer() ?: return
         when {
             player.playbackState == Player.STATE_ENDED -> {
                 player.seekTo(0L)
@@ -110,21 +86,27 @@ class AudioPlayerViewModel : ViewModel() {
         }
     }
     fun seekTo(positionMs: Long) {
-        controller?.let { it.seekTo(boundedAudioPosition(positionMs, it.duration)) }
+        activePlayer()?.let { it.seekTo(boundedAudioPosition(positionMs, it.duration)) }
         refreshPosition()
     }
     fun setSpeed(speed: Float) {
-        controller?.playbackParameters = androidx.media3.common.PlaybackParameters(speed)
-        mutableState.value = mutableState.value.copy(speed = speed)
+        activePlayer()?.setPlaybackSpeed(validAudioSpeed(speed))
     }
 
     private fun refreshPosition() {
-        val player = controller ?: return
-        val nextState = mutableState.value.copy(
-            positionMs = player.currentPosition.coerceAtLeast(0L),
-            durationMs = player.duration.takeIf { it > 0L } ?: 0L,
+        val player = activePlayer()
+        updates.setActive(visible && player?.isPlaying == true)
+        if (player == null) {
+            if (controller != null) mutableState.value = AudioPlayerState(replaced = true)
+            return
+        }
+        mutableState.value = audioSnapshot(
+            player.currentPosition,
+            player.duration,
+            player.playbackParameters.speed,
+            player.isPlaying,
+            player.playerError?.let { R.string.audio_playback_failed },
         )
-        if (nextState != mutableState.value) mutableState.value = nextState
     }
 
     override fun onCleared() {
