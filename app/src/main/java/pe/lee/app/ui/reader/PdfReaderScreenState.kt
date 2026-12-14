@@ -37,4 +37,4 @@ internal class PdfReaderScreenState(uri: Uri, settings: SettingsRepository) {
 }
 
 /** Keeps persisted rotation values on 0/90/180/270. */
-private fun normalizedRotation(value: Int): Int = ((((value % 360) + 360) % 360) / 90) * 90
+internal fun normalizedRotation(value: Int): Int = ((((value % 360) + 360) % 360) / 90) * 90

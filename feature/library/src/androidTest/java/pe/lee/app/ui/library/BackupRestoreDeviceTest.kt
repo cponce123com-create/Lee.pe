@@ -73,7 +73,11 @@ class BackupRestoreDeviceTest {
         withDatabase { db ->
             db.bookDao().insertAll(listOf(original, audio))
             db.localBackupDao().merge(snapshot)
-            settings.update(Store.LIBRARY) { putBoolean("pdf-continuous:" + original.uri, true) }
+            settings.update(Store.LIBRARY) {
+                putBoolean("pdf-continuous:" + original.uri, true)
+                putFloat("pdf-zoom:" + original.uri, 2.5f)
+                putInt("pdf-rotation:" + original.uri, 270)
+            }
             settings.update(Store.AUDIO_PROGRESS) { putLong(AudioProgressStore.positionKey(audio.uri), 4500L) }
             val source = LocalBackupRepository(db.localBackupDao())
             assertEquals(0, LocalLibraryBackup.save(isolated, uri, source, password))
@@ -109,8 +113,59 @@ class BackupRestoreDeviceTest {
             assertTrue(before.collections.any { it.name == "Vacía" })
             assertEquals(7, db.bookDao().findByUri(local.uri)?.pdfPageIndex)
             assertTrue(settings.getBoolean(Store.LIBRARY, "pdf-continuous:" + local.uri))
+            assertEquals(2.5f, settings.getFloat(Store.LIBRARY, "pdf-zoom:" + local.uri), 0f)
+            assertEquals(270, settings.getInt(Store.LIBRARY, "pdf-rotation:" + local.uri))
             assertEquals(4500L, AudioProgressStore.get(isolated, audio.uri))
         }
+    }
+
+    @Test
+    fun damagedSettingsAreReportedAndLocalViewWinsOnRestore() = scenario { uri ->
+        val settings = SettingsRepository(isolated)
+        val store = Store.LIBRARY
+        withDatabase { db ->
+            db.bookDao().insert(original)
+            val repo = LocalBackupRepository(db.localBackupDao())
+            settings.update(store) {
+                putString("pdf-continuous:" + original.uri, "invalid")
+                putFloat("reader-brightness:" + original.uri, Float.NaN)
+                putFloat("pdf-zoom:" + original.uri, 2f)
+                putInt("pdf-rotation:" + original.uri, 180)
+            }
+            assertEquals(2, LocalLibraryBackup.save(isolated, uri, repo, "test-backup"))
+            val preview = LocalLibraryBackup.preview(isolated, uri, repo, "test-backup")
+            settings.update(store) {
+                clear()
+                putFloat("pdf-zoom:" + original.uri, 1f)
+                putInt("pdf-rotation:" + original.uri, 0)
+            }
+            assertTrue(LocalLibraryBackup.restore(isolated, preview, repo).preferencesPersisted)
+            assertEquals(1f, settings.getFloat(store, "pdf-zoom:" + original.uri), 0f)
+            assertEquals(0, settings.getInt(store, "pdf-rotation:" + original.uri, -1))
+            assertTrue(!settings.contains(store, "pdf-continuous:" + original.uri))
+            assertTrue(!settings.contains(store, "reader-brightness:" + original.uri))
+        }
+    }
+
+    @Test
+    fun legacyTypesCannotPreventOpeningTheReader() = scenario {
+        val settings = SettingsRepository(isolated)
+        val store = Store.LIBRARY
+        settings.update(store) {
+            putInt("voice", 7)
+            putBoolean("page", true)
+            putString("continuous", "true")
+            putString("position", "120")
+            putInt("collections", 42)
+            putString("title", "Perú")
+        }
+        assertEquals("system", settings.getString(store, "voice", "system"))
+        assertEquals(3, settings.getInt(store, "page", 3))
+        assertEquals(false, settings.getBoolean(store, "continuous", false))
+        assertEquals(30L, settings.getLong(store, "position", 30L))
+        assertEquals(setOf("A"), settings.getStringSet(store, "collections", setOf("A")))
+        assertEquals("Perú", settings.getString(store, "title"))
+        assertEquals(7, settings.getInt(store, "voice"))
     }
 
     @Test

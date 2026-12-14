@@ -32,7 +32,6 @@ private const val BACKUP_SCHEMA = "lee.pe.local-library"
 private const val BACKUP_VERSION = 2
 private const val MIN_BACKUP_VERSION = 1
 internal const val MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
-private const val MIN_AUDIO_SPEED = 0.75
 private const val MAX_PDF_PAGE_INDEX = 1_000_000
 private val DAY_KEY = Regex("\\d{4}-\\d{2}-\\d{2}")
 private const val ENCRYPTED_BACKUP_OVERHEAD_BYTES = 57
@@ -66,12 +65,14 @@ internal object LocalLibraryBackup {
             val settingsRepository = SettingsRepository(context)
             val librarySettings = settingsRepository.all(SettingsRepository.Store.LIBRARY)
             val goal = settingsRepository.getInt(SettingsRepository.Store.READING_STATS, "daily_goal_minutes", 30)
+            var omitted = 0
             val encrypted = encode(
                 snapshot,
                 librarySettings,
                 settingsRepository.all(SettingsRepository.Store.AUDIO_PROGRESS),
                 goal,
                 password,
+                onOmitted = { omitted++ },
             )
             try {
                 val output = context.contentResolver.openOutputStream(uri, "wt")
@@ -80,7 +81,7 @@ internal object LocalLibraryBackup {
             } finally {
                 encrypted.fill(0)
             }
-            sanitized.adjustedRecords
+            sanitized.adjustedRecords + omitted
         } catch (error: OutOfMemoryError) {
             throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT, error)
         }
@@ -92,13 +93,14 @@ internal object LocalLibraryBackup {
         audioPositions: Map<String, *>,
         goal: Int,
         password: String,
+        onOmitted: () -> Unit = {},
     ): ByteArray {
         val root = JSONObject()
             .put("schema", BACKUP_SCHEMA)
             .put("version", BACKUP_VERSION)
             .put("exportedAt", System.currentTimeMillis())
             .put("dailyGoalMinutes", goal)
-        appendBackupRecords(root, snapshot, librarySettings, audioPositions)
+        appendBackupRecords(root, snapshot, librarySettings, audioPositions, onOmitted)
         val bytes = root.toString().toByteArray(Charsets.UTF_8)
         return try {
             if (bytes.size > MAX_ARCHIVE_BYTES - ENCRYPTED_BACKUP_OVERHEAD_BYTES) {
@@ -183,32 +185,7 @@ internal object LocalLibraryBackup {
             val librarySettingsPersisted = settingsRepository.update(SettingsRepository.Store.LIBRARY) {
                 for ((backupUri, localUri) in report.uriMap) {
                     val settings = preview.archive.settings[backupUri] ?: continue
-                    fun setIfAbsent(key: String, write: () -> Unit) {
-                        if (key + localUri !in currentSettings && settings.has(key) && !settings.isNull(key)) {
-                            write()
-                        }
-                    }
-                    setIfAbsent("epub-preferences:") {
-                        putString("epub-preferences:$localUri", settings.getString("epub-preferences:"))
-                    }
-                    setIfAbsent("reader-brightness:") {
-                        putFloat("reader-brightness:$localUri", settings.getDouble("reader-brightness:").toFloat().coerceIn(-1f, 1f))
-                    }
-                    setIfAbsent("keep-screen-on:") {
-                        putBoolean("keep-screen-on:$localUri", settings.getBoolean("keep-screen-on:"))
-                    }
-                    setIfAbsent("audio-speed:") {
-                        putFloat("audio-speed:$localUri", settings.getDouble("audio-speed:").toFloat())
-                    }
-                    setIfAbsent("tts-speed:") {
-                        putFloat("tts-speed:$localUri", settings.getDouble("tts-speed:").toFloat().coerceIn(0.5f, 2f))
-                    }
-                    setIfAbsent("tts-voice:") {
-                        putString("tts-voice:$localUri", settings.getString("tts-voice:"))
-                    }
-                    setIfAbsent("pdf-continuous:") {
-                        putBoolean("pdf-continuous:$localUri", settings.getBoolean("pdf-continuous:"))
-                    }
+                    restorePreferences(settings, localUri, currentSettings)
                 }
             }
             val audioPositions = missingAudioPositions(
@@ -386,44 +363,7 @@ internal object LocalLibraryBackup {
             val settings = root.optJSONObject("settings")
             for (uri in uniqueUris) {
                 val o = settings?.optJSONObject(uri) ?: continue
-                fun validText(key: String, maxLength: Int) {
-                    if (!o.has(key) || o.isNull(key)) return
-                    val value = o.get(key)
-                    if (value !is String || value.length > maxLength) {
-                        throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
-                    }
-                }
-                fun validFloat(key: String, low: Double, high: Double) {
-                    if (!o.has(key) || o.isNull(key)) return
-                    val value = o.get(key)
-                    if (value !is Number ||
-                        !value.toDouble().isFinite() ||
-                        value.toDouble() !in low..high
-                    ) {
-                        throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
-                    }
-                }
-                fun validBoolean(key: String) {
-                    if (o.has(key) && !o.isNull(key) && o.get(key) !is Boolean) {
-                        throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
-                    }
-                }
-                validText("epub-preferences:", 32000)
-                validText("tts-voice:", 512)
-                validFloat("reader-brightness:", -1.0, 1.0)
-                validFloat("audio-speed:", MIN_AUDIO_SPEED, 2.0)
-                validFloat("tts-speed:", 0.5, 2.0)
-                validBoolean("keep-screen-on:")
-                validBoolean("pdf-continuous:")
-                if (o.has("audioPositionMs") && !o.isNull("audioPositionMs")) {
-                    val value = o.get("audioPositionMs")
-                    if (value !is Number ||
-                        value.toDouble() != value.toLong().toDouble() ||
-                        value.toLong() !in 0L..315_360_000_000L
-                    ) {
-                        throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
-                    }
-                }
+                validateBackupPreferences(o)
                 extras[uri] = o
             }
             val goal = if (root.has("dailyGoalMinutes") && !root.isNull("dailyGoalMinutes")) {

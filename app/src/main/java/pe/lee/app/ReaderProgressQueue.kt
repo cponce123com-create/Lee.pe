@@ -24,7 +24,11 @@ internal class ReaderProgressQueue(private val scope: CoroutineScope) {
     }
 
     suspend fun awaitPending(uri: String) {
-        val job = synchronized(pending) { pending[uri] }
-        job?.join()
+        // A pause or disposal may enqueue a final location while the previous save is suspended.
+        while (true) {
+            val job = synchronized(pending) { pending[uri] } ?: return
+            job.join()
+            synchronized(pending) { pending.remove(uri, job) }
+        }
     }
 }
