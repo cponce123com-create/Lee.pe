@@ -186,6 +186,52 @@ class LeeDatabaseMigrationTest {
     }
 
     @Test
+    fun damagedReaderSettingsFallBackWithoutTouchingOtherValues() {
+        val settings = SettingsRepository(context)
+        val store = SettingsRepository.Store.LIBRARY
+        val keys = listOf("pdf-zoom", "reader-brightness", "tts-speed", "audio-speed").map { "$it:$TEST_URI" }
+        try {
+            settings.update(store) {
+                putFloat(keys[0], Float.NaN)
+                putFloat(keys[1], Float.POSITIVE_INFINITY)
+                putString(keys[2], "invalid")
+                putFloat(keys[3], 1.5f)
+            }
+            assertEquals(1f, settings.getFloat(store, keys[0], 1f), 0f)
+            assertEquals(-1f, settings.getFloat(store, keys[1], -1f), 0f)
+            assertEquals(1f, settings.getFloat(store, keys[2], 1f), 0f)
+            assertEquals(1.5f, settings.getFloat(store, keys[3], 1f), 0f)
+        } finally {
+            settings.update(store) { keys.forEach { remove(it) } }
+        }
+    }
+
+    @Test
+    fun relinkAndDeleteNeverTouchASecondDocumentWithTheSameSuffix() {
+        val settings = SettingsRepository(context)
+        val store = SettingsRepository.Store.LIBRARY
+        val other = "content://another/document:$TEST_URI"
+        try {
+            settings.update(store) {
+                putInt("pdf-page:$TEST_URI", 2)
+                putInt("pdf-page:$other", 9)
+            }
+            assertTrue(copyBookScopedPreferences(context, TEST_URI, REBOUND_URI))
+            assertTrue(settings.removeBookScopedPreferences(TEST_URI))
+            assertEquals(9, settings.getInt(store, "pdf-page:$other"))
+            assertEquals(2, settings.getInt(store, "pdf-page:$REBOUND_URI"))
+            assertFalse(settings.contains(store, "pdf-page:content://another/document:$REBOUND_URI"))
+        } finally {
+            settings.update(store) {
+                remove("pdf-page:$TEST_URI")
+                remove("pdf-page:$REBOUND_URI")
+                remove("pdf-page:$other")
+                remove("pdf-page:content://another/document:$REBOUND_URI")
+            }
+        }
+    }
+
+    @Test
     fun interruptedRelinkOnlyRollsBackAnUnclaimedDestination() = runBlocking {
         val settings = SettingsRepository(context)
         val store = SettingsRepository.Store.LIBRARY

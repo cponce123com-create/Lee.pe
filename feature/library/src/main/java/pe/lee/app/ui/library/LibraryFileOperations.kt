@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pe.lee.app.data.local.BookEntity
 import pe.lee.app.data.repository.SettingsRepository
+import pe.lee.app.data.repository.isBookPreference
 
 private val SUPPORTED_AUDIO_EXTENSIONS = setOf("mp3", "m4a", "m4b", "aac", "ogg", "wav", "flac")
 private const val KEY_DOCUMENT_URIS = "document_uris"
@@ -14,7 +15,7 @@ private const val KEY_LEGACY_MIGRATED = "room_library_migrated"
 
 internal fun copyBookScopedPreferences(context: Context, oldUri: String, newUri: String): Boolean {
     val settings = SettingsRepository(context)
-    val entries = settings.all(SettingsRepository.Store.LIBRARY).filterKeys { it.endsWith(":$oldUri") }
+    val entries = settings.all(SettingsRepository.Store.LIBRARY).filterKeys { isBookPreference(it, oldUri) }
     if (entries.isEmpty()) return true
     return settings.update(SettingsRepository.Store.LIBRARY) {
         entries.forEach { (oldKey, value) ->

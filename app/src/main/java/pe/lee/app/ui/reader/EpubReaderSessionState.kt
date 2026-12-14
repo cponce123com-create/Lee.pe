@@ -34,7 +34,9 @@ internal class EpubReaderSessionState(uri: Uri, settings: SettingsRepository) {
     val progress = mutableFloatStateOf(0f)
     val epubPreferences = mutableStateOf(EpubPreferences())
     val readerBrightness =
-        mutableFloatStateOf(settings.getFloat(SettingsRepository.Store.LIBRARY, ReaderActivity.brightnessPreferenceKey(uri), -1f))
+        mutableFloatStateOf(
+            restoredBrightness(settings.getFloat(SettingsRepository.Store.LIBRARY, ReaderActivity.brightnessPreferenceKey(uri), -1f)),
+        )
     val keepScreenOn =
         mutableStateOf(settings.getBoolean(SettingsRepository.Store.LIBRARY, ReaderActivity.keepScreenOnPreferenceKey(uri), false))
     val selectingText = mutableStateOf(false)
@@ -42,3 +44,5 @@ internal class EpubReaderSessionState(uri: Uri, settings: SettingsRepository) {
     val loading = mutableStateOf(true)
     val errorMessage = mutableStateOf<String?>(null)
 }
+
+internal fun restoredBrightness(value: Float): Float = if (value in 0f..1f) value else -1f

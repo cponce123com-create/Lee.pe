@@ -22,6 +22,10 @@ DEBUG_ONLY_ACTIVITIES = {
     "androidx.activity.ComponentActivity",
 }
 FORBIDDEN_PERMISSIONS = {
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.READ_SMS",
+    "android.permission.GET_ACCOUNTS",
     "android.permission.INTERNET",
     "android.permission.MANAGE_EXTERNAL_STORAGE",
     "android.permission.READ_EXTERNAL_STORAGE",
@@ -122,10 +126,17 @@ def verify_manifest(manifest: str, variant: str = "release") -> str:
     if application is None or application.get(ANDROID + "allowBackup") != "false":
         raise RuntimeError('Application must set android:allowBackup="false"')
 
+    if package != "pe.lee.app" and variant == "release":
+        raise RuntimeError("Unexpected release package")
+    if variant == "release" and any(application.get(ANDROID + flag, "false") != "false"
+                                    for flag in ("debuggable", "testOnly")):
+        raise RuntimeError("Release APK has development flags")
+    if application.get(ANDROID + "usesCleartextTraffic", "false") != "false":
+        raise RuntimeError("Cleartext traffic must not be enabled")
+
     permissions = {
         node.get(ANDROID + "name")
-        for tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-33")
-        for node in root.findall(tag)
+        for node in root if node.tag.startswith("uses-permission")
     }
     unexpected = permissions & FORBIDDEN_PERMISSIONS
     if unexpected:
@@ -147,6 +158,11 @@ def verify_manifest(manifest: str, variant: str = "release") -> str:
     ]
     if len(launchers) != 1 or launchers[0].get(ANDROID + "name") != main_activity:
         raise RuntimeError("The only launcher activity must be the app MainActivity")
+    filters = launchers[0].findall("intent-filter")
+    if len(filters) != 1 or sorted((child.tag, child.get(ANDROID + "name", "")) for child in filters[0]) != [
+        ("action", "android.intent.action.MAIN"), ("category", "android.intent.category.LAUNCHER")
+    ]:
+        raise RuntimeError("Unexpected launcher intent")
     for activity in activities:
         name = activity.get(ANDROID + "name", "")
         exported = activity.get(ANDROID + "exported")
@@ -212,19 +228,28 @@ def verify_manifest(manifest: str, variant: str = "release") -> str:
             if provider.get(ANDROID + "grantUriPermissions") != "true":
                 raise RuntimeError(f"FileProvider must grant scoped URI access: {name}")
 
-    required_authority = package + ".fileprovider"
-    if not any(
-        provider.get(ANDROID + "authorities") == required_authority
-        and provider.get(ANDROID + "exported") == "false"
-        and provider.get(ANDROID + "grantUriPermissions") == "true"
-        for provider in app_components["provider"]
-    ):
-        raise RuntimeError("Quote-card FileProvider missing or unsafe")
+    for suffix in (".fileprovider", ".bundled"):
+        providers = [p for p in app_components["provider"] if p.get(ANDROID + "authorities") == package + suffix]
+        if (len(providers) != 1 or providers[0].get(ANDROID + "exported") != "false"
+                or providers[0].get(ANDROID + "grantUriPermissions") != "true"):
+            raise RuntimeError(f"Missing or unsafe provider: {suffix}")
     return package
 
 
+def verify_provider_paths(root=Path(__file__).resolve().parents[1]):
+    for source, tag, name, path in (
+        ("app/src/main/res/xml/file_paths_bundled.xml", "files-path", "bundled_books", "bundled_books/"),
+        ("feature/sharecard/src/main/res/xml/file_paths.xml", "cache-path", "quote_cards", "quotecards/"),
+    ):
+        paths = ET.parse(root / source).getroot()
+        if (paths.tag != "paths" or len(paths) != 1 or paths[0].tag != tag
+                or paths[0].attrib != {"name": name, "path": path} or len(paths[0])):
+            raise RuntimeError(f"Unexpected sharing scope: {source}")
+
+
 def verify(apk: Path, variant: str) -> None:
-    sdk = Path(os.environ["ANDROID_HOME"])
+    verify_provider_paths()
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
     analyzer = sdk / "cmdline-tools/latest/bin/apkanalyzer"
     manifest = subprocess.check_output(
         [str(analyzer), "manifest", "print", str(apk)], text=True
