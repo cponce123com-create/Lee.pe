@@ -16,23 +16,28 @@ class SettingsRepository(context: Context) {
 
     private fun preferences(store: Store): SharedPreferences = appContext.getSharedPreferences(store.fileName, Context.MODE_PRIVATE)
 
-    fun getBoolean(store: Store, key: String, default: Boolean = false): Boolean = preferences(store).getBoolean(key, default)
-
-    fun getInt(store: Store, key: String, default: Int = 0): Int = preferences(store).getInt(key, default)
-
-    fun getLong(store: Store, key: String, default: Long = 0L): Long = preferences(store).getLong(key, default)
-
-    fun getFloat(store: Store, key: String, default: Float = 0f): Float = try {
-        preferences(store).getFloat(key, default).takeIf { it.isFinite() } ?: default
+    private inline fun <T> readOrDefault(default: T, read: () -> T): T = try {
+        read()
     } catch (_: ClassCastException) {
-        // A damaged or legacy entry must not prevent opening the reader.
+        // An older installation can have a different type for one key. Keep the rest intact.
         default
     }
 
-    fun getString(store: Store, key: String, default: String? = null): String? = preferences(store).getString(key, default)
+    fun getBoolean(store: Store, key: String, default: Boolean = false): Boolean =
+        readOrDefault(default) { preferences(store).getBoolean(key, default) }
+
+    fun getInt(store: Store, key: String, default: Int = 0): Int = readOrDefault(default) { preferences(store).getInt(key, default) }
+
+    fun getLong(store: Store, key: String, default: Long = 0L): Long = readOrDefault(default) { preferences(store).getLong(key, default) }
+
+    fun getFloat(store: Store, key: String, default: Float = 0f): Float =
+        readOrDefault(default) { preferences(store).getFloat(key, default).takeIf { it.isFinite() } ?: default }
+
+    fun getString(store: Store, key: String, default: String? = null): String? =
+        readOrDefault(default) { preferences(store).getString(key, default) }
 
     fun getStringSet(store: Store, key: String, default: Set<String> = emptySet()): Set<String> =
-        preferences(store).getStringSet(key, default)?.toSet().orEmpty()
+        readOrDefault(default) { preferences(store).getStringSet(key, default)?.toSet().orEmpty() }
 
     fun contains(store: Store, key: String): Boolean = preferences(store).contains(key)
 

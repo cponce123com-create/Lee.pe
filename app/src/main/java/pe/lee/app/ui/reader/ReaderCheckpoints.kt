@@ -1,9 +1,11 @@
 package pe.lee.app.ui.reader
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import pe.lee.core.domain.LocalTextLimits
 import pe.lee.core.domain.ReaderBook
 
 private const val SAVE_INTERVAL_MS = 2_000L
@@ -43,7 +45,9 @@ internal class ReaderCheckpoints<T : Any>(private val scope: CoroutineScope, pri
 }
 
 internal fun restoredPdfPage(book: ReaderBook?, legacyPage: Int, count: Int): Int {
-    val saved = book?.takeIf { it.lastOpenedAt != null || it.pdfPageIndex > 0 || it.readProgress > 0f }?.pdfPageIndex ?: legacyPage
+    val saved = book?.takeIf {
+        it.pdfPageIndex >= 0 && (it.lastOpenedAt != null || it.pdfPageIndex > 0 || it.readProgress > 0f)
+    }?.pdfPageIndex ?: legacyPage
     return saved.coerceIn(0, count.coerceAtLeast(1) - 1)
 }
 
@@ -57,14 +61,16 @@ internal fun <T : Any> resolveEpubLocator(
     parse: (String) -> T?,
     href: (T) -> String,
 ): T? {
-    val documents = spine.mapTo(HashSet()) { it.substringBefore('#') }
-    return sequenceOf(primary, fallback)
-        .filterNotNull()
-        .filter { it.isNotBlank() }
-        .distinct()
-        .mapNotNull { runCatching { parse(it) }.getOrNull() }
-        .firstOrNull {
-            val document = href(it).substringBefore('#')
-            document.isNotEmpty() && document in documents
+    if (spine.isEmpty()) return null
+    val candidates = sequenceOf(primary, fallback).filterNotNull().distinct()
+    return candidates.filter { it.length <= LocalTextLimits.LOCATOR_JSON && it.isNotBlank() }.firstNotNullOfOrNull { raw ->
+        runCatching {
+            val locator = parse(raw) ?: return@runCatching null
+            val document = href(locator).substringBefore('#')
+            locator.takeIf { document.isNotBlank() && spine.any { link -> link.substringBefore('#') == document } }
+        }.getOrElse { failure ->
+            if (failure is CancellationException || failure is Error) throw failure
+            null
         }
+    }
 }

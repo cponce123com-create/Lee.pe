@@ -86,6 +86,13 @@ class LeeDatabaseMigrationTest {
             try {
                 val snapshot = database.localBackupDao().snapshot()
                 assertSessionBookUriIndex(databaseName)
+                val epub = snapshot.books.single { it.uri == TEST_URI }
+                val pdf = snapshot.books.single { it.uri == SECOND_URI }
+                assertEquals("chapter#note", epub.epubLocator)
+                assertEquals(17L, epub.lastOpenedAt)
+                assertTrue(epub.isFavorite)
+                assertEquals(13, pdf.pdfPageIndex)
+                assertEquals(12L, pdf.lastOpenedAt)
                 assertEquals("version $startingVersion books", 2, snapshot.books.size)
                 assertEquals("version $startingVersion title", "Libro de prueba", snapshot.books.first().title)
                 assertEquals("version $startingVersion progress", 0.65f, snapshot.books.first().readProgress)
@@ -384,11 +391,11 @@ class LeeDatabaseMigrationTest {
                 """.trimIndent(),
             )
             legacy.execSQL(
-                "INSERT INTO library_books VALUES (?, ?, 'EPUB', 1, NULL, NULL, 0.65, 0, 0, ?)",
+                "INSERT INTO library_books VALUES (?, ?, 'EPUB', 1, 17, 'chapter#note', 0.65, 0, 1, ?)",
                 arrayOf(TEST_URI, "Libro de prueba", "Fantasía"),
             )
             legacy.execSQL(
-                "INSERT INTO library_books VALUES (?, ?, 'EPUB', 2, NULL, NULL, 0.1, 0, 0, ?)",
+                "INSERT INTO library_books VALUES (?, ?, 'PDF', 2, 12, NULL, 0.1, 13, 0, ?)",
                 arrayOf(SECOND_URI, "Segundo libro", "FANTASÍA"),
             )
             if (version >= 2) {

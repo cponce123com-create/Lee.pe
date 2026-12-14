@@ -2,40 +2,14 @@ package pe.lee.app.ui.library
 
 import org.json.JSONArray
 import org.json.JSONObject
-import pe.lee.app.data.local.BookEntity
 import pe.lee.app.data.local.LocalBackupSnapshot
-import pe.lee.app.data.repository.AudioProgressStore
-
-private fun bookPreferences(b: BookEntity, librarySettings: Map<String, *>, audioPositions: Map<String, *>): JSONObject {
-    val extras = JSONObject()
-    for (key in listOf(
-        "epub-preferences:",
-        "reader-brightness:",
-        "keep-screen-on:",
-        "audio-speed:",
-        "tts-speed:",
-        "tts-voice:",
-        "pdf-continuous:",
-    )) {
-        val source = key + b.uri
-        if (librarySettings.containsKey(source)) {
-            extras.put(key, librarySettings[source])
-        }
-    }
-    if (b.format == "Audio") {
-        extras.put(
-            "audioPositionMs",
-            audioPositions[AudioProgressStore.positionKey(b.uri)] ?: 0L,
-        )
-    }
-    return extras
-}
 
 internal fun appendBackupRecords(
     root: JSONObject,
     snapshot: LocalBackupSnapshot,
     librarySettings: Map<String, *>,
     audioPositions: Map<String, *>,
+    onOmitted: () -> Unit = {},
 ) {
     val books = JSONArray()
     val annotations = JSONArray()
@@ -56,7 +30,7 @@ internal fun appendBackupRecords(
             bookJson.put("collections", JSONArray(collectionNames))
         }
         books.put(bookJson)
-        bookSettings.put(b.uri, bookPreferences(b, librarySettings, audioPositions))
+        bookSettings.put(b.uri, bookPreferences(b, librarySettings, audioPositions, onOmitted))
     }
     for (collection in snapshot.collections) {
         collections.put(
