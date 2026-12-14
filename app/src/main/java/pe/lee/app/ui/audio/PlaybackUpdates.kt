@@ -39,16 +39,11 @@ internal fun skipAudio(position: Long, duration: Long, forward: Boolean): Long {
     return if (forward) current + minOf(SEEK_STEP_MS, limit - current) else (current - SEEK_STEP_MS).coerceAtLeast(0L)
 }
 
-internal fun audioSnapshot(
-    position: Long,
-    duration: Long,
-    speed: Float,
-    playing: Boolean,
-    errorMessageRes: Int?,
-): AudioPlayerState = AudioPlayerState(
-    positionMs = boundedAudioPosition(position, duration),
-    durationMs = duration.coerceAtLeast(0L),
-    speed = validAudioSpeed(speed),
-    playing = playing,
-    errorMessageRes = errorMessageRes,
-)
+internal fun audioSnapshot(position: Long, duration: Long, speed: Float, playing: Boolean, errorMessageRes: Int?): AudioPlayerState =
+    AudioPlayerState(
+        positionMs = boundedAudioPosition(position, duration),
+        durationMs = duration.coerceAtLeast(0L),
+        speed = validAudioSpeed(speed),
+        playing = playing,
+        errorMessageRes = errorMessageRes,
+    )

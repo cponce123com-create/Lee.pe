@@ -56,7 +56,11 @@ private fun libraryCounts(books: List<LocalBook>): Triple<Int, Int, Int> {
     for (book in books) {
         if (book.isFavorite) favorites++
         if (book.format == "Audio") continue
-        if (book.readProgress >= 1f) completed++ else if (book.readProgress > 0f) reading++
+        if (book.readProgress >= 1f) {
+            completed++
+        } else if (book.readProgress > 0f) {
+            reading++
+        }
     }
     return Triple(reading, completed, favorites)
 }
