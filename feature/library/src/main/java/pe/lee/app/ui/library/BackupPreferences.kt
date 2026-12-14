@@ -29,7 +29,8 @@ private val preferenceRules = mapOf<String, (Any) -> Boolean>(
 )
 
 private fun validPosition(value: Any): Boolean = value is Number &&
-    value.toDouble() == value.toLong().toDouble() && value.toLong() in 0L..MAX_AUDIO_MS
+    value.toDouble() == value.toLong().toDouble() &&
+    value.toLong() in 0L..MAX_AUDIO_MS
 
 /** Validate before merging anything into Room. Older archives may omit any setting. */
 internal fun validateBackupPreferences(settings: JSONObject) {
@@ -43,12 +44,7 @@ internal fun validateBackupPreferences(settings: JSONObject) {
 }
 
 /** A broken optional setting must not block exporting the library. Report each omission. */
-internal fun bookPreferences(
-    book: BookEntity,
-    library: Map<String, *>,
-    positions: Map<String, *>,
-    onOmitted: () -> Unit,
-): JSONObject {
+internal fun bookPreferences(book: BookEntity, library: Map<String, *>, positions: Map<String, *>, onOmitted: () -> Unit): JSONObject {
     val extras = JSONObject()
     for ((key, valid) in preferenceRules) {
         val value = library[key + book.uri] ?: continue
@@ -61,11 +57,7 @@ internal fun bookPreferences(
     return extras
 }
 
-internal fun SettingsRepository.Editor.restorePreferences(
-    settings: JSONObject,
-    localUri: String,
-    currentSettings: Map<String, *>,
-) {
+internal fun SettingsRepository.Editor.restorePreferences(settings: JSONObject, localUri: String, currentSettings: Map<String, *>) {
     fun setIfAbsent(key: String, write: () -> Unit) {
         if (key + localUri !in currentSettings && settings.has(key) && !settings.isNull(key)) {
             write()
