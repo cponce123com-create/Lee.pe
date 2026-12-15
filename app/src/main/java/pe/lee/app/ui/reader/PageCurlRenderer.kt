@@ -28,29 +28,35 @@ internal fun EpubPageTurnOverlay(frame: EpubPageTurnFrame, modifier: Modifier = 
             val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             val paperPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = frame.paperColor
-                alpha = 230
+                alpha = 145
             }
             val shadowPaint = Paint().apply {
                 shader = LinearGradient(0f, 0f, 1f, 0f, 0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
             }
             val reverse = Path()
-            val slideBounds = RectF()
+            val pageBounds = RectF()
             onDrawBehind {
                 if (size.width <= 0f || size.height <= 0f) return@onDrawBehind
                 val p = frame.progress.floatValue
                 if (frame.style == PageTurnStyle.SLIDE) {
                     val offset = size.width * p * if (frame.isForward) -1f else 1f
-                    slideBounds.set(offset, 0f, offset + size.width, size.height)
+                    pageBounds.set(offset, 0f, offset + size.width, size.height)
                     drawIntoCanvas {
                         if (frame.phase.value != PageTurnPhase.COMPLETING) it.nativeCanvas.drawColor(frame.paperColor)
-                        it.nativeCanvas.drawBitmap(frame.bitmap, null, slideBounds, bitmapPaint)
+                        it.nativeCanvas.drawBitmap(frame.bitmap, null, pageBounds, bitmapPaint)
                     }
                     return@onDrawBehind
                 }
                 fillPageCurlMesh(vertices, back, size.width, size.height, p, frame.isForward)
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
-                    if (frame.phase.value != PageTurnPhase.COMPLETING) native.drawColor(frame.paperColor)
+                    if (frame.phase.value != PageTurnPhase.COMPLETING) {
+                        native.drawColor(frame.paperColor)
+                        frame.preview?.let { preview ->
+                            pageBounds.set(0f, 0f, size.width, size.height)
+                            native.drawBitmap(preview, null, pageBounds, bitmapPaint)
+                        }
+                    }
                     val strength = sin(PI.toFloat() * p).coerceIn(0f, 1f)
                     shadowPaint.alpha = (strength * 76).toInt()
                     val fold = size.width * (1f - p * 1.10f)

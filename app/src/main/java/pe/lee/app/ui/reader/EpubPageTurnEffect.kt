@@ -98,12 +98,15 @@ internal fun rememberEpubPageTurnFrame(
                 if (snapshot == null) {
                     false
                 } else {
-                    frame.value = EpubPageTurnFrame(snapshot, forward, paper, style, interactive = true)
+                    val preview = if (style == PageTurnStyle.CURL) captureCurlPreview(pageView, forward, paper) else null
+                    frame.value = EpubPageTurnFrame(snapshot, forward, paper, style, interactive = true, preview = preview)
                     true
                 }
             }
             controller.onUpdateDrag = { progress ->
-                frame.value?.takeIf { it.phase.value == PageTurnPhase.DRAGGING }?.progress?.floatValue = progress
+                frame.value?.takeIf { it.phase.value == PageTurnPhase.DRAGGING }?.let { turn ->
+                    turn.progress.floatValue = dragDisplayProgress(progress, turn.style == PageTurnStyle.CURL, turn.preview != null)
+                }
             }
             controller.onEndDrag = { commit, navigate ->
                 frame.value?.takeIf { it.phase.value == PageTurnPhase.DRAGGING }?.let { turn ->
@@ -177,7 +180,7 @@ private suspend fun animatePageCurl(frame: EpubPageTurnFrame, target: Float, dur
 }
 
 /** Release references with the frame; do not recycle a bitmap still queued by the renderer. */
-private fun capturePage(view: View): Bitmap? {
+internal fun capturePage(view: View, draw: (Canvas) -> Unit = view::draw): Bitmap? {
     val width = view.width
     val height = view.height
     if (width <= 0 || height <= 0 || !view.isAttachedToWindow) return null
@@ -190,7 +193,7 @@ private fun capturePage(view: View): Bitmap? {
         )
         val canvas = Canvas(bitmap)
         canvas.scale(scale, scale)
-        view.draw(canvas)
+        draw(canvas)
         bitmap.takeIf { android.graphics.Color.alpha(it.getPixel(it.width / 2, it.height / 2)) > 0 }
     } catch (_: OutOfMemoryError) {
         null
