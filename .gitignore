@@ -11,3 +11,15 @@ local.properties
 captures/
 *.apk
 *.aab
+
+# Material de firma local y configuración privada
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+key.properties
+keystore.properties
+.env
+.env.*
+!.env.example
