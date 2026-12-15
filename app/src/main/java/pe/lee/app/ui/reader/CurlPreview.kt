@@ -12,10 +12,10 @@ import android.webkit.WebView
 /** Read the adjacent column without scrolling Readium or changing its locator. */
 internal fun captureCurlPreview(viewport: View, forward: Boolean, paper: Int): Bitmap? {
     val bounds = Rect()
-    if (!viewport.getGlobalVisibleRect(bounds)) return null
-    val page = viewport.visiblePage(bounds.centerX(), bounds.centerY()) ?: return null
     val direction = if (forward) 1 else -1
-    if (!page.canScrollHorizontally(direction)) return null
+    val page = bounds.takeIf { viewport.getGlobalVisibleRect(it) }
+        ?.let { viewport.visiblePage(it.centerX(), it.centerY()) }
+        ?.takeIf { it.canScrollHorizontally(direction) } ?: return null
     val origin = IntArray(2)
     val offset = IntArray(2)
     viewport.getLocationInWindow(origin)
@@ -30,13 +30,11 @@ internal fun captureCurlPreview(viewport: View, forward: Boolean, paper: Int): B
 private fun View.visiblePage(x: Int, y: Int): WebView? {
     val rect = Rect()
     if (!isShown || !getGlobalVisibleRect(rect) || !rect.contains(x, y)) return null
-    if (this is WebView) return this
-    if (this is ViewGroup) {
-        for (index in childCount - 1 downTo 0) {
-            getChildAt(index).visiblePage(x, y)?.let { return it }
-        }
+    return when (this) {
+        is WebView -> this
+        is ViewGroup -> (childCount - 1 downTo 0).firstNotNullOfOrNull { getChildAt(it).visiblePage(x, y) }
+        else -> null
     }
-    return null
 }
 
 internal fun drawAdjacentColumn(canvas: Canvas, page: View, direction: Int) {
