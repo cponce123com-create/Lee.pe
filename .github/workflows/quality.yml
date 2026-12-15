@@ -29,17 +29,17 @@ jobs:
       - name: Check style and static analysis
         id: initial
         continue-on-error: true
-        run: ./gradlew --no-daemon --stacktrace --continue ktlintCheck detekt
+        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 --continue ktlintCheck detekt
       - name: Correct formatting
         if: steps.initial.outcome == 'failure'
-        run: ./gradlew --no-daemon --stacktrace ktlintFormat
+        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 ktlintFormat
       - name: Record formatting patch
         if: always()
         run: |
           mkdir -p build/reports
           git diff --binary > build/reports/formatting.patch
       - name: Require clean style and static analysis
-        run: ./gradlew --no-daemon --stacktrace --continue ktlintCheck detekt
+        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 --continue ktlintCheck detekt
       - name: Generate API documentation
         run: ./gradlew --no-daemon :core:domain:dokkaGenerate
       - name: Require formatting changes in source
@@ -113,7 +113,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       # Compile before boot so the emulator is only active during measurements.
       - name: Build benchmark APKs
-        run: ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g -PenableBenchmarks=true :app:assembleBenchmark :benchmark:assembleBenchmark
+        run: bash scripts/prepare_instrumentation.sh -PenableBenchmarks=true :app:assembleBenchmark :benchmark:assembleBenchmark
       - name: Measure ${{ matrix.suite }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
