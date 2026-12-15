@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- Audit 49204368126 / job 152927188829. Reassess on any version change. -->
+    <suppress until="2027-03-15Z">
+        <notes>AndroidX framework interfaces and asynchronous adapter. The native SQLite engine
+        has a separate version. Never apply to sqlite-bundled or platform binaries.
+        https://developer.android.com/jetpack/androidx/releases/sqlite</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/sqlite(-framework|-async)?-android@2\.7\.1$</packageUrl>
+        <cpe>cpe:/a:sqlite:sqlite:2.7.1</cpe>
+    </suppress>
+    <suppress until="2027-03-15Z">
+        <notes>AndroidX Custom Tabs client, distinct from the Android Browser application.
+        https://developer.android.com/jetpack/androidx/releases/browser</notes>
+        <packageUrl>pkg:maven/androidx.browser/browser@1.10.0</packageUrl>
+        <cve>CVE-2008-7298</cve>
+    </suppress>
+    <suppress until="2027-03-15Z">
+        <notes>The affected Maven artifact is kotlin-gradle-plugin. Keep the plugin in scope.
+        https://github.com/advisories/GHSA-r937-wjx7-w2jp</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-(reflect|parcelize-runtime)@2\.3\.20$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+</suppressions>

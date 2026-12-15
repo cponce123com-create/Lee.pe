@@ -106,6 +106,7 @@ tasks.register("coverageGoals") {
 }
 
 dependencyCheck {
+    suppressionFiles = listOf(rootProject.file("config/dependency-check-suppressions.xml").absolutePath)
     failBuildOnCVSS = 7.0f
     formats = listOf("HTML", "JSON", "SARIF")
     // Scan the dependency graphs shipped in the app and libraries. AGP's

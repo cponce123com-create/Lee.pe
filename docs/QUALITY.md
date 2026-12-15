@@ -62,3 +62,15 @@ APK de pruebas; se añadió la firma debug explícita y debe volver a ejecutarse
 La configuración y las pruebas se entregan para revisión. Los porcentajes, tiempos
 y ausencia de hallazgos solo pueden confirmarse con una ejecución exitosa del
 commit correspondiente. No se asigna una nota global de calidad sin esa evidencia.
+
+## Revisión de alertas de dependencias
+
+La ejecución [49204368126](https://github.com/cponce123com-create/Lee.pe/actions/runs/49204368126/job/152927188829)
+asoció bibliotecas AndroidX al navegador Android y al motor nativo SQLite, y dos
+bibliotecas de ejecución de Kotlin al plugin de Gradle. Las excepciones de
+`config/dependency-check-suppressions.xml` caducan el 15 de marzo de 2027.
+Revisar antes de esa fecha y con cada cambio de versión. Mantener el umbral 7.
+Las reglas se limitan a los identificadores Maven observados. El motor SQLite
+del dispositivo, el navegador instalado y los plugins de compilación requieren
+seguimiento independiente. Comprobar el informe HTML y las coincidencias
+suprimidas tras cada revisión.

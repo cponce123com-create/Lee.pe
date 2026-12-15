@@ -17,12 +17,19 @@ jobs:
     name: Build and verify release packages
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Require successful main checks on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check_release_ci.sh
       - run: chmod +x gradlew
 
       - name: Check tag and version
@@ -46,8 +53,9 @@ jobs:
           packages: ""
       - run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Build APK and verify signing when configured
-        id: build
+      - name: Require unit tests, coverage and lint before signing
+        run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.parallel=false testDebugUnitTest :core:domain:test coverageGoals lintRelease
+      - name: Build and verify signed packages
         env:
           LEE_PE_KEYSTORE_BASE64: ${{ secrets.LEE_PE_KEYSTORE_BASE64 }}
           LEE_PE_KEYSTORE_PASSWORD: ${{ secrets.LEE_PE_KEYSTORE_PASSWORD }}
@@ -55,57 +63,35 @@ jobs:
           LEE_PE_KEY_PASSWORD: ${{ secrets.LEE_PE_KEY_PASSWORD }}
           LEE_PE_SIGNING_CERT_SHA256: ${{ vars.LEE_PE_SIGNING_CERT_SHA256 }}
         run: |
-          signed=false
-          tasks=(testDebugUnitTest :core:domain:test lintRelease)
-          if [[ -n "$LEE_PE_KEYSTORE_BASE64$LEE_PE_KEYSTORE_PASSWORD$LEE_PE_KEY_ALIAS$LEE_PE_KEY_PASSWORD$LEE_PE_SIGNING_CERT_SHA256" ]]; then
-            if [[ -z "$LEE_PE_KEYSTORE_BASE64" || -z "$LEE_PE_KEYSTORE_PASSWORD" || -z "$LEE_PE_KEY_ALIAS" ||
-                  -z "$LEE_PE_KEY_PASSWORD" || -z "$LEE_PE_SIGNING_CERT_SHA256" ]]; then
-              echo "::error::Incomplete signing configuration. See docs/FIRMA_APK.md."
-              exit 1
-            fi
-            umask 077
-            export LEE_PE_KEYSTORE="$RUNNER_TEMP/lee-pe-release.jks"
-            printf '%s' "$LEE_PE_KEYSTORE_BASE64" | base64 -d > "$LEE_PE_KEYSTORE"
-            signed=true
-            tasks+=(assembleRelease bundleRelease)
-          else
-            tasks+=(assembleDebug -PdistributionArmOnly=true)
-          fi
+          set -eu
+          : "${LEE_PE_KEYSTORE_BASE64:?Missing keystore}" "${LEE_PE_KEYSTORE_PASSWORD:?Missing password}"
+          : "${LEE_PE_KEY_ALIAS:?Missing alias}" "${LEE_PE_KEY_PASSWORD:?Missing key password}"
+          : "${LEE_PE_SIGNING_CERT_SHA256:?Missing certificate fingerprint}"
+          umask 077
+          export LEE_PE_KEYSTORE="$RUNNER_TEMP/lee-pe-release.jks"
+          printf '%s' "$LEE_PE_KEYSTORE_BASE64" | base64 -d > "$LEE_PE_KEYSTORE"
           unset LEE_PE_KEYSTORE_BASE64
-          ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false "${tasks[@]}"
-          if [[ "$signed" == true ]]; then
-            python3 scripts/verify_release_signing.py app/build/outputs/apk/release
-          fi
-          echo "signed=$signed" >> "$GITHUB_OUTPUT"
+          ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.parallel=false assembleRelease bundleRelease
+          python3 scripts/verify_release_signing.py app/build/outputs/apk/release
 
       - name: Remove temporary keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/lee-pe-release.jks"
 
       - name: Stage assets and checksums
-        env:
-          SIGNED: ${{ steps.build.outputs.signed }}
         run: |
           shopt -s nullglob
-          variant=debug
-          if [[ "$SIGNED" == true ]]; then variant=release; fi
-          apks=(app/build/outputs/apk/"$variant"/*.apk)
-          [[ ${#apks[@]} -eq 1 ]] || { echo "::error::Expected exactly one APK."; exit 1; }
+          apks=(app/build/outputs/apk/release/*.apk)
+          bundles=(app/build/outputs/bundle/release/*.aab)
+          [[ ${#apks[@]} -eq 1 && ${#bundles[@]} -eq 1 ]] || exit 1
           mkdir -p dist
-          if [[ "$SIGNED" == true ]]; then
-            cp "${apks[0]}" dist/
-            cp app/build/outputs/apk/release/signing.json dist/
-            cp app/build/outputs/bundle/release/*.aab dist/
-          else
-            cp "${apks[0]}" dist/lee-pe-debug-preview.apk
-          fi
+          cp "${apks[0]}" "${bundles[0]}" app/build/outputs/apk/release/signing.json dist/
           cp version.properties dist/
           (cd dist && files=(*) && sha256sum -- "${files[@]}" > SHA256SUMS)
 
       - name: Prepare release notes
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-          SIGNED: ${{ steps.build.outputs.signed }}
         run: |
           python3 - <<'PYTHON'
           import os
@@ -132,8 +118,6 @@ jobs:
                   ["git", "log", "--no-merges", "-20", "--format=- %h %s", revision],
                   text=True,
               ).strip()
-          if os.environ["SIGNED"] != "true":
-              notes = "> APK de prueba con firma debug. No actualiza instalaciones firmadas con otro certificado.\n\n" + notes
           Path("release-notes.md").write_text(notes + "\n", encoding="utf-8")
           PYTHON
 
@@ -148,9 +132,6 @@ jobs:
           name: release-notes
           path: release-notes.md
           if-no-files-found: error
-
-    outputs:
-      signed: ${{ steps.build.outputs.signed }}
 
   publish:
     name: Publish GitHub Release
@@ -173,7 +154,7 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: Lee.pe ${{ github.ref_name }}
-          prerelease: ${{ needs.build.outputs.signed != 'true' }}
+          prerelease: false
           body_path: release-notes.md
           files: dist/*
           fail_on_unmatched_files: true

@@ -1,8 +1,7 @@
 # Firma persistente de actualizaciones
 
-El workflow `Release bundle` usa una clave persistente cuando la configuración
-de firma está completa y verifica el certificado del APK. Si no hay ninguna
-configuración de firma, genera un APK de prueba con firma debug y lo publica como preliminar. Una configuración parcial detiene el flujo.
+El workflow `Release bundle` exige firma persistente y comprueba APK y AAB.
+Los APK de prueba siguen disponibles como artefactos en `Android debug APK`.
 
 ## Configuración del repositorio
 
@@ -29,10 +28,12 @@ cambio de instalación; no hace falta desinstalar para comprobar una huella.
 
 ## Publicación y comprobación
 
-Para publicar, actualiza `version.properties` y empuja una etiqueta `vMAJOR.MINOR.PATCH`
-que coincida con `versionName`. El flujo publica el APK, `version.properties`
-y `SHA256SUMS`. Con firma también incluye el AAB y `signing.json`. Sin firma,
-publica una versión preliminar con `lee-pe-debug-preview.apk`.
+Antes de etiquetar, confirma que el commit de main pasó Android y Quality
+en el evento push, incluida la auditoría con el secreto `NVD_API_KEY`.
+Actualiza `version.properties` antes de integrar los cambios. Usa una etiqueta
+`vMAJOR.MINOR.PATCH` que coincida con `versionName`. La publicación exige
+`coverageGoals` y distribuye APK, AAB, `signing.json`, `version.properties`
+y `SHA256SUMS`. Si falta una credencial, la publicación se detiene.
 
 Después de descargar los assets, ejecuta `sha256sum --check SHA256SUMS` en su
 directorio. La verificación de firma comprueba la huella del certificado fijada

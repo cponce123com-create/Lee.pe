@@ -48,6 +48,7 @@ jobs:
         run: |
           python scripts/test_verify_release_signing.py
           python scripts/test_coverage_summary.py
+          bash scripts/test_ci_guards.sh
           python scripts/verify_exception_resources.py
 
       - name: Verify Spanish and English quote-card resources
@@ -154,6 +155,8 @@ jobs:
         with:
           packages: ""
       - run: sdkmanager --install "platforms;android-36"
+      - name: Prepare test packages before emulator startup
+        run: bash scripts/prepare_instrumentation.sh
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
