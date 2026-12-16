@@ -6,12 +6,22 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
-def declared_licenses(cache, group, name, version):
+def declared_licenses(cache, group, name, version, seen=()):
+    coords = (group, name, version)
+    if coords in seen or len(seen) >= 12:
+        return []
+    if any(not part or "/" in part or part in (".", "..") or "*" in part for part in coords):
+        return []
     names = set()
     for pom in (cache / group / name / version).glob("*/*.pom"):
-        for node in ET.parse(pom).findall("./{*}licenses/{*}license/{*}name"):
+        doc = ET.parse(pom)
+        for node in doc.findall("./{*}licenses/{*}license/{*}name"):
             if node.text and node.text.strip():
                 names.add(node.text.strip())
+        parent = doc.find("./{*}parent")
+        if not names and parent is not None:
+            inherited = [parent.findtext("{*}" + k) for k in ("groupId", "artifactId", "version")]
+            names.update(declared_licenses(cache, *inherited, seen=seen + (coords,)))
     return sorted(names)
 
 
