@@ -65,6 +65,7 @@ internal object AutomaticBackup {
                 remove(SECRET)
                 remove(LAST)
                 remove(GRANT)
+                clearNoteSubscription()
             }
             check(removed)
             credential.clear()
@@ -79,11 +80,59 @@ internal object AutomaticBackup {
         lock.withLock {
             val settings = SettingsRepository(context)
             val folder = settings.getString(Store.LIBRARY, FOLDER) ?: return@withLock null
-            if (!automaticBackupDue(last(settings), System.currentTimeMillis())) return@withLock null
-            val secret = checkNotNull(settings.getString(Store.LIBRARY, SECRET))
-            val result = write(context, Uri.parse(folder), repo, credential.unlock(secret, folder))
-            check(settings.update(Store.LIBRARY) { putLong(LAST, System.currentTimeMillis()) })
-            result
+            val tree = Uri.parse(folder)
+            val adjusted = if (automaticBackupDue(last(settings), System.currentTimeMillis())) {
+                val result = write(context, tree, repo, password(settings, folder))
+                check(settings.update(Store.LIBRARY) { putLong(LAST, System.currentTimeMillis()) })
+                result
+            } else {
+                null
+            }
+            NoteSubscription.read(settings)?.let { subscription ->
+                importNew(context, tree, repo, settings, subscription)
+            }
+            adjusted
+        }
+    }
+
+    private fun password(settings: SettingsRepository, folder: String): String {
+        val secret = checkNotNull(settings.getString(Store.LIBRARY, SECRET))
+        return credential.unlock(secret, folder)
+    }
+
+    private suspend fun importNew(
+        context: Context,
+        tree: Uri,
+        repo: LocalBackupRepository,
+        settings: SettingsRepository,
+        subscription: NoteSubscription,
+    ) {
+        val peer = newestPeer(context.contentResolver, tree, deviceId(settings), subscription.peer) ?: return
+        if (peer.created <= subscription.cursor) return
+        val file = DocumentsContract.buildDocumentUriUsingTree(tree, peer.document)
+        val preview = LocalLibraryBackup.preview(context, file, repo, password(settings, tree.toString()), encryptedOnly = true)
+        check(preview.archive.exchangeFile == peer.name)
+        val incoming = subscription.plan(preview)
+        val next = subscription.advance(peer.created, incoming)
+        repo.syncAnnotations(incoming, preview.targets)
+        next.persist(settings)
+    }
+
+    suspend fun subscribe(context: Context, review: ExchangeReview, repo: LocalBackupRepository) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val settings = SettingsRepository(context)
+            check(enabled(settings) && review.sender.isNotEmpty() && review.preview.targets.isNotEmpty())
+            val bindings = review.preview.syncBindings().values.toSet()
+            val plan = NoteSubscription(review.sender, review.created, bindings, emptySet())
+            plan.advance(review.created, review.preview.archive.snapshot)
+                .rememberIds(repo.allAnnotations().map { it.id })
+                .persist(settings)
+        }
+    }
+
+    suspend fun unsubscribe(context: Context) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            check(SettingsRepository(context).update(Store.LIBRARY) { clearNoteSubscription() })
         }
     }
 
@@ -108,17 +157,19 @@ internal object AutomaticBackup {
             val review = peer?.let {
                 val file = DocumentsContract.buildDocumentUriUsingTree(tree, it.document)
                 val preview = LocalLibraryBackup.preview(context, file, repo, password, encryptedOnly = true)
-                reviewExchange(preview, it.created, repo.allAnnotations())
+                reviewExchange(preview, it.created, repo.allAnnotations()).copy(sender = it.sender)
             }
             adjusted to review
         }
     }
 
     private suspend fun write(context: Context, folder: Uri, repo: LocalBackupRepository, password: String): Int {
+        val settings = SettingsRepository(context)
+        NoteSubscription.read(settings)?.rememberIds(repo.allAnnotations().map { it.id })?.persist(settings)
         val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
-        val name = exchangeName(deviceId(SettingsRepository(context)), System.currentTimeMillis())
+        val name = exchangeName(deviceId(settings), System.currentTimeMillis())
         val file = DocumentsContract.createDocument(context.contentResolver, parent, "application/vnd.leepe.backup", name)
             ?: throw IOException("Backup unavailable")
-        return LocalLibraryBackup.save(context, file, repo, password, verify = true)
+        return LocalLibraryBackup.save(context, file, repo, password, verify = true, exchangeFile = name)
     }
 }

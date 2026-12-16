@@ -6,6 +6,16 @@ import org.junit.Test
 
 class WritingHandoffTest {
     @Test
+    fun sendsOnlyTheHttpsOriginToTheDedicatedReceiver() {
+        val expected = "https://example.org/leepe"
+        assertEquals(expected, writingReceiver("https://example.org"))
+        assertEquals(expected, writingReceiver("https://example.org/books/new"))
+        assertEquals(expected, writingReceiver(expected))
+        assertNull(writingReceiver("https://example.org/leepe?text=private"))
+        assertNull(writingReceiver("https://trusted.example@invalid.example/"))
+    }
+
+    @Test
     fun keepsOnlyPlainHttpsEditorAddresses() {
         val editor = "https://editor.example.org/nuevo"
         assertEquals(editor, writingAddress(" $editor "))
