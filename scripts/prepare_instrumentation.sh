@@ -31,7 +31,9 @@ for delay in 0 cache 30 90 180; do
   fi
   if grep -q 'Received status code 429 from server' "$log"; then
     throttled=true
-    resolution=()
+    if grep -Eq 'repo[.]maven[.]apache[.]org/maven2/org/jetbrains/kotlin/kotlin-build-tools-(impl|compat)/.*Received status code 429' "$log"; then
+      resolution=(-PleeKotlinMirror=true)
+    fi
   # Gradle can reuse negative plugin metadata between processes.
   elif grep -q 'could not resolve plugin artifact' "$log"; then
     resolution=(--refresh-dependencies)

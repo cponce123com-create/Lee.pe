@@ -32,8 +32,7 @@ import pe.lee.feature.library.R
 
 private fun LocalBook.isUnopened() = readProgress == 0f && lastOpenedAt == null
 
-private fun LocalBook.isRelated(favorites: Set<String>) =
-    isUnopened() && !isFavorite && collectionNames.any { it in favorites }
+private fun LocalBook.isRelated(favorites: Set<String>) = isUnopened() && !isFavorite && collectionNames.any { it in favorites }
 
 private fun LocalBook.isWaiting(now: Long) = isUnopened() && importedAt <= now - 30 * DAY_MILLIS
 
