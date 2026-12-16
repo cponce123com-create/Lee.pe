@@ -24,6 +24,9 @@ class DiscoveryShelfTest {
 
     @Test
     fun pausedAndOfflineRespectProgress() {
+        assertFalse(matches(ShelfIdea.PAUSED, book.copy(readProgress = .5f)))
+        assertFalse(matches(ShelfIdea.RELATED, book.copy(lastOpenedAt = now)))
+        assertFalse(matches(ShelfIdea.READY, book.copy(readProgress = 1f, offlineCopyUri = Uri.EMPTY)))
         val reading = book.copy(lastOpenedAt = 0L, readProgress = .5f)
         assertTrue(matches(ShelfIdea.PAUSED, reading))
         assertFalse(matches(ShelfIdea.PAUSED, reading.copy(lastOpenedAt = now)))
