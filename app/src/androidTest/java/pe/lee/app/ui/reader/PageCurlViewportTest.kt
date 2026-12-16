@@ -118,6 +118,19 @@ class PageCurlViewportTest {
         assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL), received)
     }
 
+    @Test
+    fun slowEdgeDragCanPauseThenCompleteWithoutFling() = withViewport { viewport, controller ->
+        var committed = false
+        controller.onBeginDrag = { true }
+        controller.onEndDrag = { commit, _ -> committed = commit }
+        val start = SystemClock.uptimeMillis()
+        send(start, 0, MotionEvent.ACTION_DOWN, 395f, 100f, viewport::onInterceptTouchEvent)
+        assertTrue(send(start, 3000, MotionEvent.ACTION_MOVE, 310f, 100f, viewport::onInterceptTouchEvent))
+        send(start, 4500, MotionEvent.ACTION_MOVE, 200f, 100f, viewport::onTouchEvent)
+        send(start, 6000, MotionEvent.ACTION_UP, 200f, 100f, viewport::onTouchEvent)
+        assertTrue(committed)
+    }
+
     private fun withViewport(block: (PageCurlViewport, EpubPageTurnController) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

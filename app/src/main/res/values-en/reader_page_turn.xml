@@ -5,4 +5,11 @@
     <string name="reader_turn_slide">Slide</string>
     <string name="reader_turn_none">No animation</string>
     <string name="reader_turn_animations">Page animations</string>
+    <string name="reader_turn_slow" formatted="false">Slow 3D page curl</string>
+    <string name="reader_turn_paged_hint" formatted="false">Choosing an effect switches to paged reading.</string>
+    <string name="reader_smaller" formatted="false">Decrease font size</string>
+    <string name="reader_larger" formatted="false">Increase font size</string>
+    <string name="reader_large_size" formatted="false">Set large text to 150%</string>
+    <string name="reader_default_size" formatted="false">Reset text size to 100%</string>
+    <string name="pdf_enlarge_page" formatted="false">Enlarge in single-page view</string>
 </resources>

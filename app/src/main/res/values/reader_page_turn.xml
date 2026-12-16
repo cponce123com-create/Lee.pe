@@ -5,4 +5,11 @@
     <string name="reader_turn_slide">Deslizamiento</string>
     <string name="reader_turn_none">Sin animación</string>
     <string name="reader_turn_animations">Animaciones de página</string>
+    <string name="reader_turn_slow" formatted="false">Volteo 3D lento</string>
+    <string name="reader_turn_paged_hint" formatted="false">Elegir un efecto activa la lectura por páginas.</string>
+    <string name="reader_smaller" formatted="false">Reducir tamaño de letra</string>
+    <string name="reader_larger" formatted="false">Aumentar tamaño de letra</string>
+    <string name="reader_large_size" formatted="false">Activar letra grande al 150 %</string>
+    <string name="reader_default_size" formatted="false">Restablecer tamaño al 100 %</string>
+    <string name="pdf_enlarge_page" formatted="false">Ampliar en vista de página</string>
 </resources>

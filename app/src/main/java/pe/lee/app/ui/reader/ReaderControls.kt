@@ -296,7 +296,7 @@ internal fun EpubAppearanceSheet(
     onPreferencesChange: (EpubPreferences) -> Unit,
 ) {
     var fontSize by remember(preferences.fontSize) {
-        mutableFloatStateOf((preferences.fontSize ?: 1.0).toFloat().coerceIn(0.75f, 1.75f))
+        mutableFloatStateOf((preferences.fontSize ?: 1.0).toFloat().coerceIn(MIN_READER_SIZE, MAX_READER_SIZE))
     }
     var lineHeight by remember(preferences.lineHeight) {
         mutableFloatStateOf((preferences.lineHeight ?: 1.2).toFloat().coerceIn(1f, 2f))
@@ -370,9 +370,9 @@ internal fun EpubAppearanceSheet(
                 value = fontSize,
                 onValueChange = { fontSize = it },
                 onValueChangeFinished = {
-                    onPreferencesChange(preferences.copy(fontSize = fontSize.toDouble()))
+                    onPreferencesChange(preferences.copy(fontSize = fontSize.toDouble(), publisherStyles = false))
                 },
-                valueRange = 0.75f..1.75f,
+                valueRange = MIN_READER_SIZE..MAX_READER_SIZE,
             )
         }
 
@@ -464,7 +464,9 @@ internal fun EpubAppearanceSheet(
             }
         }
 
-        PageTurnControls(pageTurnStyle, pageAnimationsAllowed, onPageTurnStyleChange)
+        if (preferences.scroll == true) Text(stringResource(R.string.reader_turn_paged_hint))
+        val visibleStyle = if (preferences.scroll == true) PageTurnStyle.NONE else pageTurnStyle
+        PageTurnControls(visibleStyle, pageAnimationsAllowed, onPageTurnStyleChange)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.reader_while_reading_title), fontWeight = FontWeight.SemiBold)
@@ -567,7 +569,7 @@ private fun PageTurnControls(
             Switch(
                 checked = pageTurnStyle != PageTurnStyle.NONE,
                 onCheckedChange = { enabled ->
-                    onPageTurnStyleChange(if (enabled) PageTurnStyle.CURL else PageTurnStyle.NONE)
+                    onPageTurnStyleChange(if (enabled) PageTurnStyle.SLOW_CURL else PageTurnStyle.NONE)
                 },
                 enabled = pageAnimationsAllowed,
                 modifier = Modifier.semantics { contentDescription = label },
@@ -575,8 +577,8 @@ private fun PageTurnControls(
         }
         PageTurnStyle.entries.filter { it != PageTurnStyle.NONE }.forEach { style ->
             FilterChip(
-                selected = pageTurnStyle == style,
-                enabled = pageAnimationsAllowed && pageTurnStyle != PageTurnStyle.NONE,
+                selected = pageAnimationsAllowed && pageTurnStyle == style,
+                enabled = pageAnimationsAllowed,
                 onClick = { onPageTurnStyleChange(style) },
                 label = { Text(stringResource(style.label)) },
             )

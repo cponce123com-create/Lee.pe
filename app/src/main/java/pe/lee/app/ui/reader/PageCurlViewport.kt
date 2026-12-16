@@ -46,7 +46,8 @@ internal class PageCurlViewport(context: Context, private val controller: EpubPa
         val distance = abs(horizontal)
         val vertical = abs(event.y - startY)
         if (vertical > slop && vertical >= distance) candidate = false
-        if (event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout()) candidate = false
+        val elapsed = event.eventTime - event.downTime
+        if (!canStartPageDrag(startX, width, elapsed, ViewConfiguration.getLongPressTimeout())) candidate = false
         if (!candidate || distance <= slop || distance <= vertical * 1.35f) return false
 
         candidate = false

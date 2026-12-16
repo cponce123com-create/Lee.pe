@@ -66,6 +66,7 @@ import pe.lee.core.domain.ReaderAnnotation
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalReadiumApi::class)
 internal fun ReaderChrome(
+    reflowable: Boolean,
     title: String,
     ttsIsActive: Boolean,
     ttsIsPlaying: Boolean,
@@ -374,6 +375,7 @@ internal fun ReaderChrome(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
+                if (reflowable) ReaderSizeButtons(preferences, onPreferencesChange)
                 val progressLabel = stringResource(R.string.reader_progress_label)
                 Slider(
                     value = progress,

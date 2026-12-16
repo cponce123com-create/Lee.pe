@@ -85,7 +85,7 @@ internal fun EpubReaderScreen(
     val skipNextPageTurn = remember { mutableStateOf(false) }
     var pageTurnStyle by remember(settings) {
         val saved = settings.getString(SettingsRepository.Store.LIBRARY, PAGE_TURN_STYLE_KEY)
-        mutableStateOf(PageTurnStyle.entries.firstOrNull { it.name == saved } ?: PageTurnStyle.CURL)
+        mutableStateOf(savedTurnStyle(saved))
     }
     val pageAnimationsAllowed = rememberPageAnimationsAllowed(context.contentResolver)
     val effectivePageTurnStyle = if (pageAnimationsAllowed) pageTurnStyle else PageTurnStyle.NONE
@@ -231,6 +231,7 @@ internal fun EpubReaderScreen(
         if (!loading) {
             if (chromeVisible) {
                 ReaderChrome(
+                    reflowable = reflowable,
                     title = title,
                     ttsIsActive = ttsNavigator != null,
                     ttsIsPlaying = ttsIsPlaying,
@@ -312,6 +313,9 @@ internal fun EpubReaderScreen(
                     pageAnimationsAllowed = pageAnimationsAllowed,
                     onPageTurnStyleChange = { style ->
                         pageTurnStyle = style
+                        if (style != PageTurnStyle.NONE && epubPreferences.scroll == true) {
+                            applyReaderPreferences(epubPreferences.copy(scroll = false))
+                        }
                         settings.apply(SettingsRepository.Store.LIBRARY) { putString(PAGE_TURN_STYLE_KEY, style.name) }
                     },
                     onToggleChrome = { chromeVisible = false },
