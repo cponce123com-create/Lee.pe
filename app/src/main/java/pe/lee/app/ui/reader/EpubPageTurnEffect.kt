@@ -39,6 +39,7 @@ internal fun rememberEpubPageTurnFrame(
     controller: EpubPageTurnController,
     style: PageTurnStyle,
     rightToLeft: Boolean,
+    reversePreview: Boolean,
 ): EpubPageTurnFrame? {
     val frame = remember { mutableStateOf<EpubPageTurnFrame?>(null) }
     val scope = rememberCoroutineScope()
@@ -49,7 +50,7 @@ internal fun rememberEpubPageTurnFrame(
         else -> 0xFFF8F5EE.toInt()
     }
 
-    DisposableEffect(controller, navigator, pageView, active, preferences, style, rightToLeft) {
+    DisposableEffect(controller, navigator, pageView, active, preferences, style, rightToLeft, reversePreview) {
         var job: Job? = null
         fun cancel() {
             job?.cancel()
@@ -102,7 +103,7 @@ internal fun rememberEpubPageTurnFrame(
                 if (snapshot == null) {
                     false
                 } else {
-                    val preview = if (style.curls) captureCurlPreview(pageView, forward, paper) else null
+                    val preview = if (style.curls) captureCurlPreview(pageView, forward != reversePreview, paper) else null
                     frame.value = EpubPageTurnFrame(snapshot, forward, paper, style, interactive = true, preview = preview)
                     true
                 }

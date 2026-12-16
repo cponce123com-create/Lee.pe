@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +71,7 @@ internal fun ReadingPanel(
                     val minutes = tools[Tool.BREAK] * 5
                     val label = if (minutes == 0) stringResource(R.string.tools_off) else stringResource(R.string.tools_breaks, minutes)
                     ToolRange(label, tools, Tool.BREAK)
+                    ExperienceOptions(tools, prefs, apply)
                 }
                 Button(onClick = close, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Text(stringResource(R.string.tools_read))
@@ -89,12 +91,14 @@ private fun ProfileButtons(
 ) {
     val key = "reader.profile.before:$book"
     val serializer = remember { EpubPreferencesSerializer() }
-    val previous = remember(key) {
-        settings.getString(Store.LIBRARY, key)?.let { runCatching { serializer.deserialize(it) }.getOrNull() }
+    var previous by remember(key) {
+        val saved = settings.getString(Store.LIBRARY, key)
+        mutableStateOf(saved?.let { runCatching { serializer.deserialize(it) }.getOrNull() })
     }
     val original = remember(key) { previous ?: prefs }
     fun save() {
         if (previous == null) settings.apply(Store.LIBRARY) { putString(key, serializer.serialize(original)) }
+        previous = original
     }
     Button(
         onClick = {
@@ -115,6 +119,7 @@ private fun ProfileButtons(
     TextButton(onClick = {
         tools.toggle(Tool.SIMPLE, false)
         tools.toggle(Tool.GUIDE, false)
+        previous = null
         apply(original)
         settings.apply(Store.LIBRARY) { remove(key) }
     }) { Text(stringResource(R.string.tools_restore)) }
@@ -140,7 +145,7 @@ internal fun ToolToggle(label: Int, tools: ReadingTools, tool: Tool) {
 }
 
 @Composable
-private fun ToggleLine(label: String, checked: Boolean, update: (Boolean) -> Unit) {
+internal fun ToggleLine(label: String, checked: Boolean, update: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, role = Role.Switch, onValueChange = update),
         verticalAlignment = Alignment.CenterVertically,

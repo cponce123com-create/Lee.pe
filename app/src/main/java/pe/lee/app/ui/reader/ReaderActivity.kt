@@ -1,6 +1,7 @@
 package pe.lee.app.ui.reader
 
 import android.Manifest
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -136,11 +138,18 @@ internal fun EpubReaderScreen(
     val rightToLeft = navigationSettings?.readingProgression == ReadingProgression.RTL
     val publicationLayout = publication?.metadata?.layout
     val reflowable = publicationLayout != Layout.FIXED && publicationLayout != Layout.SCROLLED
+    val left = tools.enabled(Tool.LEFT)
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val displayPreferences = spreadProfile(epubPreferences, reflowable && tools.enabled(Tool.SPREAD), landscape)
+    LaunchedEffect(navigator, displayPreferences, loading) {
+        if (!loading) navigator?.submitPreferences(displayPreferences)
+    }
     val pageTurnFrame = rememberEpubPageTurnFrame(
         navigator = navigator,
         pageView = readerContainer,
         enabled = reflowable && !loading && errorMessage == null && epubPreferences.scroll != true && !session.selectingText.value,
-        preferences = epubPreferences,
+        preferences = displayPreferences,
+        reversePreview = left,
         autoFollowingNarration = session.followNarration.value && ttsIsPlaying,
         skipNextTurn = skipNextPageTurn,
         controller = pageTurnController,
@@ -175,7 +184,6 @@ internal fun EpubReaderScreen(
     )
     val applyReaderPreferences: (EpubPreferences) -> Unit = { updated ->
         epubPreferences = updated
-        navigator?.submitPreferences(updated)
         val serialized = runCatching {
             EpubPreferencesSerializer().serialize(updated)
         }.getOrNull()
@@ -191,8 +199,8 @@ internal fun EpubReaderScreen(
         return
     }
 
-    val left = tools.enabled(Tool.LEFT)
     if (activity is ReaderActivity) {
+        ReadingAudio(activity, tools, session)
         ReadingAssist(activity, session, tools, readerContainer) { forward ->
             val reader = navigator
             if (reader == null || pageTurnController.isBusy?.invoke() == true) {
@@ -239,7 +247,13 @@ internal fun EpubReaderScreen(
         )
         pageTurnFrame?.let { frame -> EpubPageTurnOverlay(frame) }
 
-        if (!loading && !chromeVisible) ReadingGuide(tools)
+        if (!loading && reflowable) {
+            BookSurface(paperIndex(epubPreferences), tools.enabled(Tool.EDGES), progress, rightToLeft)
+            if (!chromeVisible) ReadingGuide(tools)
+            if (tools.enabled(Tool.ESTIMATE) && activity is ReaderActivity) {
+                RemainingTime(activity, session, Modifier.align(Alignment.TopCenter))
+            }
+        }
 
         if (loading) {
             Column(
@@ -392,7 +406,7 @@ internal fun EpubReaderScreen(
                 )
             }
 
-            if (!chromeVisible) {
+            if (!chromeVisible && !tools.enabled(Tool.IMMERSIVE)) {
                 ReaderQuickThemeButton(
                     preferences = epubPreferences,
                     onPreferencesChange = applyReaderPreferences,
@@ -484,22 +498,33 @@ internal fun EpubReaderScreen(
     }
 }
 class ReaderActivity : FragmentActivity() {
+    internal var lastInteraction = 0L
+        private set
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        lastInteraction = android.os.SystemClock.elapsedRealtime()
+    }
+
     internal var volumeTurn: ((Boolean) -> Boolean)? = null
     private var heldVolumeKey: Int? = null
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val key = event.keyCode
-        if (key == heldVolumeKey) {
-            if (event.action == KeyEvent.ACTION_UP) heldVolumeKey = null
-            return true
-        }
         val volume = key == KeyEvent.KEYCODE_VOLUME_DOWN || key == KeyEvent.KEYCODE_VOLUME_UP
-        if (volume && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && volumeTurn != null) {
-            heldVolumeKey = key
-            volumeTurn?.invoke(key == KeyEvent.KEYCODE_VOLUME_DOWN)
-            return true
+        val pressed = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        return when {
+            key == heldVolumeKey -> {
+                if (event.action == KeyEvent.ACTION_UP) heldVolumeKey = null
+                true
+            }
+            volume && pressed && volumeTurn != null -> {
+                heldVolumeKey = key
+                volumeTurn?.invoke(key == KeyEvent.KEYCODE_VOLUME_DOWN)
+                true
+            }
+            else -> super.dispatchKeyEvent(event)
         }
-        return super.dispatchKeyEvent(event)
     }
 
     private var readingSessionRecorder: ReadingSessionRecorder? = null

@@ -19,4 +19,27 @@
     <string name="tools_rest">Reading break. Rest your eyes for a moment.</string>
     <string name="tools_read">Resume reading</string>
     <string name="tools_simple">Larger, simpler controls</string>
+    <string name="tools_sound">Page sound</string>
+    <string name="tools_mute">Off</string>
+    <string name="tools_thin">Thin paper</string>
+    <string name="tools_regular">Regular paper</string>
+    <string name="tools_thick">Card stock</string>
+    <string name="tools_room">Soundscape</string>
+    <string name="tools_rain">Rain</string>
+    <string name="tools_cafe">Café</string>
+    <string name="tools_fire">Fireplace</string>
+    <string name="tools_library">Library</string>
+    <string name="tools_level">Effects volume</string>
+    <string name="tools_paper">Paper</string>
+    <string name="tools_plain">Original</string>
+    <string name="tools_aged">Aged</string>
+    <string name="tools_recycled">Recycled</string>
+    <string name="tools_parchment">Parchment</string>
+    <string name="tools_ivory">Ivory</string>
+    <string name="tools_spread">Two pages in landscape</string>
+    <string name="tools_estimate">Estimate time remaining</string>
+    <string name="tools_learning">Learning your pace…</string>
+    <string name="tools_remaining">About %1$d min left</string>
+    <string name="tools_edges">Book thickness by progress</string>
+    <string name="tools_immersive">Immersive · Hide controls after 8 seconds</string>
 </resources>

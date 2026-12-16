@@ -17,6 +17,13 @@ internal enum class Tool(val maximum: Int = 1, val initial: Int = 0) {
     LEFT,
     WARMTH(5),
     BREAK(12),
+    RUSTLE(3),
+    AMBIENCE(4),
+    LEVEL(10, 3),
+    SPREAD,
+    ESTIMATE,
+    EDGES,
+    IMMERSIVE,
 }
 
 internal class ReadingTools(private val settings: SettingsRepository) {

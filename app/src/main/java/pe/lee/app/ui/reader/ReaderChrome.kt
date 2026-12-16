@@ -116,6 +116,9 @@ internal fun ReaderChrome(
     var showAppearance by remember { mutableStateOf(false) }
     var showGoTo by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
+    val modal = showContents || showActionsMenu || showAnnotations || showNoteEditor ||
+        showAppearance || showGoTo || showSearch || tools.open
+    HideIdleChrome(tools.enabled(Tool.IMMERSIVE) && !modal, onToggleChrome)
     val searchQueryState = remember { mutableStateOf("") }
     val searchResultsState = remember { mutableStateOf<List<Locator>>(emptyList()) }
     val hasSearchedState = remember { mutableStateOf(false) }

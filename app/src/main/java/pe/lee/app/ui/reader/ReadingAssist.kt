@@ -66,8 +66,7 @@ private suspend fun scrollScreen(viewport: View, seconds: Int) {
     val rect = Rect()
     var remainder = 0f
     while (viewport.getGlobalVisibleRect(rect)) {
-        val page = viewport.visiblePage(rect.centerX(), rect.centerY()) ?: break
-        if (!page.canScrollVertically(1)) break
+        val page = viewport.visiblePage(rect.centerX(), rect.centerY())?.takeIf { it.canScrollVertically(1) } ?: break
         remainder += readingStep(page.height, seconds)
         page.scrollBy(0, remainder.toInt())
         remainder -= remainder.toInt()

@@ -19,4 +19,27 @@
     <string name="tools_rest">Pausa de lectura. Descansa la vista un momento.</string>
     <string name="tools_read">Volver a leer</string>
     <string name="tools_simple">Controles grandes y simplificados</string>
+    <string name="tools_sound">Sonido de página</string>
+    <string name="tools_mute">Sin sonido</string>
+    <string name="tools_thin">Papel fino</string>
+    <string name="tools_regular">Papel común</string>
+    <string name="tools_thick">Cartulina</string>
+    <string name="tools_room">Ambiente sonoro</string>
+    <string name="tools_rain">Lluvia</string>
+    <string name="tools_cafe">Cafetería</string>
+    <string name="tools_fire">Chimenea</string>
+    <string name="tools_library">Biblioteca</string>
+    <string name="tools_level">Volumen de efectos</string>
+    <string name="tools_paper">Papel</string>
+    <string name="tools_plain">Original</string>
+    <string name="tools_aged">Envejecido</string>
+    <string name="tools_recycled">Reciclado</string>
+    <string name="tools_parchment">Pergamino</string>
+    <string name="tools_ivory">Marfil</string>
+    <string name="tools_spread">Dos páginas en horizontal</string>
+    <string name="tools_estimate">Estimar tiempo restante</string>
+    <string name="tools_learning">Calculando tu ritmo…</string>
+    <string name="tools_remaining">Quedan unos %1$d min</string>
+    <string name="tools_edges">Grosor del libro según el avance</string>
+    <string name="tools_immersive">Inmersión · Ocultar controles tras 8 segundos</string>
 </resources>
