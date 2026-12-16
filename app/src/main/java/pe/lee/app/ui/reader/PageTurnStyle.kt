@@ -13,10 +13,16 @@ import androidx.compose.runtime.remember
 import pe.lee.app.R
 
 internal enum class PageTurnStyle(@StringRes val label: Int) {
+    SLOW_CURL(R.string.reader_turn_slow),
     CURL(R.string.reader_turn_curl),
     SLIDE(R.string.reader_turn_slide),
     NONE(R.string.reader_turn_none),
 }
+
+internal val PageTurnStyle.curls: Boolean get() = this == PageTurnStyle.CURL || this == PageTurnStyle.SLOW_CURL
+
+internal fun savedTurnStyle(saved: String?): PageTurnStyle =
+    PageTurnStyle.entries.firstOrNull { it.name == saved } ?: PageTurnStyle.SLOW_CURL
 
 internal const val PAGE_TURN_STYLE_KEY = "epubPageTurnStyle"
 

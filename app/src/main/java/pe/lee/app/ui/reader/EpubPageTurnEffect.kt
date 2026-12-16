@@ -72,11 +72,12 @@ internal fun rememberEpubPageTurnFrame(
                         false
                     }
                     if (accepted && !confirmed) return@launch
-                    if (confirmed && turn.style == PageTurnStyle.CURL && turn.preview == null) {
+                    if (confirmed && turn.style.curls && turn.preview == null) {
                         turn.preview = pageView?.let { capturePage(it) }?.takeIf { it.hasVisibleContent() }
                     }
                     turn.phase.value = if (accepted) PageTurnPhase.COMPLETING else PageTurnPhase.CANCELLING
-                    animatePageCurl(turn, if (accepted) 1f else 0f, if (confirmed) 440 else 220)
+                    val duration = if (confirmed) pageTurnDuration(style, turn.progress.floatValue, 440) else 220
+                    animatePageCurl(turn, if (accepted) 1f else 0f, duration)
                 } finally {
                     if (frame.value === turn) frame.value = null
                 }
@@ -101,14 +102,14 @@ internal fun rememberEpubPageTurnFrame(
                 if (snapshot == null) {
                     false
                 } else {
-                    val preview = if (style == PageTurnStyle.CURL) captureCurlPreview(pageView, forward, paper) else null
+                    val preview = if (style.curls) captureCurlPreview(pageView, forward, paper) else null
                     frame.value = EpubPageTurnFrame(snapshot, forward, paper, style, interactive = true, preview = preview)
                     true
                 }
             }
             controller.onUpdateDrag = { progress ->
                 frame.value?.takeIf { it.phase.value == PageTurnPhase.DRAGGING }?.let { turn ->
-                    turn.progress.floatValue = dragDisplayProgress(progress, turn.style == PageTurnStyle.CURL, turn.preview != null)
+                    turn.progress.floatValue = dragDisplayProgress(progress, turn.style.curls, turn.preview != null)
                 }
             }
             controller.onEndDrag = { commit, navigate ->
@@ -158,11 +159,11 @@ internal fun rememberEpubPageTurnFrame(
                 val from = previous.locations.totalProgression
                 val to = locator.locations.totalProgression
                 val forward = from == null || to == null || to >= from
-                val preview = if (style == PageTurnStyle.CURL) capturePage(view)?.takeIf { it.hasVisibleContent() } else null
+                val preview = if (style.curls) capturePage(view)?.takeIf { it.hasVisibleContent() } else null
                 val turn = EpubPageTurnFrame(outgoing, forward != rightToLeft, paper, style, preview = preview)
                 frame.value = turn
                 try {
-                    animatePageCurl(turn, 1f, 480)
+                    animatePageCurl(turn, 1f, pageTurnDuration(style, 0f, 480))
                 } finally {
                     if (frame.value === turn) frame.value = null
                 }

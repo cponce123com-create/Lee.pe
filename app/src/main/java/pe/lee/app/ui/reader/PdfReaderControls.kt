@@ -150,7 +150,12 @@ internal fun PdfReaderBottomControls(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (!continuousScroll) {
+            if (continuousScroll) {
+                TextButton(onClick = {
+                    onContinuousScrollChange(false)
+                    if (zoomScale <= 1f) onZoomIn()
+                }) { Text(stringResource(R.string.pdf_enlarge_page), color = Color.White) }
+            } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
