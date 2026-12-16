@@ -19,6 +19,10 @@ for delay in 0 cache 30 90 180; do
   fi
   if ./gradlew --no-daemon --stacktrace --max-workers="${GRADLE_CI_WORKERS:-2}" -Dorg.gradle.parallel=false \
       -Dorg.gradle.jvmargs=-Xmx4g "${mode[@]}" "$@" 2>&1 | tee "$log"; then
+    # Keep repository identity stable for later Gradle steps in this job.
+    if [[ " ${mode[*]} " == *" -PleeKotlinMirror=true "* && -n ${GITHUB_ENV:-} ]]; then
+      echo 'ORG_GRADLE_PROJECT_leeKotlinMirror=true' >> "$GITHUB_ENV"
+    fi
     exit 0
   else
     status=${PIPESTATUS[0]}

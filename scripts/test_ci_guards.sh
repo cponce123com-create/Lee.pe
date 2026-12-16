@@ -56,7 +56,13 @@ for MODE in mirror recovered cached offline_compile plugin compile exhausted; do
   export MODE
   : > calls
   status=0
-  bash "$script" >/dev/null || status=$?
+  : > test-env
+  GITHUB_ENV="$PWD/test-env" bash "$script" >/dev/null || status=$?
+  if [[ $MODE == mirror ]]; then
+    grep -qx 'ORG_GRADLE_PROJECT_leeKotlinMirror=true' test-env
+  else
+    [[ ! -s test-env ]]
+  fi
   case "$MODE" in
     mirror|recovered) [[ "$status:$(wc -l < calls)" == 0:3 ]] ;;
     offline_compile) [[ "$status:$(wc -l < calls)" == 7:2 ]] ;;
