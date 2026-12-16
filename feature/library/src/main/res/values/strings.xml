@@ -392,4 +392,10 @@
     <string name="open_editorial">Editorial No Para Todos (web)</string>
     <string name="share_passage">Compartir texto y nota de %1$s</string>
     <string name="external_missing">No se pudo abrir otra aplicación.</string>
+    <string name="comic_open">Abrir cómic CBZ</string>
+    <string name="comic_error">Elige un CBZ de hasta 128 MiB con imágenes JPG, PNG o WebP de hasta 16 MiB.</string>
+    <string name="comic_page">Página %1$d de %2$d</string>
+    <string name="comic_bad_page">No se pudo leer esta imagen. Puedes pasar a otra página.</string>
+    <string name="comic_previous">Anterior</string>
+    <string name="comic_next">Siguiente</string>
 </resources>
