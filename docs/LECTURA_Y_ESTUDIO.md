@@ -17,8 +17,14 @@
 ## Biblioteca
 
 - AA y AH. Las estadísticas usan días únicos registrados. Los retos aumentan hasta 365 días y los logros usan la mejor racha histórica. El resumen del año en curso compara días activos por mes, sin atribuir a ese año libros terminados en fechas desconocidas.
-- AG. Abre Editorial No Para Todos, entra al catálogo o al blog y descarga un PDF o EPUB autorizado desde el navegador. Vuelve al diálogo e importa el archivo. No hay intercambio de credenciales ni sincronización de compras.
+- AG. Abre Editorial No Para Todos, entra al catálogo o al blog y descarga un PDF o EPUB autorizado desde el navegador. Vuelve al diálogo e importa el archivo. También puedes usar la consulta directa descrita abajo. Las compras se gestionan en la web.
 
 ## Comprobaciones antes de publicar
 
 Probar con ambos tamaños de pantalla, TalkBack, cambio de orientación, tema oscuro, archivos reales y un proveedor de documentos externo. Medir el uso de memoria al comparar dos libros, el consumo del modo de concentración y el coste del catálogo. Verificar en Anki y Obsidian la importación de notas con tildes, comillas y saltos de línea.
+
+## Catálogos en línea
+
+En la biblioteca, elige Abrir OPDS remoto e introduce la dirección de un catálogo público HTTPS Atom o JSON. Se admiten adquisiciones relativas y absolutas, hasta 1 MiB por catálogo y hasta tres redirecciones dentro del mismo servidor. El enlace elegido se abre en una aplicación externa.
+
+En Editorial No Para Todos, elige Explorar y descargar en Lee.pe y pulsa Consultar catálogo. El filtro usa los títulos y autores de la página actual. Pulsa EPUB o PDF en una obra gratuita y selecciona un destino con permiso de lectura persistente. La aplicación comprueba el formato básico antes de copiar e importar el archivo. Si el proveedor crea un documento vacío antes de una descarga fallida, puedes borrarlo desde Archivos. Las compras se gestionan en la ficha web.

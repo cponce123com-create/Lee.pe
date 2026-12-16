@@ -24,7 +24,7 @@ La compilación GitHub Actions prueba que el APK compila, **no** que estos flujo
 - [ ] **Accesibilidad**. TalkBack anuncia cada libro y sus acciones; no se depende solo del color; botones accesibles por toque, navegación con teclado/gestos; letra al 200 %.
 - [ ] **Audio y TTS**. Reproducción con pantalla bloqueada, voz local offline, controles multimedia y temporizador.
 - [ ] **Respaldo/restauración**. Exportar JSON, reinstalar, reimportar libros, revisar vista previa y restaurar notas sin sobrescribir las nuevas.
-- [ ] **Privacidad**. Inspeccionar permisos del APK (sin INTERNET), verificar que no se hacen solicitudes de red para leer, buscar o extraer portadas.
+- [ ] **Privacidad**. Inspeccionar permisos del APK (INTERNET habilitado, tráfico HTTP bloqueado), verificar que no se hacen solicitudes de red para leer, buscar o extraer portadas.
 
 ## Criterios de salida
 
@@ -39,3 +39,9 @@ La compilación GitHub Actions prueba que el APK compila, **no** que estos flujo
 La versión actual usa Room 3.0.3. Para Paging 3 se necesita `androidx.room3:room3-paging` y registrar `@DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)` en el DAO, conforme a la documentación oficial de Room 3. La UI también necesitará `paging-compose` y mover contadores, colecciones y «Retomar» a consultas agregadas separadas; **añadir solo una consulta paginada sin quitar `observeAll()` no reduce la memoria usada**.
 
 La búsqueda que ignora tildes necesita un campo de búsqueda normalizado e indexado con una migración Room segura o una estrategia equivalente. No reemplazarla por `LIKE` básico que regresaría la búsqueda en español.
+
+## Rendimiento en un teléfono de pruebas
+
+Usa un teléfono Android 9 o superior sin Lee.pe instalada. El módulo de pruebas comparte el identificador de la aplicación y prepara una biblioteca de muestra. Conecta únicamente ese teléfono, autoriza la depuración USB y deja la pantalla desbloqueada con animaciones habilitadas. Se requieren JDK 21, Android SDK 36, Platform Tools en PATH y Python 3.
+
+Ejecuta `python scripts/physical_benchmark.py` desde el repositorio. La prueba mide arranque en frío, desplazamiento, apertura de EPUB y paso de página con giro y corte. El informe local en `benchmark/build/outputs/physical-*.json` incluye modelo, API, commit y métricas. Conserva las trazas para investigar saltos. Compara las medianas de arranque y el percentil 95 de fotogramas con la versión anterior en el mismo dispositivo, a temperatura y carga similares. El informe no certifica autonomía ni consumo de memoria.

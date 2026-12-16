@@ -51,6 +51,7 @@ import pe.lee.feature.library.R
 @Composable
 internal fun LibraryDashboardHeader(
     totalBooks: Int,
+    viewModel: LibraryViewModel,
     busy: Boolean,
     onImport: () -> Unit,
     onScan: () -> Unit,
@@ -63,7 +64,9 @@ internal fun LibraryDashboardHeader(
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var editorial by remember { mutableStateOf(false) }
-    if (editorial) EditorialDialog(onImport) { editorial = false }
+    var online by remember { mutableStateOf<Boolean?>(null) }
+    online?.let { OnlineBooks(it, viewModel) { online = null } }
+    if (editorial) EditorialDialog(onImport, { online = true }) { editorial = false }
     val openText = rememberOpenText()
     val catalog = rememberCatalog()
     val openComic = rememberOpenComic()
@@ -138,6 +141,13 @@ internal fun LibraryDashboardHeader(
                     onClick = {
                         menuExpanded = false
                         catalog()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.remote_title)) },
+                    onClick = {
+                        menuExpanded = false
+                        online = false
                     },
                 )
                 DropdownMenuItem(
@@ -234,7 +244,7 @@ internal fun LibraryViewModeSelector(viewMode: LibraryViewMode, onModeChange: (L
 }
 
 @Composable
-private fun EditorialDialog(onImport: () -> Unit, close: () -> Unit) {
+private fun EditorialDialog(onImport: () -> Unit, browse: () -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val destinations = listOf(
         R.string.editorial_catalog to "catalogo",
@@ -249,10 +259,16 @@ private fun EditorialDialog(onImport: () -> Unit, close: () -> Unit) {
         text = {
             androidx.compose.foundation.lazy.LazyColumn {
                 item { Text(stringResource(R.string.editorial_steps)) }
+                item {
+                    androidx.compose.material3.TextButton(onClick = {
+                        close()
+                        browse()
+                    }) { Text(stringResource(R.string.editorial_direct)) }
+                }
                 destinations.forEach { (label, path) ->
                     item {
                         androidx.compose.material3.TextButton(onClick = {
-                            val site = android.net.Uri.parse("https://editorialnoparatodos.onrender.com/$path")
+                            val site = android.net.Uri.parse("$EDITORIAL/$path")
                             context.openExternal(Intent(Intent.ACTION_VIEW, site))
                         }) { Text(stringResource(label)) }
                     }

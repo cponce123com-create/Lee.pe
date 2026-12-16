@@ -30,7 +30,7 @@ Lee.pe es un lector nativo para Android desarrollado con Kotlin y Jetpack Compos
 
 - **Android mínimo:** API 24 (Android 7.0).
 - **SDK de compilación y destino:** API 36.
-- **Privacidad:** no se necesita permiso de Internet para importar, leer, anotar, escuchar o exportar una tarjeta.
+- **Privacidad:** la lectura local funciona en modo avión. El permiso de Internet permite consultar catálogos HTTPS a petición del lector y descargar ediciones gratuitas de No Para Todos.
 - **Sincronización en la nube:** no está implementada. Render, Neon y Cloudinary no son necesarios para usar la app.
 
 ## Intercambiar anotaciones entre dos dispositivos
