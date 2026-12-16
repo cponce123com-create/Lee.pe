@@ -14,6 +14,31 @@ class ReaderCheckpointsTest {
     private val book = ReaderBook("id", "uri", "title", "PDF", 0f, null, 0)
 
     @Test
+    fun oldPdfBookmarksRemainUsableWithoutMisreadingEpubLocations() {
+        assertEquals(2, notebookPdfPage("""{"pageIndex":2}""", 3))
+        assertNull(notebookPdfPage("""{"href":"old.xhtml","pageIndex":1}""", 3))
+        assertNull(notebookPdfPage("""{"format":null,"pageIndex":1}""", 3))
+        assertNull(notebookPdfPage("""{"pageIndex":"2"}""", 3))
+        assertNull(notebookPdfPage("""{"pageIndex":5}""", 2))
+    }
+
+    @Test
+    fun brokenNotebookLinkAndRemovedChapterStillAllowLegacyRestoration() {
+        val parsed = mutableListOf<String>()
+        val result = resolveEpubLocation(
+            listOf("broken", "deleted.xhtml", "deleted.xhtml", "last.xhtml#section", "unused"),
+            listOf("last.xhtml"),
+            parse = { raw ->
+                parsed.add(raw)
+                raw.takeUnless { it == "broken" }
+            },
+            href = { it },
+        )
+        assertEquals("last.xhtml#section", result)
+        assertEquals(listOf("broken", "deleted.xhtml", "last.xhtml#section"), parsed)
+    }
+
+    @Test
     fun notebookLinksAcceptPageAndHighlightButRejectInvalidDestinations() {
         assertEquals(0, notebookPdfPage(pdfPageLocator(0), 3))
         assertEquals(2, notebookPdfPage(pdfTextLocator(2, emptyList()), 3))

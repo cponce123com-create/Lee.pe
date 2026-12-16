@@ -15,8 +15,8 @@ REPORTS = (
 )
 
 
-# Android run 49665963397, commit 3e0f8701. Release thresholds stay in Kover.
-BASELINE = {"App": (364, 4148), "Library": (719, 4381)}
+# Android run 49712274776, commit a66d4545. Release thresholds stay in Kover.
+BASELINE = {"App": (379, 4187), "Library": (739, 4486)}
 
 
 def regressions(root: Path):

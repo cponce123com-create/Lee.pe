@@ -15,7 +15,8 @@ internal fun notebookPdfPage(raw: String?, count: Int): Int? {
     if (raw == null || raw.length > LocalTextLimits.LOCATOR_JSON) return null
     return runCatching {
         val location = JSONObject(raw)
-        val format = location.optString("format")
+        // Older backups stored pageIndex without a format. An EPUB locator must never become a PDF jump.
+        val format = if (!location.has("format") && !location.has("href")) "pdf-page" else location.optString("format")
         val page = location.opt("pageIndex") as? Int
         page?.takeIf { (format == "pdf-page" || format == "pdf-text") && it in 0 until count }
     }.getOrNull()
@@ -73,9 +74,16 @@ internal fun <T : Any> resolveEpubLocator(
     spine: List<String>,
     parse: (String) -> T?,
     href: (T) -> String,
+): T? = resolveEpubLocation(listOf(primary, fallback), spine, parse, href)
+
+internal fun <T : Any> resolveEpubLocation(
+    locations: List<String?>,
+    spine: List<String>,
+    parse: (String) -> T?,
+    href: (T) -> String,
 ): T? {
     if (spine.isEmpty()) return null
-    val candidates = sequenceOf(primary, fallback).filterNotNull().distinct()
+    val candidates = locations.asSequence().filterNotNull().distinct()
     return candidates.filter { it.length <= LocalTextLimits.LOCATOR_JSON && it.isNotBlank() }.firstNotNullOfOrNull { raw ->
         runCatching {
             val locator = parse(raw) ?: return@runCatching null

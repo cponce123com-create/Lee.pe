@@ -19,9 +19,9 @@ class CoverageSummaryTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(f'<report><counter type="LINE" covered="{target}" missed="{100-target}"/></report>')
             app = root / "app/build/reports/kover/reportDebug.xml"
-            app.write_text('<report><counter type="LINE" covered="364" missed="3784"/></report>')
+            app.write_text('<report><counter type="LINE" covered="379" missed="3808"/></report>')
             self.assertEqual([], list(regressions(root)))
-            app.write_text('<report><counter type="LINE" covered="364" missed="3785"/></report>')
+            app.write_text('<report><counter type="LINE" covered="379" missed="3809"/></report>')
             self.assertTrue(next(regressions(root)).startswith("App:"))
 
     def test_missing_report_is_not_claimed_as_zero_coverage(self):
