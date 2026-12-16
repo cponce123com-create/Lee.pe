@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.lee.feature.library.R
 
+private const val HALF_BLOCK = 1024
+
 internal fun readPlainText(input: InputStream): List<String> {
     val bytes = ByteArray(1024 * 1024 + 1)
     var size = 0
@@ -47,10 +49,10 @@ internal fun readPlainText(input: InputStream): List<String> {
     return buildList {
         var start = 0
         while (start < text.length) {
-            var end = minOf(start + 2048, text.length)
+            var end = minOf(start + HALF_BLOCK * 2, text.length)
             if (end < text.length) {
-                val newline = text.substring(start + 1024, end).lastIndexOf('\n')
-                if (newline >= 0) end = start + 1024 + newline + 1
+                val newline = text.substring(start + HALF_BLOCK, end).lastIndexOf('\n')
+                if (newline >= 0) end = start + HALF_BLOCK + newline + 1
                 if (text[end - 1].isHighSurrogate()) end--
             }
             add(text.substring(start, end))
