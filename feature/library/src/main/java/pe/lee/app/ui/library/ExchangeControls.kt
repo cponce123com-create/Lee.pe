@@ -133,6 +133,12 @@ private fun ExchangeDialog(
                         }
                     }
                 }
+                items(review.alternatives, key = { it.alternative.id }) { conflict ->
+                    val id = conflict.alternative.id
+                    ConflictChoice(conflict, review.titles[conflict.alternative.bookUri].orEmpty(), selected.containsKey(id), busy) {
+                        if (it) selected[id] = true else selected.remove(id)
+                    }
+                }
                 items(review.additions, key = { it.id }) { note ->
                     val checked = selected.containsKey(note.id)
                     Row(
@@ -186,5 +192,23 @@ private fun ProgressOption(settings: SettingsRepository, busy: Boolean) {
     ) {
         Checkbox(enabled, onCheckedChange = null, enabled = !busy)
         Text(stringResource(R.string.peer_progress))
+    }
+}
+
+@Composable
+private fun ConflictChoice(conflict: NoteConflict, title: String, checked: Boolean, busy: Boolean, update: (Boolean) -> Unit) {
+    val local = conflict.local
+    val other = conflict.alternative
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, enabled = !busy, role = Role.Checkbox, onValueChange = update),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked, onCheckedChange = null, enabled = !busy)
+        androidx.compose.foundation.layout.Column {
+            Text(title)
+            Text(stringResource(R.string.revision_local, local.selectedText.orEmpty(), local.noteText.orEmpty()))
+            Text(stringResource(R.string.revision_other, other.selectedText.orEmpty(), other.noteText.orEmpty()))
+            Text(stringResource(R.string.revision_save))
+        }
     }
 }

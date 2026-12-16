@@ -40,10 +40,13 @@ private fun parseBookXml(raw: String, root: String, read: (XmlPullParser) -> Uni
     parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
     parser.setInput(raw.reader())
     require(parser.nextTag() == XmlPullParser.START_TAG && parser.name == root)
+    var closed = false
     while (parser.next() != XmlPullParser.END_DOCUMENT) {
-        require(parser.depth <= MAX_DEPTH)
+        require(!closed && parser.depth <= MAX_DEPTH)
+        closed = parser.eventType == XmlPullParser.END_TAG && parser.depth == 1 && parser.name == root
         read(parser)
     }
+    require(closed)
 }
 
 internal fun fictionText(raw: String): String = buildString {

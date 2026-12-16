@@ -464,4 +464,7 @@
     <string name="editorial_import">Importar PDF o EPUB</string>
     <string name="annual_title">Tu %1$d en libros · %2$d meses con lectura</string>
     <string name="annual_peak">Mes destacado · %1$s con %2$d días de lectura</string>
+    <string name="revision_local">En este dispositivo\n%1$s\n%2$s</string>
+    <string name="revision_other">En el otro dispositivo\n%1$s\n%2$s</string>
+    <string name="revision_save">Guardar la otra versión como nota independiente</string>
 </resources>
