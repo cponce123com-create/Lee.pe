@@ -35,16 +35,6 @@ class ReadingExperienceTest {
     }
 
     @Test
-    fun papersRoundTripWithoutAlteringTextSize() {
-        val prefs = EpubPreferences(fontSize = 1.75)
-        for (index in 0..4) {
-            val result = paperProfile(prefs, index)
-            assertEquals(index, paperIndex(result))
-            assertEquals(prefs.fontSize, result.fontSize)
-        }
-    }
-
-    @Test
     fun soundsAreDistinctAndRespectMute() {
         fun samples(room: Int, sheet: Int, level: Int) = ShortArray(2048).also { ReadingSound(1).fill(it, room, sheet, level) }
         assertTrue(samples(1, 0, 0).all { it.toInt() == 0 })

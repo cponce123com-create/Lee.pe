@@ -26,7 +26,8 @@ internal fun ReadingAudio(activity: ReaderActivity, tools: ReadingTools, session
     val ambience = tools[Tool.AMBIENCE]
     val sound = tools[Tool.RUSTLE]
     val navigator = session.navigator.value
-    val audible = level > 0 && !session.ttsIsPlaying.value && !session.loading.value && !tools.open
+    val ready = !session.loading.value && !tools.open
+    val audible = ready && level > 0 && !session.ttsIsPlaying.value
     val paged = session.epubPreferences.value.scroll != true
     LaunchedEffect(audible, level, ambience) {
         if (audible && ambience != 0) {
@@ -36,7 +37,8 @@ internal fun ReadingAudio(activity: ReaderActivity, tools: ReadingTools, session
         }
     }
     LaunchedEffect(audible, navigator, level, sound, paged) {
-        if (audible && navigator != null && sound != 0 && paged) {
+        val rustling = sound != 0 && paged
+        if (audible && navigator != null && rustling) {
             activity.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 navigator.currentLocator.drop(1).collectLatest {
                     playReadingAudio(0, sound, level)
