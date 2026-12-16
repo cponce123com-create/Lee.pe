@@ -37,6 +37,14 @@ class PageCurlGeometryTest {
     }
 
     @Test
+    fun draggingRevealsOnlyReadyPagesWithoutAffectingCommitDistance() {
+        assertEquals(.5f, dragDisplayProgress(.5f, true, true), .001f)
+        assertEquals(.5f, dragDisplayProgress(.5f, false, false), .001f)
+        assertEquals(.06f, dragDisplayProgress(.5f, true, false), .001f)
+        assertTrue(shouldCommitPageCurl(.5f, 0f, 400))
+    }
+
+    @Test
     fun shortSlowDragCancelsAndIntentionalFlingCompletes() {
         assertFalse(shouldCommitPageCurl(.1f, 1000f, 400))
         assertFalse(shouldCommitPageCurl(.3f, -800f, 400))

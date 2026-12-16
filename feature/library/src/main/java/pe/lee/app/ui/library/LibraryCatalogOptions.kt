@@ -8,11 +8,13 @@ internal enum class LibraryFilter(val labelRes: Int) {
     TO_READ(R.string.library_filter_to_read),
     IN_PROGRESS(R.string.library_filter_in_progress),
     COMPLETED(R.string.library_filter_completed),
+    ALMOST_DONE(R.string.shelf_almost_done),
     FAVORITES(R.string.library_filter_favorites),
     EPUB(R.string.library_filter_epub),
     PDF(R.string.library_filter_pdf),
     AUDIO(R.string.library_filter_audio),
     OFFLINE_COPY(R.string.library_filter_offline_copy),
+    UNASSIGNED(R.string.notebook_uncategorized),
 }
 
 /** Stable sort values; labels are resolved from the current app locale. */

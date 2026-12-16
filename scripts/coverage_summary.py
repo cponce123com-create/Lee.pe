@@ -15,6 +15,29 @@ REPORTS = (
 )
 
 
+# Android run 49712274776, commit a66d4545. Release thresholds stay in Kover.
+BASELINE = {"App": (379, 4187), "Library": (739, 4486)}
+
+
+def regressions(root: Path):
+    for name, relative, target in REPORTS:
+        if target is None:
+            continue
+        try:
+            node = ET.parse(root / relative).getroot().find("counter[@type='LINE']")
+            if node is None:
+                raise ValueError("Missing LINE counter")
+            covered, missed = int(node.attrib["covered"]), int(node.attrib["missed"])
+            if min(covered, missed) < 0 or covered + missed == 0:
+                raise ValueError("Invalid counters")
+        except (OSError, ET.ParseError, KeyError, ValueError):
+            yield f"{name}: falta un informe de cobertura válido"
+            continue
+        minimum, base = BASELINE.get(name, (target, 100))
+        if covered * base < minimum * (covered + missed):
+            yield f"{name}: {100 * covered / (covered + missed):.3f}% < {100 * minimum / base:.3f}%"
+
+
 def summarize(root: Path) -> str:
     lines = [
         "### Cobertura de líneas JVM (Kover)",
@@ -55,5 +78,11 @@ def summarize(root: Path) -> str:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
+    parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    if args.check:
+        errors = list(regressions(args.root))
+        for message in errors:
+            print(f"::error::{message}")
+        raise SystemExit(int(bool(errors)))
     print(summarize(args.root), end="")

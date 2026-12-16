@@ -12,17 +12,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   static-analysis:
-    permissions:
-      contents: write
-      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.head_ref || github.ref }}
-          persist-credentials: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -34,47 +29,22 @@ jobs:
       - name: Check style and static analysis
         id: initial
         continue-on-error: true
-        run: ./gradlew --no-daemon --stacktrace --continue ktlintCheck detekt
+        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 --continue ktlintCheck detekt
       - name: Correct formatting
         if: steps.initial.outcome == 'failure'
-        run: ./gradlew --no-daemon --stacktrace ktlintFormat
+        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 ktlintFormat
       - name: Record formatting patch
         if: always()
         run: |
           mkdir -p build/reports
           git diff --binary > build/reports/formatting.patch
       - name: Require clean style and static analysis
-        run: ./gradlew --no-daemon --stacktrace --continue ktlintCheck detekt
+        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 --continue ktlintCheck detekt
       - name: Generate API documentation
         run: ./gradlew --no-daemon :core:domain:dokkaGenerate
-      - name: Commit corrected formatting to trusted PR
-        id: format_commit
-        if: >-
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          steps.initial.outcome == 'failure'
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          branch: ${{ github.head_ref }}
-          commit_message: 'style: apply ktlint formatting'
-          file_pattern: '*.kt *.kts'
-          disable_globbing: true
-      - name: Require formatting changes to be applied to source
-        if: >-
-          steps.initial.outcome == 'failure' &&
-          (github.event_name != 'pull_request' ||
-           github.event.pull_request.head.repo.full_name != github.repository)
+      - name: Require formatting changes in source
+        if: steps.initial.outcome == 'failure'
         run: git diff --exit-code -- '*.kt' '*.kts'
-      # GITHUB_TOKEN pushes do not create a new push workflow. Explicitly
-      # validate the resulting head so its checks are not left pending.
-      - name: Validate automatic commit
-        if: steps.format_commit.outputs.changes_detected == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET_BRANCH: ${{ github.head_ref }}
-        run: |
-          gh workflow run quality.yml --ref "$TARGET_BRANCH"
-          gh workflow run android-build.yml --ref "$TARGET_BRANCH"
       - name: Upload analysis and API documentation
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -120,9 +90,19 @@ jobs:
 
   benchmarks:
     strategy:
+      max-parallel: 2
       fail-fast: false
       matrix:
-        suite: [LibraryBenchmarks, PageTurnBenchmark]
+        # Transfer a single set of Perfetto traces per emulator.
+        include:
+          - suite: startupCold
+            selector: 'LibraryBenchmarks#startupCold'
+          - suite: libraryScroll
+            selector: 'LibraryBenchmarks#libraryScroll'
+          - suite: epubOpen
+            selector: 'LibraryBenchmarks#epubOpen'
+          - suite: PageTurnBenchmark
+            selector: PageTurnBenchmark
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -143,7 +123,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       # Compile before boot so the emulator is only active during measurements.
       - name: Build benchmark APKs
-        run: ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g -PenableBenchmarks=true :app:assembleBenchmark :benchmark:assembleBenchmark
+        run: bash scripts/prepare_instrumentation.sh -PenableBenchmarks=true :app:assembleBenchmark :benchmark:assembleBenchmark
       - name: Measure ${{ matrix.suite }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -154,7 +134,7 @@ jobs:
           disable-animations: false
           script: |
             adb shell settings put global animator_duration_scale 1
-            ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g -PenableBenchmarks=true -Pandroid.testInstrumentationRunnerArguments.class=pe.lee.benchmark.${{ matrix.suite }} -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR :benchmark:connectedBenchmarkAndroidTest
+            ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx2g -PenableBenchmarks=true -Pandroid.testInstrumentationRunnerArguments.class=pe.lee.benchmark.${{ matrix.selector }} -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR :benchmark:connectedBenchmarkAndroidTest
       - name: Upload benchmark results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

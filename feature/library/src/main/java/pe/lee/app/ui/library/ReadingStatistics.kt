@@ -41,3 +41,22 @@ internal fun streakThrough(dayKeys: List<String>, today: LocalDate): Int {
     }
     return streak
 }
+
+internal data class ReadingCalendar(val month: Int, val year: Int, val longest: Int)
+
+internal fun readingCalendar(keys: List<String>, today: LocalDate): ReadingCalendar {
+    val days = keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.filter { it <= today }.toSortedSet()
+    var previous: LocalDate? = null
+    var current = 0
+    var longest = 0
+    for (day in days) {
+        current = if (previous?.plusDays(1) == day) current + 1 else 1
+        previous = day
+        longest = maxOf(longest, current)
+    }
+    return ReadingCalendar(
+        days.count { it.year == today.year && it.month == today.month },
+        days.count { it.year == today.year },
+        longest,
+    )
+}

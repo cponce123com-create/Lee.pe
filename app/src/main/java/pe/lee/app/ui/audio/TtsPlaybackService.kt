@@ -166,11 +166,11 @@ class TtsPlaybackService : MediaSessionService() {
             activeSession.scope.cancel()
             try {
                 runCatching { activeSession.mediaSession.release() }
-                    .onFailure { android.util.Log.e("LeePeTts", "Media session cleanup failed", it) }
+                    .onFailure { android.util.Log.e("LeePeTts", "Media session cleanup failed (" + it.javaClass.simpleName + ")") }
                 runCatching { activeSession.navigator.close() }
-                    .onFailure { android.util.Log.e("LeePeTts", "Navigator cleanup failed", it) }
+                    .onFailure { android.util.Log.e("LeePeTts", "Navigator cleanup failed (" + it.javaClass.simpleName + ")") }
                 runCatching { activeSession.releasePublication() }
-                    .onFailure { android.util.Log.e("LeePeTts", "Publication cleanup failed", it) }
+                    .onFailure { android.util.Log.e("LeePeTts", "Publication cleanup failed (" + it.javaClass.simpleName + ")") }
             } finally {
                 updateWakeLock(false)
             }

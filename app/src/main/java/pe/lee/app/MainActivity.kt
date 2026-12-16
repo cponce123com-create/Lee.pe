@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
                         viewModel = libraryViewModel,
                         settings = container.settings,
                         backupRepository = container.backup,
-                        onOpenBook = { uri, format, title, offlineCopyUri ->
+                        onOpenBook = { uri, format, title, offlineCopyUri, locator ->
                             val activity: Class<*> = when (format) {
                                 "Audio" -> AudioPlayerActivity::class.java
                                 "PDF" -> PdfReaderActivity::class.java
@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
                                 Intent(this, activity)
                                     .setData(uri)
                                     .putExtra(titleExtra, title)
+                                    .putExtra(pe.lee.app.ui.reader.NOTEBOOK_LOCATOR, locator)
                                     .putExtra(OfflineBookStore.EXTRA_COPY_URI, offlineCopyUri?.toString()),
                             )
                         },

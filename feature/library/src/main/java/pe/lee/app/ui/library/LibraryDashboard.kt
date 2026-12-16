@@ -1,5 +1,6 @@
 package pe.lee.app.ui.library
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +54,7 @@ internal fun LibraryDashboardHeader(
     busy: Boolean,
     onImport: () -> Unit,
     onScan: () -> Unit,
+    onNotebook: () -> Unit,
     onStats: () -> Unit,
     onBackup: () -> Unit,
     onDuplicates: () -> Unit,
@@ -60,6 +62,8 @@ internal fun LibraryDashboardHeader(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val openText = rememberOpenText()
+    val openComic = rememberOpenComic()
     val appVersion = remember(context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
@@ -99,10 +103,39 @@ internal fun LibraryDashboardHeader(
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 DropdownMenuItem(
+                    text = { Text(stringResource(R.string.notebook_title)) },
+                    onClick = {
+                        menuExpanded = false
+                        onNotebook()
+                    },
+                )
+                DropdownMenuItem(
                     text = { Text(stringResource(R.string.accessibility_reading_statistics)) },
                     onClick = {
                         menuExpanded = false
                         onStats()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.comic_open)) },
+                    onClick = {
+                        menuExpanded = false
+                        openComic()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.txt_preview)) },
+                    onClick = {
+                        menuExpanded = false
+                        openText()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.open_editorial)) },
+                    onClick = {
+                        menuExpanded = false
+                        val site = android.net.Uri.parse("https://editorialnoparatodos.onrender.com/")
+                        context.openExternal(Intent(Intent.ACTION_VIEW, site))
                     },
                 )
                 DropdownMenuItem(

@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -75,6 +79,7 @@ internal fun PdfReaderDialogs(
     coroutineScope: CoroutineScope,
     moveToPage: (Int) -> Unit,
     searchPdf: (String) -> Unit,
+    readScan: suspend (Int) -> String,
 ) {
     var showPageDialog by state.showPageDialog
     var showPdfSearch by state.showPdfSearch
@@ -104,6 +109,16 @@ internal fun PdfReaderDialogs(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
             ) {
                 Text(stringResource(R.string.pdf_search_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                androidx.compose.runtime.key(pageIndex) {
+                    PdfOcrAction(pageIndex, readScan) { text ->
+                        pdfSearchJob?.cancel()
+                        showPdfSearch = false
+                        selectedPdfPage = pageIndex
+                        selectedPdfRects = emptyList()
+                        selectedPdfText = text
+                        showSelectionDialog = true
+                    }
+                }
                 if (Build.VERSION.SDK_INT < 35) {
                     Text(
                         stringResource(R.string.pdf_search_requires_android15),
@@ -389,7 +404,11 @@ internal fun PdfReaderDialogs(
         AlertDialog(
             onDismissRequest = { showSelectionDialog = false },
             title = { Text(stringResource(R.string.pdf_selected_text_title, selectedPdfPage + 1)) },
-            text = { Text(selectedPdfText.orEmpty()) },
+            text = {
+                SelectionContainer {
+                    Text(selectedPdfText.orEmpty(), Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()))
+                }
+            },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
                     Row {
@@ -476,7 +495,14 @@ internal fun PdfReaderDialogs(
                             },
                         ) { Text(stringResource(R.string.pdf_save_phrase)) }
                         TextButton(onClick = {
-                            showOfflineDictionary(context, coroutineScope, selectedPdfText.orEmpty())
+                            showOfflineDictionary(
+                                context,
+                                coroutineScope,
+                                selectedPdfText.orEmpty(),
+                                uri.toString(),
+                                pdfPageLocator(selectedPdfPage),
+                                viewModel::saveAnnotation,
+                            )
                         }) {
                             Text(stringResource(R.string.dictionary_lookup))
                         }

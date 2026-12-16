@@ -57,6 +57,7 @@ import pe.lee.app.ui.reader.PdfReaderViewModel
 internal fun PdfReaderScreen(
     uri: Uri,
     documentUri: Uri,
+    takeLocator: () -> String?,
     title: String,
     viewModel: PdfReaderViewModel,
     settings: SettingsRepository,
@@ -66,6 +67,7 @@ internal fun PdfReaderScreen(
 ) {
     val context = LocalContext.current
     val annotations by viewModel.annotationState.collectAsStateWithLifecycle()
+    val jumps = remember(uri) { ReadingJumps<Int>() }
     val dialogState = remember(uri) { PdfReaderDialogsState() }
     var showPageDialog by dialogState.showPageDialog
     var showPdfSearch by dialogState.showPdfSearch
@@ -136,7 +138,8 @@ internal fun PdfReaderScreen(
             val opened = openReaderPdf(context, uri, documentUri)
             handle = opened
             pageCount = opened.renderer.pageCount
-            val restoredPage = restoredPdfPage(savedBook, legacyPage, pageCount)
+            val restoredPage = notebookPdfPage(takeLocator(), pageCount)
+                ?: restoredPdfPage(savedBook, legacyPage, pageCount)
             pageIndex = restoredPage
             sliderPage = restoredPage.toFloat()
         } catch (cancelled: CancellationException) {
@@ -304,6 +307,13 @@ internal fun PdfReaderScreen(
                 loading = loading,
                 pageCount = pageCount,
                 onBack = onBack,
+                canReturn = jumps.canReturn,
+                onReturn = {
+                    jumps.goBack { page ->
+                        moveToPage(page)
+                        true
+                    }
+                },
                 onSearch = { showPdfSearch = true },
                 onAnnotations = { showAnnotations = true },
                 onHideControls = { readerControlsVisible = false },
@@ -386,8 +396,18 @@ internal fun PdfReaderScreen(
             annotations = annotations,
             viewModel = viewModel,
             coroutineScope = coroutineScope,
-            moveToPage = ::moveToPage,
+            moveToPage = { destination ->
+                if (destination != pageIndex && destination in 0 until pageCount) {
+                    jumps.jump(pageIndex) {
+                        moveToPage(destination)
+                        true
+                    }
+                }
+            },
             searchPdf = ::searchPdf,
+            readScan = { page ->
+                readScannedPage(checkNotNull(handle).renderer, renderMutex, page, pdfPixelBudget(context.applicationContext))
+            },
         )
     }
 }
@@ -424,6 +444,7 @@ class PdfReaderActivity : ComponentActivity() {
                 PdfReaderScreen(
                     uri = uri,
                     documentUri = documentUri,
+                    takeLocator = { intent.getStringExtra(NOTEBOOK_LOCATOR).also { intent.removeExtra(NOTEBOOK_LOCATOR) } },
                     title = title,
                     viewModel = readerViewModel,
                     settings = container.settings,

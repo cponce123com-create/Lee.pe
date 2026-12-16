@@ -41,6 +41,20 @@ class LocalLibraryBackupTest {
     """.trimIndent()
 
     @Test
+    fun notebookRestorePreservesQuotesAndRejectsDuplicateIds() {
+        val entry = """
+            {"id":"first","bookUri":"content://example/test","kind":"HIGHLIGHT",
+             "locatorJson":"{}","selectedText":"árbol","noteText":"nota","createdAt":1,"updatedAt":2}
+        """.trimIndent()
+        val result = LocalLibraryBackup.parse(root("[$book]", "[$entry]")).snapshot.annotations.single()
+        assertEquals("árbol", result.selectedText)
+        assertEquals("nota", result.noteText)
+        assertThrows(BackupArchiveException::class.java) {
+            LocalLibraryBackup.parse(root("[$book]", "[$entry,$entry]"))
+        }
+    }
+
+    @Test
     fun restoresAudioSpeedIndependentlyOfNarrationVoice() {
         val audio = book.replace("EPUB", "Audio")
         val extras = """{"content://example/test":{"audio-speed:":1.25,"tts-speed:":0.75,"audioPositionMs":12000}}"""

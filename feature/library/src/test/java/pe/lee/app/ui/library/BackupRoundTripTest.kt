@@ -75,6 +75,14 @@ class BackupRoundTripTest {
     }
 
     @Test
+    fun savedPhrasesSurviveEncryptedBackupInBothReaders() {
+        val phrases = snapshot.annotations.map { it.copy(kind = "PHRASE", selectedText = "Frase del libro") }
+        val source = snapshot.copy(annotations = phrases)
+        val payload = LocalLibraryBackup.encode(source, emptyMap<String, Any>(), positions, 30, password)
+        assertEquals(phrases, LocalLibraryBackup.decode(payload, password).snapshot.annotations)
+    }
+
+    @Test
     fun unknownAnnotationKindStillFailsBeforeEncryption() {
         val invalid = snapshot.copy(annotations = listOf(snapshot.annotations.first().copy(kind = "UNKNOWN")))
         assertThrows(BackupArchiveException::class.java) {

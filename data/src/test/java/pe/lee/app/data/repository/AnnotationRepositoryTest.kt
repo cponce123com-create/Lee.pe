@@ -59,8 +59,24 @@ class AnnotationRepositoryTest {
         assertEquals(emptyList<ReaderAnnotation>(), repository.observeReaderAnnotations(bookmark.bookUri).first())
     }
 
+    @Test
+    fun notebookIncludesBothFormatsAndReflectsEditsAndDeletes() = runBlocking {
+        val repository = AnnotationRepository(InMemoryAnnotations())
+        val first = ReaderAnnotation("one", "epub", "NOTE", "{}", noteText = "uno", createdAt = 1L)
+        val second = first.copy(id = "two", bookUri = "pdf", createdAt = 2L, updatedAt = 2L)
+        repository.saveReaderAnnotation(first)
+        repository.saveReaderAnnotation(second)
+        assertEquals(listOf(second, first), repository.observeNotebook().first())
+        repository.updateReaderAnnotationNote(first.id, "revisado", 3L)
+        assertEquals("revisado", repository.observeNotebook().first().first().noteText)
+        repository.deleteReaderAnnotation(first.id)
+        assertEquals(listOf(second), repository.observeNotebook().first())
+    }
+
     private class InMemoryAnnotations : ReadingAnnotationDao {
         private val rows = MutableStateFlow(emptyList<ReadingAnnotationEntity>())
+
+        override fun observeNotebook() = rows.map { entries -> entries.sortedByDescending { it.updatedAt } }
 
         override fun observeByBook(bookUri: String) = rows.map { entries -> entries.filter { it.bookUri == bookUri } }
 

@@ -1,0 +1,25 @@
+// Only the Android release runtime. Resolve external modules once, outside configuration.
+gradle.beforeProject { project ->
+    if (project.path == ':app') {
+        project.tasks.register('runtimeInventory') {
+            doLast {
+                def configuration = project.configurations.getByName('releaseRuntimeClasspath')
+                // Select external components before artifact resolution. Android projects
+                // expose several runtime variants that cannot be picked without a transform.
+                def external = configuration.incoming.artifactView { view ->
+                    view.componentFilter { id ->
+                        id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                    }
+                }
+                def modules = external.artifacts.artifacts.collect { artifact ->
+                    def id = artifact.id.componentIdentifier
+                    [group: id.group, name: id.module, version: id.version, path: artifact.file.absolutePath]
+                }
+                assert !modules.isEmpty()
+                def out = project.rootProject.layout.buildDirectory.file('runtime-input.json').get().asFile
+                out.parentFile.mkdirs()
+                out.text = groovy.json.JsonOutput.toJson(modules)
+            }
+        }
+    }
+}

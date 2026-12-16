@@ -1,5 +1,9 @@
 package pe.lee.app.ui.reader
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -10,6 +14,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageCurlViewportTest {
+    @Test
+    fun previewSamplesBothAdjacentColumnsWithoutMovingTheReader() = withViewport { viewport, _ ->
+        val page = object : View(viewport.context) {
+            override fun onDraw(canvas: Canvas) {
+                val paint = Paint()
+                paint.color = Color.RED
+                canvas.drawRect(0f, 0f, 50f, 100f, paint)
+                paint.color = Color.BLUE
+                canvas.drawRect(200f, 0f, 250f, 100f, paint)
+            }
+        }
+        page.layout(0, 0, 100, 100)
+        page.scrollTo(100, 0)
+        for ((direction, color) in listOf(-1 to Color.RED, 1 to Color.BLUE)) {
+            val preview = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+            assertFalse(preview.hasVisibleContent())
+            drawAdjacentColumn(Canvas(preview), page, direction)
+            assertTrue(preview.hasVisibleContent())
+            assertEquals(color, preview.getPixel(25, 50))
+            assertEquals(100, page.scrollX)
+        }
+    }
+
     @Test
     fun verticalEdgeMotionStaysWithNavigator() = withViewport { viewport, controller ->
         controller.onBeginDrag = { error("Vertical gesture must not start a curl") }

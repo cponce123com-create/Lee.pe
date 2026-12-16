@@ -11,6 +11,14 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaybackCoordinationTest {
     @Test
+    fun remainingTimeFollowsListeningSpeedAndBounds() {
+        assertEquals(30_000L, listeningTimeLeft(80_000L, 20_000L, 2f))
+        assertEquals(60_000L, listeningTimeLeft(80_000L, 20_000L, Float.NaN))
+        assertEquals(0L, listeningTimeLeft(1L, 2L, 1f))
+        assertEquals(0L, listeningTimeLeft(-1L, 0L, 1f))
+    }
+
+    @Test
     fun switchingPlayersPausesOnlyTheOutgoingSource() {
         val playback = PlaybackCoordinator()
         val audio = Any()

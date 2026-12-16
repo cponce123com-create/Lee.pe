@@ -33,6 +33,19 @@ Lee.pe es un lector nativo para Android desarrollado con Kotlin y Jetpack Compos
 - **Privacidad:** no se necesita permiso de Internet para importar, leer, anotar, escuchar o exportar una tarjeta.
 - **Sincronización en la nube:** no está implementada. Render, Neon y Cloudinary no son necesarios para usar la app.
 
+## Pasar anotaciones a otro dispositivo
+
+1. Exporta un respaldo cifrado en el dispositivo de origen. Contiene también otros datos de lectura. Guarda la contraseña por separado.
+2. Abre los mismos libros en la biblioteca de destino. Transfiere el archivo de respaldo mediante el proveedor que elijas.
+3. En **Restaurar**, abre el respaldo y marca **Solo anotaciones nuevas**. Revisa las coincidencias por título antes de confirmar.
+4. Puedes repetir el proceso en sentido inverso. Las diferencias con el mismo identificador conservan la versión local. Una anotación borrada localmente puede reaparecer si sigue en el respaldo.
+
+La transferencia es manual. No se comparten los archivos de los libros ni se cambian el progreso, las sesiones, las colecciones o las preferencias en este modo.
+
+## Llevar una cita a Escribiendo
+
+Desde el cuaderno elige **Abrir en Escribiendo**. Introduce la dirección HTTPS del editor sin parámetros y revisa la cita y la nota. **Copiar y abrir** reemplaza el contenido del portapapeles y abre la dirección en una aplicación externa. Pega el texto en el borrador que elijas. La dirección se recuerda en el dispositivo y puede editarse antes de cada uso. Lee.pe no inicia sesión ni publica el borrador.
+
 ## Funciones
 
 | Área | Qué incluye | Estado |
@@ -43,6 +56,9 @@ Lee.pe es un lector nativo para Android desarrollado con Kotlin y Jetpack Compos
 | Personalización | Arrastrar libros y adornos, cambiar orientación y guardar el diseño; hasta 10 adornos colocados | Implementado |
 | EPUB | Readium, índice, salto a porcentaje, paginación o desplazamiento, **efecto de paso de página 3D (con fallback accesible)**, temas, tipografía, márgenes, marcadores, notas y resaltados | Implementado |
 | PDF | Lector offline, zoom, rotación, salto/restauración de página, marcadores, notas y resaltados | Implementado; algunas herramientas requieren API 35 |
+| PDF escaneado | En Buscar, elige **Reconocer texto sin conexión**. Puedes seleccionar y copiar el resultado o crear una nota de la página. | Modelo latino de ML Kit incluido en la app. Pendiente de validación en dispositivos |
+| CBZ | Desde el menú de biblioteca, abre un cómic de hasta 128 MiB con imágenes JPG, PNG o WebP de hasta 16 MiB cada una | Vista temporal sin guardar el progreso |
+| TXT | El menú de biblioteca abre archivos UTF-8 de hasta 1 MiB | Vista previa temporal |
 | Audio | Archivos locales, Media3 en segundo plano, controles del sistema y progreso guardado | Implementado en código; falta validación física |
 | Narración EPUB | Readium y voces Android instaladas, resaltado del fragmento, velocidad y temporizador | Implementado en código; falta validación física |
 | Tarjetas de citas | 50 plantillas, autor, marca Lee.pe y PNG en Historia, Cuadrado y Retrato | Implementado |
@@ -242,3 +258,11 @@ Consulta el [índice completo de documentación](docs/README.md) para encontrar 
 ## Licencias
 
 El código de Lee.pe se distribuye bajo Apache License 2.0. Consulta [NOTICE](NOTICE) para las licencias y avisos de dependencias y recursos de terceros.
+
+## Cuaderno y navegación
+
+En Biblioteca abre ⋮ → **Mi cuaderno**. Busca por título, formato, cita o comentario y filtra por notas, citas y marcadores. La primera cita destacada cambia según el día. Toca una entrada para ir al pasaje del EPUB o a la página del PDF. El lector actualiza el progreso al navegar. Si la ubicación dejó de ser válida se intenta recuperar la posición guardada.
+
+En EPUB, después de saltar desde el índice, una búsqueda, una anotación o el selector de progreso, usa ⋮ → **Volver al pasaje anterior**. El historial conserva hasta veinte saltos durante la sesión. En la biblioteca, el filtro **Sin colección** permite encontrar libros aún pendientes de organizar.
+
+Consulta [privacidad y eliminación de datos](docs/PRIVACIDAD.md) y [cómo reportar problemas de seguridad](SECURITY.md).

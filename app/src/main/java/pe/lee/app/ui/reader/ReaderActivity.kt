@@ -118,6 +118,7 @@ internal fun EpubReaderScreen(
     var chromeVisible by session.chromeVisible
     var loading by session.loading
     var errorMessage by session.errorMessage
+    val jumps = remember(navigator) { ReadingJumps<Locator>() }
     var seekJob by remember { mutableStateOf<Job?>(null) }
     var skipPageTurnResetJob by remember { mutableStateOf<Job?>(null) }
     fun suppressPageTurnForJump() {
@@ -283,7 +284,9 @@ internal fun EpubReaderScreen(
                         runCatching { Locator.fromJSON(JSONObject(annotation.locatorJson)) }
                             .getOrNull()?.let {
                                 sessionActions.pauseTtsForNavigation()
-                                navigator?.go(it)
+                                seekJob?.cancel()
+                                suppressPageTurnForJump()
+                                jumps.jump(navigator?.currentLocator?.value) { navigator?.go(it, animated = false) == true }
                             }
                     },
                     onDeleteAnnotation = { annotation ->
@@ -313,6 +316,13 @@ internal fun EpubReaderScreen(
                     },
                     onToggleChrome = { chromeVisible = false },
                     onBack = onBack,
+                    canReturn = jumps.canReturn,
+                    onReturn = {
+                        seekJob?.cancel()
+                        sessionActions.pauseTtsForNavigation()
+                        suppressPageTurnForJump()
+                        jumps.goBack { navigator?.go(it, animated = false) == true }
+                    },
                     onPrevious = {
                         sessionActions.pauseTtsForNavigation()
                         pageTurnController.turn(isForward = rightToLeft) { navigator?.goBackward(animated = false) == true }
@@ -325,13 +335,15 @@ internal fun EpubReaderScreen(
                     searchPublication = publication,
                     onSelectContent = { link ->
                         sessionActions.pauseTtsForNavigation()
+                        seekJob?.cancel()
                         suppressPageTurnForJump()
-                        navigator?.go(link, animated = false)
+                        jumps.jump(navigator?.currentLocator?.value) { navigator?.go(link, animated = false) == true }
                     },
                     onSelectSearchResult = { locator ->
                         sessionActions.pauseTtsForNavigation()
+                        seekJob?.cancel()
                         suppressPageTurnForJump()
-                        navigator?.go(locator, animated = false)
+                        jumps.jump(navigator?.currentLocator?.value) { navigator?.go(locator, animated = false) == true }
                     },
                     onSeek = { progression ->
                         // Narration would drag the page back to the spoken sentence.
@@ -343,7 +355,7 @@ internal fun EpubReaderScreen(
                             }
                             if (locator != null) {
                                 suppressPageTurnForJump()
-                                navigator?.go(locator, animated = false)
+                                jumps.jump(navigator?.currentLocator?.value) { navigator?.go(locator, animated = false) == true }
                             }
                         }
                     },

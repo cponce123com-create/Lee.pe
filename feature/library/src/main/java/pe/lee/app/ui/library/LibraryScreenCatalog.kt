@@ -13,7 +13,7 @@ import pe.lee.app.data.repository.SettingsRepository
 
 /** Presents the catalog and runs cancellable filtering away from the UI thread. */
 @Composable
-internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, String, String, Uri?) -> Unit) = with(state) {
+internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, String, String, Uri?, String?) -> Unit) = with(state) {
     // The catalog pipeline runs on Dispatchers.Default: with 10 000 books it costs
     // hundreds of milliseconds and used to block the main thread on every Room
     // emission (menus, dialogs and stats updates kept it recomputed) (P-06).
@@ -40,7 +40,14 @@ internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, S
     val visibleBooks = catalog.visible
     val orderedBooks = catalog.ordered
 
+    var notebook by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (notebook) {
+        ReadingNotebook(viewModel, books, onClose = { notebook = false }) { book, locator ->
+            onOpenBook(book.uri, book.format, book.title, book.offlineCopyUri, locator)
+        }
+    }
     LibraryCatalog(
+        onNotebook = { notebook = true },
         books = books,
         visibleBooks = visibleBooks,
         orderedBooks = orderedBooks,
@@ -78,7 +85,7 @@ internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, S
         onScan = documentActions.scanDirectory,
         onStats = { showLibraryStatsState.value = true },
         onBackup = { showBackupOptionsState.value = true },
-        onOpen = { book -> onOpenBook(book.uri, book.format, book.title, book.offlineCopyUri) },
+        onOpen = { book -> onOpenBook(book.uri, book.format, book.title, book.offlineCopyUri, null) },
         onOfflineBooksChanged = onOfflineBooksChanged,
         onExportAnnotationsFile = documentActions.exportAnnotationsFile,
     )

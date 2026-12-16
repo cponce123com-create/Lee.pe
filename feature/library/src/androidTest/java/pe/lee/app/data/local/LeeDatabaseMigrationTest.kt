@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -97,6 +98,8 @@ class LeeDatabaseMigrationTest {
                 assertEquals("version $startingVersion title", "Libro de prueba", snapshot.books.first().title)
                 assertEquals("version $startingVersion progress", 0.65f, snapshot.books.first().readProgress)
                 assertEquals("version $startingVersion annotations", if (startingVersion >= 2) 1 else 0, snapshot.annotations.size)
+                val notebook = database.readingAnnotationDao().observeNotebook().first()
+                assertEquals(snapshot.annotations.map { it.id }, notebook.map { it.id })
                 if (startingVersion >= 2) {
                     assertEquals("Nota antigua", snapshot.annotations.single().noteText)
                 }

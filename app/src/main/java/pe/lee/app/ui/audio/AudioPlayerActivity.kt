@@ -285,12 +285,10 @@ private fun AudioPlayerScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
+                    val position = if (scrubbing) sliderPosition.toLong() else playerState.positionMs
+                    val remaining = listeningTimeLeft(playerState.durationMs, position, playerState.speed)
                     Text(
-                        "-${formatTime(
-                            (playerState.durationMs - (if (scrubbing) sliderPosition.toLong() else playerState.positionMs)).coerceAtLeast(
-                                0L,
-                            ),
-                        )}",
+                        stringResource(R.string.audio_remaining_speed, formatTime(remaining)),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )

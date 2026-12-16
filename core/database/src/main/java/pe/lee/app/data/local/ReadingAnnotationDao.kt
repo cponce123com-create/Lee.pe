@@ -14,6 +14,9 @@ interface ReadingAnnotationDao {
     @Query("SELECT * FROM reading_annotations WHERE bookUri = :bookUri ORDER BY createdAt ASC")
     suspend fun getByBook(bookUri: String): List<ReadingAnnotationEntity>
 
+    @Query("SELECT * FROM reading_annotations ORDER BY updatedAt DESC, id ASC")
+    fun observeNotebook(): Flow<List<ReadingAnnotationEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(annotation: ReadingAnnotationEntity)
 

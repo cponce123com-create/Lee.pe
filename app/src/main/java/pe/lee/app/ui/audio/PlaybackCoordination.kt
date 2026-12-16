@@ -78,3 +78,9 @@ internal class AudioCheckpoints(private val write: (String, Long) -> Unit) {
         completed = false
     }
 }
+
+internal fun listeningTimeLeft(duration: Long, position: Long, speed: Float): Long {
+    if (duration <= 0L) return 0L
+    val remaining = duration - position.coerceIn(0L, duration)
+    return (remaining / validAudioSpeed(speed).toDouble()).toLong()
+}

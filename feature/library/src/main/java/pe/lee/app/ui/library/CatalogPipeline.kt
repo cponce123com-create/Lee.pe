@@ -2,6 +2,7 @@ package pe.lee.app.ui.library
 
 import pe.lee.core.domain.library.SearchBooksUseCase
 
+private const val FINAL_STRETCH = 0.8f
 private const val RECENT_LIMIT = 8
 
 /** Stable top eight. Equal timestamps keep catalog order without sorting every book. */
@@ -83,8 +84,10 @@ internal fun matchesCatalogFilter(
     return when (filter) {
         LibraryFilter.TO_READ -> format != "Audio" && readProgress <= 0f
         LibraryFilter.OFFLINE_COPY -> hasOfflineCopy
+        LibraryFilter.UNASSIGNED -> collectionNames.isEmpty()
         LibraryFilter.IN_PROGRESS -> format != "Audio" && readProgress > 0f && readProgress < 1f
         LibraryFilter.COMPLETED -> format != "Audio" && readProgress >= 1f
+        LibraryFilter.ALMOST_DONE -> format != "Audio" && readProgress >= FINAL_STRETCH && readProgress < 1f
         LibraryFilter.FAVORITES -> isFavorite
         LibraryFilter.EPUB -> format == "EPUB"
         LibraryFilter.PDF -> format == "PDF"

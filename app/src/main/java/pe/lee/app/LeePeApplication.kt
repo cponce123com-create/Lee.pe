@@ -33,7 +33,7 @@ class LeePeApplication : Application() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: android.database.sqlite.SQLiteException) {
-                android.util.Log.e("LeePeTts", "Progress save failed", error)
+                android.util.Log.e("LeePeTts", "Progress save failed (" + error.javaClass.simpleName + ")")
             }
         }
     }
@@ -47,7 +47,7 @@ class LeePeApplication : Application() {
                     container.settings.apply(SettingsRepository.Store.LIBRARY) { remove(legacyKey) }
                 }
             } catch (error: android.database.sqlite.SQLiteException) {
-                android.util.Log.e("LeePePdf", "Progress save failed", error)
+                android.util.Log.e("LeePePdf", "Progress save failed (" + error.javaClass.simpleName + ")")
             }
         }
     }
