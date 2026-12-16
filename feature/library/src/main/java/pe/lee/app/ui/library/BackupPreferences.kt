@@ -57,37 +57,28 @@ internal fun bookPreferences(book: BookEntity, library: Map<String, *>, position
     return extras
 }
 
-internal fun SettingsRepository.Editor.restorePreferences(settings: JSONObject, localUri: String, currentSettings: Map<String, *>) {
-    fun setIfAbsent(key: String, write: () -> Unit) {
-        if (key + localUri !in currentSettings && settings.has(key) && !settings.isNull(key)) {
-            write()
+/** Rebind only absent keys. Preserve explicit local values, including false and zero. */
+internal fun missingReaderSettings(settings: JSONObject, uri: String, current: Map<String, *>): Map<String, Any> = buildMap {
+    for ((prefix, valid) in preferenceRules) {
+        val key = prefix + uri
+        val value = settings.opt(prefix) ?: continue
+        if (key in current || !valid(value)) continue
+        val typed = when (prefix) {
+            "pdf-rotation:" -> (value as Number).toInt()
+            "reader-brightness:", "pdf-zoom:", "audio-speed:", "tts-speed:" -> (value as Number).toFloat()
+            else -> value
         }
+        put(key, typed)
     }
-    setIfAbsent("epub-preferences:") {
-        putString("epub-preferences:$localUri", settings.getString("epub-preferences:"))
-    }
-    setIfAbsent("reader-brightness:") {
-        putFloat("reader-brightness:$localUri", settings.getDouble("reader-brightness:").toFloat().coerceIn(-1f, 1f))
-    }
-    setIfAbsent("keep-screen-on:") {
-        putBoolean("keep-screen-on:$localUri", settings.getBoolean("keep-screen-on:"))
-    }
-    setIfAbsent("audio-speed:") {
-        putFloat("audio-speed:$localUri", settings.getDouble("audio-speed:").toFloat())
-    }
-    setIfAbsent("tts-speed:") {
-        putFloat("tts-speed:$localUri", settings.getDouble("tts-speed:").toFloat())
-    }
-    setIfAbsent("tts-voice:") {
-        putString("tts-voice:$localUri", settings.getString("tts-voice:"))
-    }
-    setIfAbsent("pdf-zoom:") {
-        putFloat("pdf-zoom:$localUri", settings.getDouble("pdf-zoom:").toFloat())
-    }
-    setIfAbsent("pdf-rotation:") {
-        putInt("pdf-rotation:$localUri", settings.getInt("pdf-rotation:"))
-    }
-    setIfAbsent("pdf-continuous:") {
-        putBoolean("pdf-continuous:$localUri", settings.getBoolean("pdf-continuous:"))
+}
+
+internal fun SettingsRepository.Editor.restorePreferences(settings: JSONObject, localUri: String, currentSettings: Map<String, *>) {
+    missingReaderSettings(settings, localUri, currentSettings).forEach { (key, value) ->
+        when (value) {
+            is String -> putString(key, value)
+            is Boolean -> putBoolean(key, value)
+            is Int -> putInt(key, value)
+            is Float -> putFloat(key, value)
+        }
     }
 }

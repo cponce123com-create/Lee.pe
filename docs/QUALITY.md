@@ -79,4 +79,4 @@ suprimidas tras cada revisión.
 
 El artefacto de Actions `runtime-inventory` contiene `bom.json` y `review.txt`. Se registran los artefactos Maven externos resueltos para release y sus hashes SHA-256. Los nombres de licencia provienen de los POM disponibles en la caché. Verificar también licencias heredadas, recursos, binarios embebidos y textos de atribución. El listado por sí solo no acredita cumplimiento.
 
-En cada integración se exige el informe de los seis módulos. Para App y Library se conserva como mínimo la proporción de líneas cubiertas de la ejecución 49665963397. Para los demás módulos se exige su meta. La publicación sigue exigiendo todas las metas de Kover.
+En cada integración se exige el informe de los seis módulos. Para App y Library se conserva como mínimo la proporción de líneas cubiertas de la ejecución 49712274776. Para los demás módulos se exige su meta. La publicación sigue exigiendo todas las metas de Kover.

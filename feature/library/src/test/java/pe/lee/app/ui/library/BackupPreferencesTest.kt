@@ -14,6 +14,33 @@ class BackupPreferencesTest {
     private val empty = emptyMap<String, Any>()
 
     @Test
+    fun relinkedSettingsKeepTypedValuesAndNeverReplaceLocalChoices() {
+        val uri = "content://folder/new:book"
+        val source = JSONObject()
+            .put("pdf-rotation:", 270.0)
+            .put("pdf-zoom:", 2.5)
+            .put("pdf-continuous:", true)
+            .put("reader-brightness:", .7)
+            .put("keep-screen-on:", false)
+            .put("epub-preferences:", "{}")
+            .put("tts-voice:", "es-PE")
+            .put("tts-speed:", 1)
+            .put("audio-speed:", 1.25)
+            .put("unrelated:", "ignore")
+        val local = mapOf("reader-brightness:$uri" to 0f, "pdf-continuous:$uri" to false)
+        val updates = missingReaderSettings(source, uri, local)
+        assertEquals(7, updates.size)
+        assertEquals(270, updates["pdf-rotation:$uri"])
+        assertEquals(2.5f, updates["pdf-zoom:$uri"])
+        assertEquals(false, updates["keep-screen-on:$uri"])
+        assertEquals("{}", updates["epub-preferences:$uri"])
+        assertEquals("es-PE", updates["tts-voice:$uri"])
+        assertEquals(1f, updates["tts-speed:$uri"])
+        assertEquals(1.25f, updates["audio-speed:$uri"])
+        assertEquals(empty, missingReaderSettings(source, uri, local + updates))
+    }
+
+    @Test
     fun acceptsAllQuarterTurnsAndZoomLimits() {
         for (angle in listOf(0, 90, 180, 270)) {
             for (zoom in listOf(1f, 1.25f, 2.875f, 3f)) {
