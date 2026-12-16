@@ -247,7 +247,27 @@ def verify_provider_paths(root=Path(__file__).resolve().parents[1]):
             raise RuntimeError(f"Unexpected sharing scope: {source}")
 
 
-def verify(apk: Path, variant: str) -> None:
+def verify_version(manifest: str, properties: str) -> dict:
+    expected = {}
+    for line in properties.splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() in ("versionName", "versionCode"):
+            if key.strip() in expected:
+                raise ValueError("Ambiguous app version")
+            expected[key.strip()] = value.strip()
+    code = expected.get("versionCode", "")
+    if not code.isascii() or not code.isdecimal() or not 1 <= int(code) <= 2_100_000_000:
+        raise ValueError("Invalid Android versionCode")
+    if not expected.get("versionName"):
+        raise ValueError("Missing versionName")
+    root = ET.fromstring(manifest)
+    for key, value in expected.items():
+        if root.get(ANDROID + key) != value:
+            raise ValueError(f"Packaged {key} does not match version.properties")
+    return {"versionName": expected["versionName"], "versionCode": int(code)}
+
+
+def verify(apk: Path, variant: str) -> dict:
     verify_provider_paths()
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
     analyzer = sdk / "cmdline-tools/latest/bin/apkanalyzer"
@@ -255,6 +275,8 @@ def verify(apk: Path, variant: str) -> None:
         [str(analyzer), "manifest", "print", str(apk)], text=True
     )
     package = verify_manifest(manifest, variant)
+    version_file = Path(__file__).resolve().parents[1] / "version.properties"
+    version = verify_version(manifest, version_file.read_text(encoding="utf-8"))
 
     with zipfile.ZipFile(apk) as archive:
         marker = b"Lpe/lee/feature/sharecard/navigation/ShareCardActivity;"
@@ -268,6 +290,7 @@ def verify(apk: Path, variant: str) -> None:
         f"APK verified: {apk.name}; package={package}; quote cards present; "
         "no prohibited permissions; backup disabled; app components restricted"
     )
+    return version
 
 
 if __name__ == "__main__":

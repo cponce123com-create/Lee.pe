@@ -120,8 +120,6 @@ class AudioPlayerActivity : ComponentActivity() {
             if (controllerFuture !== future || isFinishing || isDestroyed) return@addListener
             try {
                 val controller = future.get()
-                controllerState.value = controller
-                audioViewModel.attach(controller)
                 val mediaId = uri.toString()
                 if (controller.currentMediaItem?.mediaId != mediaId) {
                     val item = MediaItem.Builder()
@@ -139,6 +137,8 @@ class AudioPlayerActivity : ComponentActivity() {
                     controller.prepare()
                     controller.play()
                 }
+                audioViewModel.attach(controller, mediaId)
+                controllerState.value = controller
             } catch (_: Exception) {
                 connectionError.value = getString(R.string.audio_connection_failed)
                 audioViewModel.showError(connectionError.value)
@@ -153,6 +153,16 @@ class AudioPlayerActivity : ComponentActivity() {
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        audioViewModel?.setVisible(true)
+    }
+
+    override fun onStop() {
+        audioViewModel?.setVisible(false)
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -198,6 +208,10 @@ private fun AudioPlayerScreen(
     val speeds = audioSpeeds
     val context = LocalContext.current
     var sleepTimerMenuExpanded by remember(controller) { mutableStateOf(false) }
+
+    LaunchedEffect(playerState.replaced) {
+        if (playerState.replaced) onClose()
+    }
 
     LaunchedEffect(playerState.positionMs, scrubbing) {
         if (!scrubbing) sliderPosition = playerState.positionMs.toFloat()
@@ -281,7 +295,7 @@ private fun AudioPlayerScreen(
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     IconButton(enabled = controller != null, onClick = {
-                        viewModel.seekTo((playerState.positionMs - 10_000L).coerceAtLeast(0L))
+                        viewModel.seekTo(skipAudio(playerState.positionMs, playerState.durationMs, forward = false))
                     }) {
                         Icon(
                             Icons.Default.Replay10,
@@ -309,8 +323,7 @@ private fun AudioPlayerScreen(
                         )
                     }
                     IconButton(enabled = controller != null, onClick = {
-                        val target = playerState.positionMs + 10_000L
-                        viewModel.seekTo(if (playerState.durationMs > 0L) target.coerceAtMost(playerState.durationMs) else target)
+                        viewModel.seekTo(skipAudio(playerState.positionMs, playerState.durationMs, forward = true))
                     }) {
                         Icon(
                             Icons.Default.Forward10,

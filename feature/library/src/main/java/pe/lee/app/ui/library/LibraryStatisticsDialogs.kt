@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +51,22 @@ private fun formatReadingDuration(context: Context, seconds: Long): String {
     }
 }
 
+private fun libraryCounts(books: List<LocalBook>): Triple<Int, Int, Int> {
+    var reading = 0
+    var completed = 0
+    var favorites = 0
+    for (book in books) {
+        if (book.isFavorite) favorites++
+        if (book.format == "Audio") continue
+        if (book.readProgress >= 1f) {
+            completed++
+        } else if (book.readProgress > 0f) {
+            reading++
+        }
+    }
+    return Triple(reading, completed, favorites)
+}
+
 @Composable
 internal fun LibraryStatisticsDialogs(
     books: List<LocalBook>,
@@ -67,11 +84,9 @@ internal fun LibraryStatisticsDialogs(
 ) {
     if (showLibraryStats.value) {
         val today = java.time.LocalDate.now()
-        val history = androidx.compose.runtime.remember(readingDayKeys, today) { readingCalendar(readingDayKeys, today) }
-        val currentStreak = calculateReadingStreak(readingDayKeys, System.currentTimeMillis())
-        val readingCount = books.count { it.format != "Audio" && it.readProgress > 0f && it.readProgress < 1f }
-        val completedCount = books.count { it.format != "Audio" && it.readProgress >= 1f }
-        val favoriteCount = books.count { it.isFavorite }
+        val history = remember(readingDayKeys, today) { readingCalendar(readingDayKeys, today) }
+        val currentStreak = remember(readingDayKeys, today) { streakThrough(readingDayKeys, today) }
+        val (readingCount, completedCount, favoriteCount) = remember(books) { libraryCounts(books) }
         AlertDialog(
             onDismissRequest = { showLibraryStats.value = false },
             title = { Text(stringResource(R.string.library_statistics_title)) },

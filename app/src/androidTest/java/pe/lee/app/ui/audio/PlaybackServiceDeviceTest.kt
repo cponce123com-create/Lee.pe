@@ -77,6 +77,7 @@ class PlaybackServiceDeviceTest {
                     while (AudioProgressStore.get(app, id) != 2_000L) delay(50)
                 }
                 assertEquals(id, player.currentMediaItem?.mediaId)
+                verifyPausedControls(player, id)
                 player.clearMediaItems()
                 withTimeout(10_000L) {
                     while (player.currentMediaItem != null) delay(50)
@@ -88,6 +89,33 @@ class PlaybackServiceDeviceTest {
                 MediaController.releaseFuture(future)
             }
         }
+    }
+
+    private suspend fun verifyPausedControls(player: MediaController, id: String) {
+        val model = AudioPlayerViewModel()
+        try {
+            model.setVisible(true)
+            model.attach(player, id)
+            model.setVisible(false)
+            player.seekTo(1_000L)
+            withTimeout(10_000L) {
+                while (AudioProgressStore.get(app, id) != 1_000L) delay(50)
+            }
+            model.setVisible(true)
+            assertEquals(1_000L, model.state.value.positionMs)
+            val previousSpeed = player.playbackParameters.speed
+            model.attach(player, "content://other/book")
+            assertEquals(true, model.state.value.replaced)
+            model.seekTo(0L)
+            model.playPause()
+            model.setSpeed(2f)
+            assertEquals(1_000L, player.currentPosition)
+            assertEquals(false, player.playWhenReady)
+            assertEquals(previousSpeed, player.playbackParameters.speed, 0f)
+        } finally {
+            model.detach()
+        }
+        assertEquals(AudioPlayerState(), model.state.value)
     }
 
     private fun silentWav(): ByteArray {

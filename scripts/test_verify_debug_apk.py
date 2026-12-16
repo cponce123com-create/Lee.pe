@@ -1,7 +1,7 @@
 """Unit tests for the APK manifest policy."""
 import unittest
 
-from verify_debug_apk import verify_manifest
+from verify_debug_apk import verify_manifest, verify_version
 
 
 BASE_MANIFEST = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -271,6 +271,27 @@ class VerifyApkManifestTest(unittest.TestCase):
             xml = ElementTree.ElementTree(ElementTree.fromstring(f"<paths>{path}</paths>"))
             with patch("verify_debug_apk.ET.parse", return_value=xml), self.assertRaises(RuntimeError):
                 verify_provider_paths()
+
+
+class PackageVersionTest(unittest.TestCase):
+    manifest = BASE_MANIFEST.replace('<manifest ', '<manifest android:versionCode="19" android:versionName="1.2.3" ')
+
+    def test_matches_packaged_version(self):
+        self.assertEqual(
+            {"versionCode": 19, "versionName": "1.2.3"},
+            verify_version(self.manifest, "# app\nversionName=1.2.3\r\nversionCode=19\n"),
+        )
+
+    def test_rejects_stale_or_missing_package_metadata(self):
+        properties = "versionName=1.2.3\nversionCode=19"
+        for manifest in [BASE_MANIFEST, self.manifest.replace("19", "18"), self.manifest.replace("1.2.3", "1.2.2")]:
+            with self.subTest(manifest=manifest), self.assertRaises(ValueError):
+                verify_version(manifest, properties)
+
+    def test_invalid_or_duplicate_version_is_rejected(self):
+        for code in ["0", "-1", "2100000001", "19.0", "", "19\nversionCode=19"]:
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                verify_version(self.manifest, "versionName=1.2.3\nversionCode=" + code)
 
 
 if __name__ == "__main__":

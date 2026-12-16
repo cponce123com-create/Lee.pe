@@ -29,9 +29,9 @@ private const val WRITING_URL = "writing-editor-url"
 
 internal fun writingAddress(value: String): String? {
     val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return null
-    if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.rawAuthority != uri.host) return null
-    if (uri.rawQuery != null || uri.rawFragment != null || !uri.rawPath.orEmpty().matches(Regex("[a-zA-Z0-9/_-]*"))) return null
-    return uri.toASCIIString()
+    val secure = uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.rawAuthority == uri.host
+    val plain = uri.rawQuery == null && uri.rawFragment == null && uri.rawPath.orEmpty().matches(Regex("[a-zA-Z0-9/_-]*"))
+    return uri.toASCIIString().takeIf { secure && plain }
 }
 
 @Composable
