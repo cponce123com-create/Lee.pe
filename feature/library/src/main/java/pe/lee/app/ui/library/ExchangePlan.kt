@@ -31,6 +31,7 @@ internal data class ExchangeReview(
     val unmatched: Int,
     val sender: String = "",
 ) {
+    val canPair = sender.isNotEmpty() && preview.targets.isNotEmpty()
     val titles = preview.archive.snapshot.books.associate { it.uri to it.title }
 
     fun selected(ids: Set<String>): LocalBackupSnapshot = preview.archive.snapshot.copy(annotations = additions.filter { it.id in ids })

@@ -429,4 +429,5 @@
     <string name="peer_off">Sync disabled. Backups remain enabled.</string>
     <string name="peer_enable">Sync future annotations from this device only for the books listed below. Unchecked existing notes are skipped. Local notes are never overwritten or deleted.</string>
     <string name="peer_start">Pair and add (%1$d)</string>
+    <string name="peer_progress">Advance linked EPUB and PDF books to newer progress without going backwards</string>
 </resources>

@@ -35,3 +35,16 @@ fun shouldRestorePosition(saved: BookEntity, local: BookEntity): Boolean {
     val unopened = local.lastOpenedAt == null && local.readProgress == 0f && saved.readProgress > 0f
     return !losesLocator && (newer || unopened)
 }
+
+/** Automatic sync never rewinds a reader or advances one from a stale or future timestamp. */
+fun shouldAdvanceReading(saved: BookEntity, local: BookEntity, now: Long): Boolean {
+    val opened = saved.lastOpenedAt ?: return false
+    val recent = opened > (local.lastOpenedAt ?: 0L) && opened <= now
+    val further = saved.readProgress in 0f..1f && saved.readProgress > local.readProgress
+    val usable = when (local.format) {
+        "EPUB" -> !saved.epubLocator.isNullOrBlank()
+        "PDF" -> saved.pdfPageIndex > local.pdfPageIndex
+        else -> false
+    }
+    return saved.format == local.format && recent && further && usable
+}

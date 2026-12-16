@@ -15,7 +15,6 @@ import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.data.repository.SettingsRepository.Store
 
 internal object AutomaticBackup {
-    private const val DEVICE = "backup-installation-id"
     private const val FOLDER = "auto-backup-folder"
     private const val SECRET = "auto-backup-secret"
     private const val LAST = "auto-backup-last"
@@ -114,7 +113,12 @@ internal object AutomaticBackup {
         check(preview.archive.exchangeFile == peer.name)
         val incoming = subscription.plan(preview)
         val next = subscription.advance(peer.created, incoming)
-        repo.syncAnnotations(incoming, preview.targets)
+        val progress = if (settings.getBoolean(Store.LIBRARY, SYNC_PROGRESS)) {
+            subscription.approvedBooks(preview)
+        } else {
+            emptySet()
+        }
+        repo.syncAnnotations(incoming, preview.targets, progress)
         next.persist(settings)
     }
 
@@ -136,14 +140,6 @@ internal object AutomaticBackup {
         }
     }
 
-    private fun deviceId(settings: SettingsRepository): String {
-        val stored = settings.getString(Store.LIBRARY, DEVICE)
-        if (stored != null) return stored
-        val id = UUID.randomUUID().toString()
-        check(settings.update(Store.LIBRARY) { putString(DEVICE, id) })
-        return id
-    }
-
     suspend fun exchange(context: Context, repo: LocalBackupRepository): Pair<Int, ExchangeReview?> = withContext(Dispatchers.IO) {
         lock.withLock {
             val settings = SettingsRepository(context)
@@ -157,7 +153,8 @@ internal object AutomaticBackup {
             val review = peer?.let {
                 val file = DocumentsContract.buildDocumentUriUsingTree(tree, it.document)
                 val preview = LocalLibraryBackup.preview(context, file, repo, password, encryptedOnly = true)
-                reviewExchange(preview, it.created, repo.allAnnotations()).copy(sender = it.sender)
+                val sender = if (preview.archive.exchangeFile == it.name) it.sender else ""
+                reviewExchange(preview, it.created, repo.allAnnotations()).copy(sender = sender)
             }
             adjusted to review
         }
@@ -172,4 +169,14 @@ internal object AutomaticBackup {
             ?: throw IOException("Backup unavailable")
         return LocalLibraryBackup.save(context, file, repo, password, verify = true, exchangeFile = name)
     }
+}
+
+private const val DEVICE = "backup-installation-id"
+
+private fun deviceId(settings: SettingsRepository): String {
+    val stored = settings.getString(Store.LIBRARY, DEVICE)
+    if (stored != null) return stored
+    val id = UUID.randomUUID().toString()
+    check(settings.update(Store.LIBRARY) { putString(DEVICE, id) })
+    return id
 }

@@ -41,6 +41,7 @@ internal fun ExchangeControls(context: Context, repo: LocalBackupRepository, bus
     if (!AutomaticBackup.enabled(settings)) return
     val paired = NoteSubscription.enabled(settings)
     if (paired) {
+        ProgressOption(settings, working)
         TextButton(
             enabled = !working,
             onClick = {
@@ -124,7 +125,7 @@ private fun ExchangeDialog(
                         ),
                     )
                 }
-                if (!paired && review.preview.targets.isNotEmpty()) {
+                if (!paired && review.canPair) {
                     item { PairOption(automatic, busy) { automatic = it } }
                     if (automatic) {
                         items(review.preview.targets.keys.toList()) { uri ->
@@ -170,5 +171,20 @@ private fun PairOption(automatic: Boolean, busy: Boolean, update: (Boolean) -> U
     ) {
         Checkbox(automatic, onCheckedChange = null, enabled = !busy)
         Text(stringResource(R.string.peer_enable))
+    }
+}
+
+@Composable
+private fun ProgressOption(settings: SettingsRepository, busy: Boolean) {
+    var enabled by remember { mutableStateOf(settings.getBoolean(SettingsRepository.Store.LIBRARY, SYNC_PROGRESS)) }
+    Row(
+        Modifier.fillMaxWidth().toggleable(enabled, enabled = !busy, role = Role.Checkbox) {
+            enabled = it
+            settings.apply(SettingsRepository.Store.LIBRARY) { putBoolean(SYNC_PROGRESS, enabled) }
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(enabled, onCheckedChange = null, enabled = !busy)
+        Text(stringResource(R.string.peer_progress))
     }
 }

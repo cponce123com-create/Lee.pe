@@ -45,9 +45,23 @@ interface LocalBackupDao {
 
     /** Manual, additive transfer. Never propagate edits or deletions from another device. */
     @Transaction
-    suspend fun syncAnnotations(snapshot: LocalBackupSnapshot, expected: Map<String, BackupTarget>): AnnotationSyncReport {
-        val targets = LocalBackupMatcher(allBooks()).plan(snapshot.books).backupTargets()
+    suspend fun syncAnnotations(
+        snapshot: LocalBackupSnapshot,
+        expected: Map<String, BackupTarget>,
+        progress: Set<String> = emptySet(),
+    ): AnnotationSyncReport {
+        val matches = LocalBackupMatcher(allBooks()).plan(snapshot.books)
+        val targets = matches.backupTargets()
         if (targets != expected) throw BackupTargetsChangedException()
+        if (progress.isNotEmpty()) {
+            val now = System.currentTimeMillis()
+            for (book in snapshot.books) {
+                val local = matches[book.uri] ?: continue
+                if (book.uri in progress && shouldAdvanceReading(book, local, now)) {
+                    updateReadingPosition(local.uri, book.epubLocator, book.pdfPageIndex, book.readProgress, book.lastOpenedAt)
+                }
+            }
+        }
         var added = 0
         var unchanged = 0
         var conflicts = 0
