@@ -247,4 +247,9 @@
     <string name="pdf_ocr_empty">No se encontró texto. Prueba con otra página.</string>
     <string name="pdf_ocr_failed">No se pudo reconocer esta página. Vuelve a intentarlo.</string>
     <string name="pdf_ocr_partial">Texto largo. Usar los primeros %1$d caracteres</string>
+    <string name="lookup_external">Otras apps…</string>
+    <string name="lookup_word">Consultar «%1$s»</string>
+    <string name="lookup_fragment">Traducir fragmento (hasta 8000 caracteres)</string>
+    <string name="lookup_notice">La app que elijas recibirá el texto y podría enviarlo a internet.</string>
+    <string name="lookup_missing">No hay una app compatible disponible.</string>
 </resources>

@@ -107,6 +107,7 @@ internal fun LibraryStatisticsDialogs(
                     LibraryStatisticRow(stringResource(R.string.stats_month_days), history.month)
                     LibraryStatisticRow(stringResource(R.string.stats_year_days), history.year)
                     LibraryStatisticRow(stringResource(R.string.stats_best_streak), history.longest)
+                    ReadingChallenge(history.year, history.longest)
                     Text(stringResource(R.string.reading_daily_goal, dailyGoalMinutes.value))
                     LinearProgressIndicator(
                         progress = { (todaySeconds.toFloat() / (dailyGoalMinutes.value * 60f)).coerceIn(0f, 1f) },
@@ -199,4 +200,14 @@ internal fun LibraryStatisticsDialogs(
             },
         )
     }
+}
+
+private val milestones = listOf(7, 30, 60, 100, 180, 365)
+
+@Composable
+private fun ReadingChallenge(days: Int, streak: Int) {
+    val goal = milestones.firstOrNull { it > days } ?: milestones.last()
+    Text(stringResource(R.string.year_challenge, days, goal))
+    LinearProgressIndicator(progress = { days.toFloat() / goal })
+    milestones.filter { it <= streak }.forEach { Text(stringResource(R.string.streak_badge, it)) }
 }

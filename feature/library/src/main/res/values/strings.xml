@@ -430,4 +430,16 @@
     <string name="peer_enable">Sincronizar futuras anotaciones de este dispositivo solo en los libros de la lista. Las notas actuales sin marcar quedan fuera. No se borran ni reemplazan tus notas.</string>
     <string name="peer_start">Vincular y añadir (%1$d)</string>
     <string name="peer_progress">Avanzar al progreso más reciente de EPUB y PDF vinculados, sin retroceder</string>
+    <string name="parallel_open">Comparar con otro TXT</string>
+    <string name="parallel_shift">Desfase de párrafos %1$d</string>
+    <string name="parallel_stop">Quitar comparación</string>
+    <string name="study_review">Repasar tarjetas</string>
+    <string name="study_topics">Mapa de temas</string>
+    <string name="review_done">Sin tarjetas pendientes. Añade una nota a una cita para repasarla aquí.</string>
+    <string name="review_yes">Lo recordé · Días hasta el repaso %1$d</string>
+    <string name="review_no">Volver a estudiar en %1$d día</string>
+    <string name="review_show">Mostrar respuesta</string>
+    <string name="topic_help">Conecta citas con #etiquetas en las notas. Toca un tema para ver sus libros y conexiones.</string>
+    <string name="year_challenge">Reto anual · %1$d de %2$d días de lectura</string>
+    <string name="streak_badge">★ Racha conseguida de %1$d días</string>
 </resources>

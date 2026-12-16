@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -70,17 +70,17 @@ internal fun readPlainText(input: InputStream): List<String> {
 }
 
 @Composable
-internal fun rememberOpenText(): () -> Unit {
+private fun textPicker(onRead: (List<String>) -> Unit): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var blocks by remember { mutableStateOf(emptyList<String>()) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && uri.scheme == "content") {
             scope.launch {
                 try {
-                    blocks = withContext(Dispatchers.IO) {
+                    val loaded = withContext(Dispatchers.IO) {
                         requireNotNull(context.contentResolver.openInputStream(uri)).use(::readPlainText)
                     }
+                    onRead(loaded)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -89,37 +89,86 @@ internal fun rememberOpenText(): () -> Unit {
             }
         }
     }
+    return { picker.launch(arrayOf("text/plain")) }
+}
+
+internal fun paragraphs(blocks: List<String>): List<String> =
+    blocks.joinToString("").lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
+
+@Composable
+internal fun rememberOpenText(): () -> Unit {
+    var blocks by remember { mutableStateOf(emptyList<String>()) }
+    var second by remember { mutableStateOf(emptyList<String>()) }
+    var offset by remember { mutableIntStateOf(0) }
+    val open = textPicker {
+        blocks = it
+        second = emptyList()
+    }
+    val compare = textPicker {
+        second = paragraphs(it)
+        offset = 0
+    }
     if (blocks.isNotEmpty()) {
         var size by remember { mutableIntStateOf(0) }
         Dialog(onDismissRequest = { blocks = emptyList() }) {
             Surface(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp)) {
                     TextButton(onClick = { blocks = emptyList() }) { Text(stringResource(R.string.action_close)) }
-                    Row {
-                        val smaller = stringResource(R.string.txt_smaller)
-                        val larger = stringResource(R.string.txt_larger)
-                        TextButton(
-                            enabled = size > 0,
-                            modifier = Modifier.semantics { contentDescription = smaller },
-                            onClick = { size-- },
-                        ) { Text("A−") }
-                        TextButton(
-                            enabled = size < textSizes.lastIndex,
-                            modifier = Modifier.semantics { contentDescription = larger },
-                            onClick = { size++ },
-                        ) { Text("A+") }
+                    LazyRow {
+                        item {
+                            TextButton(onClick = { if (second.isEmpty()) compare() else second = emptyList() }) {
+                                Text(stringResource(if (second.isEmpty()) R.string.parallel_open else R.string.parallel_stop))
+                            }
+                        }
+                        item { SizeButtons(size) { size = it } }
+                    }
+                    val first = remember(blocks, second) { if (second.isEmpty()) blocks else paragraphs(blocks) }
+                    if (second.isNotEmpty()) {
+                        Row {
+                            TextButton(onClick = { offset-- }, enabled = offset > -first.lastIndex) { Text("−") }
+                            Text(stringResource(R.string.parallel_shift, offset))
+                            TextButton(onClick = { offset++ }, enabled = offset < second.lastIndex) { Text("+") }
+                        }
                     }
                     val font = textSizes[size].sp
                     LazyColumn(Modifier.fillMaxWidth()) {
-                        items(blocks) { block ->
-                            SelectionContainer { Text(block, fontSize = font, lineHeight = font * TEXT_LINE_SPACING) }
+                        val start = minOf(0, -offset).takeIf { second.isNotEmpty() } ?: 0
+                        val end = if (second.isEmpty()) first.size else maxOf(first.size, second.size - offset)
+                        items(end - start) { index ->
+                            Row(Modifier.fillMaxWidth()) {
+                                val left = first.getOrNull(index + start).orEmpty()
+                                val right = second.getOrNull(index + start + offset).orEmpty()
+                                for (text in if (second.isEmpty()) listOf(left) else listOf(left, right)) {
+                                    SelectionContainer(Modifier.weight(1f).padding(4.dp)) {
+                                        Text(text, fontSize = font, lineHeight = font * TEXT_LINE_SPACING)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
-    return { picker.launch(arrayOf("text/plain")) }
+    return open
+}
+
+@Composable
+private fun SizeButtons(size: Int, update: (Int) -> Unit) {
+    Row {
+        val smaller = stringResource(R.string.txt_smaller)
+        val larger = stringResource(R.string.txt_larger)
+        TextButton(
+            enabled = size > 0,
+            modifier = Modifier.semantics { contentDescription = smaller },
+            onClick = { update(size - 1) },
+        ) { Text("A−") }
+        TextButton(
+            enabled = size < textSizes.lastIndex,
+            modifier = Modifier.semantics { contentDescription = larger },
+            onClick = { update(size + 1) },
+        ) { Text("A+") }
+    }
 }
 
 internal fun Context.openExternal(intent: Intent) {
