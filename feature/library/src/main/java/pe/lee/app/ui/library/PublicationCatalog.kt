@@ -23,9 +23,9 @@ private fun validateNesting(raw: String) {
             char == '\\' && quoted -> escaped = true
             char == '"' -> quoted = !quoted
             quoted -> Unit
-            char == '{' || char == '[' -> depth++
-            char == '}' || char == ']' -> depth--
-            char == '/' || char == '#' || char == '\'' -> error("Invalid JSON token")
+            char in "{[" -> depth++
+            char in "}]" -> depth--
+            char in "/#'" -> error("Invalid JSON token")
         }
         require(depth in 0..MAX_JSON_DEPTH)
     }
@@ -55,13 +55,17 @@ private fun MutableList<CatalogLink>.addPublications(publications: JSONArray?) {
     for (index in 0 until publications.length()) {
         val book = publications.optJSONObject(index) ?: continue
         val title = publicationTitle(book.optJSONObject("metadata")?.opt("title"))
-        val links = book.optJSONArray("links") ?: continue
-        for (pos in 0 until links.length()) {
-            val link = links.optJSONObject(pos) ?: continue
-            val href = link.opt("href") as? String ?: continue
-            if (acquisitionRelation(link.opt("rel")) && acquisitionHost(href) != null) {
-                add(CatalogLink(title, href))
-            }
+        val links = book.optJSONArray("links")
+        links?.let { addLinks(it, title) }
+    }
+}
+
+private fun MutableList<CatalogLink>.addLinks(links: JSONArray, title: String) {
+    for (pos in 0 until links.length()) {
+        val link = links.optJSONObject(pos) ?: continue
+        val href = link.opt("href") as? String
+        if (href != null && acquisitionRelation(link.opt("rel")) && acquisitionHost(href) != null) {
+            add(CatalogLink(title, href))
         }
     }
 }

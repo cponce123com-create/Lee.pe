@@ -42,7 +42,11 @@ private fun parseBookXml(raw: String, root: String, read: (XmlPullParser) -> Uni
     require(parser.nextTag() == XmlPullParser.START_TAG && parser.name == root)
     var closed = false
     while (parser.next() != XmlPullParser.END_DOCUMENT) {
-        require(!closed && parser.depth <= MAX_DEPTH)
+        if (closed) {
+            require(parser.eventType == XmlPullParser.TEXT && parser.isWhitespace)
+            continue
+        }
+        require(parser.depth <= MAX_DEPTH)
         closed = parser.eventType == XmlPullParser.END_TAG && parser.depth == 1 && parser.name == root
         read(parser)
     }
