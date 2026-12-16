@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Circle
@@ -404,7 +405,9 @@ internal fun PdfReaderDialogs(
             onDismissRequest = { showSelectionDialog = false },
             title = { Text(stringResource(R.string.pdf_selected_text_title, selectedPdfPage + 1)) },
             text = {
-                Text(selectedPdfText.orEmpty(), Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()))
+                SelectionContainer {
+                    Text(selectedPdfText.orEmpty(), Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()))
+                }
             },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
