@@ -67,6 +67,23 @@ class BackupRestoreDeviceTest {
     }
 
     @Test
+    fun backupCredentialSurvivesReopeningOnlyInItsOwnFolderUntilDisabled() {
+        val alias = "test-backup-$key"
+        val credential = BackupCredential(alias)
+        val folder = "content://example/tree/one"
+        val password = "respaldo de prueba 📖"
+        val token = try {
+            val wrapped = credential.protect(password, folder)
+            assertEquals(password, BackupCredential(alias).unlock(wrapped, folder))
+            assertTrue(runCatching { credential.unlock(wrapped, folder + "2") }.isFailure)
+            wrapped
+        } finally {
+            credential.clear()
+        }
+        assertTrue(runCatching { credential.unlock(token, folder) }.isFailure)
+    }
+
+    @Test
     fun annotationTransferKeepsLocalChangesAndDoesNotRestoreOtherData() = scenario { _ ->
         withDatabase { db ->
             db.bookDao().insertAll(listOf(local))
@@ -101,7 +118,7 @@ class BackupRestoreDeviceTest {
             }
             settings.update(Store.AUDIO_PROGRESS) { putLong(AudioProgressStore.positionKey(audio.uri), 4500L) }
             val source = LocalBackupRepository(db.localBackupDao())
-            assertEquals(0, LocalLibraryBackup.save(isolated, uri, source, password))
+            assertEquals(0, LocalLibraryBackup.save(isolated, uri, source, password, verify = true))
         }
         context.deleteDatabase(name)
         settings.update(Store.LIBRARY) { clear() }

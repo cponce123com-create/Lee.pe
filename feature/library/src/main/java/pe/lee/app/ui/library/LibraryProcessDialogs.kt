@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,6 +59,8 @@ internal fun LibraryProcessDialogs(
     onUnlockBackup: (Uri, String) -> Unit,
 ) {
     var importingScan by remember { mutableStateOf(false) }
+    val chooseFolder = rememberBackupFolder(context, backupBusy, backupRepository)
+    var automatic by remember { mutableStateOf(false) }
     var showExportPassword by remember { mutableStateOf(false) }
     var exportPassword by remember { mutableStateOf("") }
     var confirmExportPassword by remember { mutableStateOf("") }
@@ -159,7 +163,12 @@ internal fun LibraryProcessDialogs(
             onDismissRequest = { if (!backupBusy.value) showBackupOptions.value = false },
             title = { Text(stringResource(R.string.backup_local_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AutomaticBackupControls(context, backupBusy) {
+                        automatic = true
+                        showBackupOptions.value = false
+                        showExportPassword = true
+                    }
                     Text(stringResource(R.string.backup_description))
                     Text(
                         stringResource(R.string.backup_books_not_included),
@@ -173,6 +182,7 @@ internal fun LibraryProcessDialogs(
             },
             confirmButton = {
                 TextButton(enabled = !backupBusy.value, onClick = {
+                    automatic = false
                     showBackupOptions.value = false
                     showExportPassword = true
                 }) { Text(stringResource(R.string.backup_export)) }
@@ -200,7 +210,8 @@ internal fun LibraryProcessDialogs(
             },
             title = { Text(stringResource(R.string.backup_password_export_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (automatic) Text(stringResource(R.string.auto_backup_notice))
                     Text(stringResource(R.string.backup_password_guidance))
                     OutlinedTextField(
                         value = exportPassword,
@@ -227,12 +238,12 @@ internal fun LibraryProcessDialogs(
                 TextButton(
                     enabled = !backupBusy.value && exportPassword.length >= 8 && exportPassword == confirmExportPassword,
                     onClick = {
-                        onExportBackup(exportPassword)
+                        if (automatic) chooseFolder(exportPassword) else onExportBackup(exportPassword)
                         exportPassword = ""
                         confirmExportPassword = ""
                         showExportPassword = false
                     },
-                ) { Text(stringResource(R.string.backup_export)) }
+                ) { Text(stringResource(if (automatic) R.string.auto_backup_choose else R.string.backup_export)) }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -250,7 +261,7 @@ internal fun LibraryProcessDialogs(
             onDismissRequest = { if (!backupBusy.value) backupPasswordUri.value = null },
             title = { Text(stringResource(R.string.backup_password_import_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.backup_password_guidance))
                     OutlinedTextField(
                         value = importPassword,
