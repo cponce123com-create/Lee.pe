@@ -164,6 +164,7 @@ internal fun LibraryProcessDialogs(
             title = { Text(stringResource(R.string.backup_local_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ExchangeControls(context, backupRepository, backupBusy)
                     AutomaticBackupControls(context, backupBusy) {
                         automatic = true
                         showBackupOptions.value = false

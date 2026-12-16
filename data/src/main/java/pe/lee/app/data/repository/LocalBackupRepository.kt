@@ -9,6 +9,7 @@ import pe.lee.app.data.local.LocalBackupSnapshot
 class LocalBackupRepository(private val dao: LocalBackupDao) {
     suspend fun snapshot(): LocalBackupSnapshot = dao.snapshot()
     suspend fun allBooks(): List<BookEntity> = dao.allBooks()
+    suspend fun allAnnotations() = dao.allAnnotations()
     suspend fun syncAnnotations(snapshot: LocalBackupSnapshot, expected: Map<String, BackupTarget>) =
         dao.syncAnnotations(snapshot, expected)
 

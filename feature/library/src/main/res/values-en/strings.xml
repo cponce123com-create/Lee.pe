@@ -416,4 +416,13 @@
     <string name="auto_backup_ok">Automatic backup verified</string>
     <string name="auto_backup_failed">Unable to complete automatic backup. Check available space and folder permissions.</string>
     <string name="auto_backup_disabled">Automatic backup disabled. Existing copies are kept.</string>
+    <string name="exchange_notice">Use the same private folder and password on both devices. A complete encrypted backup will be saved. You can then select annotations from the latest backup from the other device.</string>
+    <string name="exchange_now">Exchange annotations</string>
+    <string name="exchange_no_peer">No compatible peer backup found. Let the folder sync and repeat the exchange on your other device.</string>
+    <string name="exchange_review">Review backup from %1$s</string>
+    <string name="exchange_summary">New %1$d · Identical %2$d · Conflicts %3$d · Unmatched %4$d. Check for matching editions. Conflicts keep the local version.</string>
+    <string name="exchange_add">Add selected (%1$d)</string>
+    <string name="exchange_done">Added %1$d · Conflicts kept local %2$d</string>
+    <string name="exchange_bookmark">Bookmark without text</string>
+    <string name="exchange_failed">Unable to open the other backup. Check the password and folder sync.</string>
 </resources>
