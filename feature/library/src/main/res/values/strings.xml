@@ -379,4 +379,6 @@
     <string name="notebook_empty">Sin resultados. Guarda una cita o cambia la búsqueda.</string>
     <string name="notebook_open">Ir al pasaje · %1$s</string>
     <string name="notebook_uncategorized">Sin colección</string>
+    <string name="notebook_daily">Redescubrir · Cita del día</string>
+    <string name="notebook_lost">Ubicación no disponible</string>
 </resources>

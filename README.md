@@ -242,3 +242,11 @@ Consulta el [índice completo de documentación](docs/README.md) para encontrar 
 ## Licencias
 
 El código de Lee.pe se distribuye bajo Apache License 2.0. Consulta [NOTICE](NOTICE) para las licencias y avisos de dependencias y recursos de terceros.
+
+## Cuaderno y navegación
+
+En Biblioteca abre ⋮ → **Mi cuaderno**. Busca por título, formato, cita o comentario y filtra por notas, citas y marcadores. La primera cita destacada cambia según el día. Toca una entrada para ir al pasaje del EPUB o a la página del PDF. El lector actualiza el progreso al navegar. Si la ubicación dejó de ser válida se intenta recuperar la posición guardada.
+
+En EPUB, después de saltar desde el índice, una búsqueda, una anotación o el selector de progreso, usa ⋮ → **Volver al pasaje anterior**. El historial conserva hasta veinte saltos durante la sesión. En la biblioteca, el filtro **Sin colección** permite encontrar libros aún pendientes de organizar.
+
+Consulta [privacidad y eliminación de datos](docs/PRIVACIDAD.md) y [cómo reportar problemas de seguridad](SECURITY.md).
