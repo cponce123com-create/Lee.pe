@@ -5,6 +5,7 @@ import pe.lee.app.data.local.LocalBackupSnapshot
 import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.data.repository.SettingsRepository.Store
 
+internal const val SYNC_PROGRESS = "peer-sync-reading-position"
 private const val PEER = "note-peer"
 private const val CURSOR = "note-peer-time"
 private const val BINDINGS = "note-peer-bindings"
@@ -22,6 +23,8 @@ internal fun LocalBackupPreview.syncBindings(): Map<String, String> {
 }
 
 internal data class NoteSubscription(val peer: String, val cursor: Long, val bindings: Set<String>, val seen: Set<String>) {
+    fun approvedBooks(preview: LocalBackupPreview): Set<String> = preview.syncBindings().filterValues { it in bindings }.keys
+
     fun plan(preview: LocalBackupPreview): LocalBackupSnapshot {
         val current = preview.syncBindings()
         val incoming = preview.archive.snapshot
@@ -67,6 +70,7 @@ internal data class NoteSubscription(val peer: String, val cursor: Long, val bin
 }
 
 internal fun SettingsRepository.Editor.clearNoteSubscription() {
+    remove(SYNC_PROGRESS)
     remove(PEER)
     remove(CURSOR)
     remove(BINDINGS)

@@ -429,4 +429,5 @@
     <string name="peer_off">Sincronización desactivada. Los respaldos siguen activos.</string>
     <string name="peer_enable">Sincronizar futuras anotaciones de este dispositivo solo en los libros de la lista. Las notas actuales sin marcar quedan fuera. No se borran ni reemplazan tus notas.</string>
     <string name="peer_start">Vincular y añadir (%1$d)</string>
+    <string name="peer_progress">Avanzar al progreso más reciente de EPUB y PDF vinculados, sin retroceder</string>
 </resources>
