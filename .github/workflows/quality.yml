@@ -90,9 +90,19 @@ jobs:
 
   benchmarks:
     strategy:
+      max-parallel: 2
       fail-fast: false
       matrix:
-        suite: [LibraryBenchmarks, PageTurnBenchmark]
+        # Transfer a single set of Perfetto traces per emulator.
+        include:
+          - suite: startupCold
+            selector: 'LibraryBenchmarks#startupCold'
+          - suite: libraryScroll
+            selector: 'LibraryBenchmarks#libraryScroll'
+          - suite: epubOpen
+            selector: 'LibraryBenchmarks#epubOpen'
+          - suite: PageTurnBenchmark
+            selector: PageTurnBenchmark
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -124,7 +134,7 @@ jobs:
           disable-animations: false
           script: |
             adb shell settings put global animator_duration_scale 1
-            ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g -PenableBenchmarks=true -Pandroid.testInstrumentationRunnerArguments.class=pe.lee.benchmark.${{ matrix.suite }} -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR :benchmark:connectedBenchmarkAndroidTest
+            ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx2g -PenableBenchmarks=true -Pandroid.testInstrumentationRunnerArguments.class=pe.lee.benchmark.${{ matrix.selector }} -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR :benchmark:connectedBenchmarkAndroidTest
       - name: Upload benchmark results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

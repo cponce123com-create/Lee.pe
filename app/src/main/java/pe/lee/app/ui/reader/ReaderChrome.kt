@@ -91,6 +91,8 @@ internal fun ReaderChrome(
     contents: List<TocEntry>,
     searchPublication: Publication?,
     onBack: () -> Unit,
+    canReturn: Boolean,
+    onReturn: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onSelectContent: (Link) -> Unit,
@@ -308,6 +310,16 @@ internal fun ReaderChrome(
                         expanded = showActionsMenu,
                         onDismissRequest = { showActionsMenu = false },
                     ) {
+                        if (canReturn) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.reader_return_to_passage)) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
+                                onClick = {
+                                    showActionsMenu = false
+                                    onReturn()
+                                },
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.reader_search_book)) },
                             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },

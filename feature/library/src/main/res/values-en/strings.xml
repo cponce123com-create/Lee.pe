@@ -379,4 +379,6 @@
     <string name="notebook_empty">No results. Save a quote or change your search.</string>
     <string name="notebook_open">Open passage · %1$s</string>
     <string name="notebook_uncategorized">Unassigned</string>
+    <string name="notebook_daily">Rediscover · Quote of the day</string>
+    <string name="notebook_lost">Location unavailable</string>
 </resources>

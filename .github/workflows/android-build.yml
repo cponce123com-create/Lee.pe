@@ -48,6 +48,7 @@ jobs:
         run: |
           python scripts/test_verify_release_signing.py
           python scripts/test_coverage_summary.py
+          python scripts/test_runtime_inventory.py
           bash scripts/test_ci_guards.sh
           python scripts/verify_exception_resources.py
 
@@ -127,6 +128,20 @@ jobs:
         with:
           name: coverage-goals
           path: '**/build/reports/kover/'
+          retention-days: 30
+
+      - name: Require complete coverage reports and prevent baseline regressions
+        run: python3 scripts/coverage_summary.py --check
+
+      - name: Inventory resolved release libraries and declared licenses
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache -I scripts/runtime-inventory.gradle :app:runtimeInventory
+          python3 scripts/runtime_inventory.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-inventory
+          path: build/reports/runtime/
+          if-no-files-found: error
           retention-days: 30
 
   instrumentation:

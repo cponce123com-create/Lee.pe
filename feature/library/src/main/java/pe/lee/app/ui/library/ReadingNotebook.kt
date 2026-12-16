@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -40,35 +41,12 @@ import pe.lee.core.domain.LocalTextLimits
 import pe.lee.core.domain.ReaderAnnotation
 import pe.lee.feature.library.R
 
-internal enum class NotebookFilter(val label: Int) {
-    ALL(R.string.library_filter_all),
-    NOTES(R.string.notebook_notes),
-    CITATIONS(R.string.notebook_quotes),
-    MARKS(R.string.notebook_marks),
-    ;
-
-    fun includes(entry: ReaderAnnotation): Boolean = when (this) {
-        ALL -> true
-        NOTES -> !entry.noteText.isNullOrBlank()
-        CITATIONS -> !entry.selectedText.isNullOrBlank()
-        MARKS -> entry.kind == "BOOKMARK"
-    }
-}
-
-internal fun notebookText(title: String, format: String, entry: ReaderAnnotation): String =
-    normalizedLibraryText("$title $format ${entry.selectedText.orEmpty()} ${entry.noteText.orEmpty()}")
-
 private data class Passage(val book: LocalBook, val entry: ReaderAnnotation, val search: String)
 
 private data class NotebookContent(val entries: List<Passage> = emptyList(), val failed: Boolean = false)
 
 @Composable
-internal fun ReadingNotebook(
-    viewModel: LibraryViewModel,
-    books: List<LocalBook>,
-    onClose: () -> Unit,
-    open: (LocalBook, String) -> Unit,
-) {
+internal fun ReadingNotebook(viewModel: LibraryViewModel, books: List<LocalBook>, onClose: () -> Unit, open: (LocalBook, String) -> Unit) {
     val source = remember(viewModel, books) {
         viewModel.observeNotebook().map { entries ->
             withContext(Dispatchers.Default) {
@@ -90,8 +68,13 @@ internal fun ReadingNotebook(
     LaunchedEffect(content, query, filter) {
         val entries = content?.entries ?: return@LaunchedEffect
         results = withContext(Dispatchers.Default) {
-            val words = normalizedLibraryText(query)
-            entries.filter { filter.includes(it.entry) && matchesNormalizedLibraryQuery(it.search, words) }
+            val filtered = findPassages(entries, query, filter, Passage::entry, Passage::search)
+            if (query.isBlank() && filter == NotebookFilter.ALL) {
+                val daily = dailyPassage(filtered, LocalDate.now().toEpochDay(), Passage::entry)
+                if (daily == null) filtered else listOf(daily) + filtered.filterNot { it.entry.id == daily.entry.id }
+            } else {
+                filtered
+            }
         }
     }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -117,14 +100,14 @@ internal fun ReadingNotebook(
                         )
                     }
                 }
-                NotebookResults(results, content?.failed == true, open)
+                NotebookResults(results, content?.failed == true, query.isBlank() && filter == NotebookFilter.ALL, open)
             }
         }
     }
 }
 
 @Composable
-private fun NotebookResults(results: List<Passage>?, failed: Boolean, open: (LocalBook, String) -> Unit) {
+private fun NotebookResults(results: List<Passage>?, failed: Boolean, daily: Boolean, open: (LocalBook, String) -> Unit) {
     when {
         failed -> Text(stringResource(R.string.library_annotations_read_failed))
         results == null -> CircularProgressIndicator()
@@ -133,10 +116,12 @@ private fun NotebookResults(results: List<Passage>?, failed: Boolean, open: (Loc
             items(results, key = { it.entry.id }) { passage ->
                 val entry = passage.entry
                 val book = passage.book
-                Card(Modifier.fillMaxWidth().clickable(enabled = entry.locatorJson.length in 1..LocalTextLimits.LOCATOR_JSON) {
-                    open(book, entry.locatorJson)
-                }) {
+                val valid = entry.locatorJson.length in 1..LocalTextLimits.LOCATOR_JSON
+                Card(Modifier.fillMaxWidth().clickable(enabled = valid) { open(book, entry.locatorJson) }) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (daily && passage === results.first() && !entry.selectedText.isNullOrBlank()) {
+                            Text(stringResource(R.string.notebook_daily), style = MaterialTheme.typography.labelLarge)
+                        }
                         Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         entry.selectedText?.takeIf { it.isNotBlank() }?.let {
                             Text("«$it»", maxLines = 6, overflow = TextOverflow.Ellipsis)
@@ -144,7 +129,12 @@ private fun NotebookResults(results: List<Passage>?, failed: Boolean, open: (Loc
                         entry.noteText?.takeIf { it.isNotBlank() }?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(stringResource(R.string.notebook_open, book.format), color = MaterialTheme.colorScheme.primary)
+                        val label = if (valid) {
+                            stringResource(R.string.notebook_open, book.format)
+                        } else {
+                            stringResource(R.string.notebook_lost)
+                        }
+                        Text(label, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
