@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_title">Reading tools</string>
+    <string name="tools_senior">Senior mode · Large print and high contrast</string>
+    <string name="tools_dyslexia">Dyslexia · OpenDyslexic and reading guide</string>
+    <string name="tools_restore">Restore previous style</string>
+    <string name="tools_spacing">Letter and word spacing</string>
+    <string name="tools_guide">Reading ruler</string>
+    <string name="tools_position">Highlighted line position</string>
+    <string name="tools_width">Band width</string>
+    <string name="tools_auto">Hands-free reading</string>
+    <string name="tools_seconds">Seconds per screen · %1$d</string>
+    <string name="tools_pause">Tap the page to pause. In continuous mode text scrolls smoothly.</string>
+    <string name="tools_volume">Turn pages with volume · Down advances, up goes back</string>
+    <string name="tools_left">Left-handed mode · Reverse arrows and swipes</string>
+    <string name="tools_warmth">Warm tint</string>
+    <string name="tools_breaks">Eye break every %1$d min</string>
+    <string name="tools_off">Break reminders off</string>
+    <string name="tools_rest">Reading break. Rest your eyes for a moment.</string>
+    <string name="tools_read">Resume reading</string>
+    <string name="tools_simple">Larger, simpler controls</string>
+    <string name="tools_sound">Page sound</string>
+    <string name="tools_mute">Off</string>
+    <string name="tools_thin">Thin paper</string>
+    <string name="tools_regular">Regular paper</string>
+    <string name="tools_thick">Card stock</string>
+    <string name="tools_room">Soundscape</string>
+    <string name="tools_rain">Rain</string>
+    <string name="tools_cafe">Café</string>
+    <string name="tools_fire">Fireplace</string>
+    <string name="tools_library">Library</string>
+    <string name="tools_level">Effects volume</string>
+    <string name="tools_paper">Paper</string>
+    <string name="tools_plain">Original</string>
+    <string name="tools_aged">Aged</string>
+    <string name="tools_recycled">Recycled</string>
+    <string name="tools_parchment">Parchment</string>
+    <string name="tools_ivory">Ivory</string>
+    <string name="tools_spread">Two pages in landscape</string>
+    <string name="tools_estimate">Estimate time remaining</string>
+    <string name="tools_learning">Learning your pace…</string>
+    <string name="tools_remaining">About %1$d min left</string>
+    <string name="tools_edges">Book thickness by progress</string>
+    <string name="tools_immersive">Immersive · Hide controls after 8 seconds</string>
+</resources>

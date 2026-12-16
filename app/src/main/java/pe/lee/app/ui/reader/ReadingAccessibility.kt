@@ -21,9 +21,8 @@ internal fun canStartPageDrag(startX: Float, width: Int, elapsed: Long, longPres
     return elapsed < longPress || (width > 0 && (startX <= edge || startX >= width - edge))
 }
 
-internal fun pageTurnDuration(style: PageTurnStyle, progress: Float, usualMillis: Int): Int =
-    if (style == PageTurnStyle.SLOW_CURL) {
-        (SLOW_TURN_MS * (1f - progress.coerceIn(0f, 1f))).roundToInt().coerceAtLeast(MIN_FINISH_MS)
-    } else {
-        usualMillis
-    }
+internal fun pageTurnDuration(style: PageTurnStyle, progress: Float, usualMillis: Int): Int = if (style == PageTurnStyle.SLOW_CURL) {
+    (SLOW_TURN_MS * (1f - progress.coerceIn(0f, 1f))).roundToInt().coerceAtLeast(MIN_FINISH_MS)
+} else {
+    usualMillis
+}

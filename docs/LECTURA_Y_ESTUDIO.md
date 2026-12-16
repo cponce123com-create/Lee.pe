@@ -28,3 +28,18 @@ Probar con ambos tamaños de pantalla, TalkBack, cambio de orientación, tema os
 En la biblioteca, elige Abrir OPDS remoto e introduce la dirección de un catálogo público HTTPS Atom o JSON. Se admiten adquisiciones relativas y absolutas, hasta 1 MiB por catálogo y hasta tres redirecciones dentro del mismo servidor. El enlace elegido se abre en una aplicación externa.
 
 En Editorial No Para Todos, elige Explorar y descargar en Lee.pe y pulsa Consultar catálogo. El filtro usa los títulos y autores de la página actual. Pulsa EPUB o PDF en una obra gratuita y selecciona un destino con permiso de lectura persistente. La aplicación comprueba el formato básico antes de copiar e importar el archivo. Si el proveedor crea un documento vacío antes de una descarga fallida, puedes borrarlo desde Archivos. Las compras se gestionan en la ficha web.
+
+## Ayudas de lectura para EPUB de texto adaptable
+
+Toca el centro y abre Aa. Elige un perfil de letra grande con controles simplificados o
+de lectura con OpenDyslexic. Puedes recuperar el formato anterior del libro.
+Ajusta la guía, el espaciado, el tono cálido y el recordatorio de descanso.
+El modo zurdo invierte las flechas y el gesto de pasar página. Con las teclas de
+volumen activadas, bajar avanza y subir retrocede. Durante la narración regulan el audio.
+El avance automático se pausa al abrir los controles. Vuelve a activarlo en cada sesión.
+
+El sonido de hoja y los cuatro ambientes son simulaciones locales opcionales.
+Hay cuatro tonos de papel. La doble página usa dos columnas en horizontal en modo
+paginado. El grosor de los bordes indica el progreso. El tiempo restante se estima
+en la sesión después de tres avances medibles con progreso global del EPUB.
+El modo inmersivo oculta los controles tras ocho segundos de inactividad.
