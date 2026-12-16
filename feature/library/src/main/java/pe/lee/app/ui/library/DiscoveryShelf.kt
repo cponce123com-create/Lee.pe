@@ -30,33 +30,31 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pe.lee.feature.library.R
 
-internal enum class ShelfIdea(val label: Int) {
-    PAUSED(R.string.discover_paused),
-    FAVORITE(R.string.discover_fav),
-    RELATED(R.string.discover_near),
-    WAITING(R.string.discover_old),
-    MISSING(R.string.discover_offline),
-    READY(R.string.discover_ready),
-    LOOSE(R.string.discover_loose),
-    AGAIN(R.string.discover_again),
-    DAILY(R.string.discover_surprise),
-}
+private fun LocalBook.isUnopened() = readProgress == 0f && lastOpenedAt == null
 
-internal fun shelfMatches(book: LocalBook, idea: ShelfIdea, favorites: Set<String>, now: Long): Boolean {
-    val reading = book.readProgress > 0f && book.readProgress < 1f
-    val unread = book.readProgress == 0f && book.lastOpenedAt == null
-    val day = 86_400_000L
-    return when (idea) {
-        ShelfIdea.PAUSED -> reading && (book.lastOpenedAt ?: now) <= now - 14 * day
-        ShelfIdea.FAVORITE -> unread && book.isFavorite
-        ShelfIdea.RELATED -> unread && !book.isFavorite && book.collectionNames.any { it in favorites }
-        ShelfIdea.WAITING -> unread && book.importedAt <= now - 30 * day
-        ShelfIdea.MISSING -> reading && book.offlineCopyUri == null
-        ShelfIdea.READY -> book.readProgress < 1f && book.offlineCopyUri != null
-        ShelfIdea.LOOSE -> book.collectionNames.isEmpty()
-        ShelfIdea.AGAIN -> book.isFavorite && book.readProgress >= 1f
-        ShelfIdea.DAILY -> unread
-    }
+private fun LocalBook.isRelated(favorites: Set<String>) =
+    isUnopened() && !isFavorite && collectionNames.any { it in favorites }
+
+private fun LocalBook.isWaiting(now: Long) = isUnopened() && importedAt <= now - 30 * DAY_MILLIS
+
+private fun LocalBook.hasOfflineReading() = readProgress < 1f && offlineCopyUri != null
+
+private fun LocalBook.inProgress() = readProgress > 0f && readProgress < 1f
+
+private fun LocalBook.isPaused(now: Long) = inProgress() && (lastOpenedAt ?: now) <= now - 14 * DAY_MILLIS
+
+private const val DAY_MILLIS = 86_400_000L
+
+internal fun shelfMatches(book: LocalBook, idea: ShelfIdea, favorites: Set<String>, now: Long): Boolean = when (idea) {
+    ShelfIdea.PAUSED -> book.isPaused(now)
+    ShelfIdea.FAVORITE -> book.isUnopened() && book.isFavorite
+    ShelfIdea.RELATED -> book.isRelated(favorites)
+    ShelfIdea.WAITING -> book.isWaiting(now)
+    ShelfIdea.MISSING -> book.inProgress() && book.offlineCopyUri == null
+    ShelfIdea.READY -> book.hasOfflineReading()
+    ShelfIdea.LOOSE -> book.collectionNames.isEmpty()
+    ShelfIdea.AGAIN -> book.isFavorite && book.readProgress >= 1f
+    ShelfIdea.DAILY -> book.isUnopened()
 }
 
 private fun discover(books: List<LocalBook>, hidden: Set<String>, idea: ShelfIdea): List<LocalBook> {
