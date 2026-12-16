@@ -25,10 +25,10 @@ internal fun EpubPageTurnOverlay(frame: EpubPageTurnFrame, modifier: Modifier = 
             val count = (PAGE_CURL_COLUMNS + 1) * (PAGE_CURL_ROWS + 1)
             val vertices = FloatArray(count * 2)
             val back = BooleanArray(count)
+            val reverseVertices = FloatArray(count * 2)
             val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             val paperPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = frame.paperColor
-                alpha = 145
             }
             val shadowPaint = Paint().apply {
                 shader = LinearGradient(0f, 0f, 1f, 0f, 0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
@@ -67,6 +67,15 @@ internal fun EpubPageTurnOverlay(frame: EpubPageTurnFrame, modifier: Modifier = 
                     native.restore()
                     native.drawBitmapMesh(frame.bitmap, PAGE_CURL_COLUMNS, PAGE_CURL_ROWS, vertices, 0, null, 0, bitmapPaint)
                     buildReversePath(reverse, vertices, back)
+                    val preview = frame.preview
+                    if (preview != null && !reverse.isEmpty) {
+                        reversePageMesh(vertices, back, reverseVertices, frame.isForward)
+                        native.save()
+                        native.clipPath(reverse)
+                        native.drawBitmapMesh(preview, PAGE_CURL_COLUMNS, PAGE_CURL_ROWS, reverseVertices, 0, null, 0, bitmapPaint)
+                        native.restore()
+                    }
+                    paperPaint.alpha = if (preview == null) 145 else 76
                     native.drawPath(reverse, paperPaint)
                 }
             }

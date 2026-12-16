@@ -72,6 +72,9 @@ internal fun rememberEpubPageTurnFrame(
                         false
                     }
                     if (accepted && !confirmed) return@launch
+                    if (confirmed && turn.style == PageTurnStyle.CURL && turn.preview == null && pageView != null) {
+                        turn.preview = capturePage(pageView)?.takeIf { it.hasVisibleContent() }
+                    }
                     turn.phase.value = if (accepted) PageTurnPhase.COMPLETING else PageTurnPhase.CANCELLING
                     animatePageCurl(turn, if (accepted) 1f else 0f, if (confirmed) 440 else 220)
                 } finally {
@@ -155,7 +158,8 @@ internal fun rememberEpubPageTurnFrame(
                 val from = previous.locations.totalProgression
                 val to = locator.locations.totalProgression
                 val forward = from == null || to == null || to >= from
-                val turn = EpubPageTurnFrame(outgoing, forward != rightToLeft, paper, style)
+                val preview = if (style == PageTurnStyle.CURL) capturePage(view)?.takeIf { it.hasVisibleContent() } else null
+                val turn = EpubPageTurnFrame(outgoing, forward != rightToLeft, paper, style, preview = preview)
                 frame.value = turn
                 try {
                     animatePageCurl(turn, 1f, 480)
