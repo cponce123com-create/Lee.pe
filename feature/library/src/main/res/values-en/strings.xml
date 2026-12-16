@@ -401,4 +401,11 @@
     <string name="sync_notes_only">New annotations only. Keep progress, preferences and collections.</string>
     <string name="sync_notes_action">Import annotations</string>
     <string name="sync_notes_result">New %1$d · Unchanged %2$d · Conflicts kept local %3$d · Unmatched %4$d</string>
+    <string name="writing_open">Open in Escribiendo</string>
+    <string name="writing_notice">Check the editor address. It will be saved on this device. The text will be copied to the clipboard for you to paste into your draft.</string>
+    <string name="writing_address">HTTPS address without parameters</string>
+    <string name="writing_copy">Copy and open</string>
+    <string name="writing_failed">Unable to copy text.</string>
+    <string name="txt_smaller">Decrease font size</string>
+    <string name="txt_larger">Increase font size</string>
 </resources>
