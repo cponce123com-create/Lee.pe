@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/leepe_logo.webp" alt="Lee.pe — leer y escuchar" width="340">
+  <img src="app/src/main/res/drawable-nodpi/leepe_logo.webp" alt="Lee.pe — Cuervo lector bajo la luna" width="160">
 </p>
 
 <h1 align="center">Lee.pe</h1>

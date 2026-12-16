@@ -1,5 +1,7 @@
 # Lee.pe · Borrador para Google Play
 
+![Icono de Lee.pe para Google Play](assets/leepe-play-512.png)
+
 ## Nombre
 
 Lee.pe

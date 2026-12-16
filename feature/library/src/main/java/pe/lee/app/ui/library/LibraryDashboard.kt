@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +78,7 @@ internal fun LibraryDashboardHeader(
         Image(
             painterResource(R.drawable.leepe_logo),
             contentDescription = stringResource(R.string.accessibility_leepe_logo),
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
             contentScale = ContentScale.Fit,
         )
         Spacer(Modifier.size(8.dp))
