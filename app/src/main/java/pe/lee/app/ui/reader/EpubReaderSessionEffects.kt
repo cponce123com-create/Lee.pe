@@ -249,7 +249,14 @@ internal fun EpubReaderSessionEffects(
                                         )
                                     }
                                 } else if (actionId == MENU_DICTIONARY && selectedText.isNotEmpty()) {
-                                    showOfflineDictionary(context, coroutineScope, selectedText)
+                                    showOfflineDictionary(
+                                        context,
+                                        coroutineScope,
+                                        selectedText,
+                                        uri.toString(),
+                                        selectedLocatorJson.orEmpty(),
+                                        viewModel::saveAnnotation,
+                                    )
                                 }
                             } catch (cancelled: CancellationException) {
                                 throw cancelled

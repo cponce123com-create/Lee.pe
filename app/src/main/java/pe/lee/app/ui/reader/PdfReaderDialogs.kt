@@ -476,7 +476,14 @@ internal fun PdfReaderDialogs(
                             },
                         ) { Text(stringResource(R.string.pdf_save_phrase)) }
                         TextButton(onClick = {
-                            showOfflineDictionary(context, coroutineScope, selectedPdfText.orEmpty())
+                            showOfflineDictionary(
+                                context,
+                                coroutineScope,
+                                selectedPdfText.orEmpty(),
+                                uri.toString(),
+                                pdfPageLocator(selectedPdfPage),
+                                viewModel::saveAnnotation,
+                            )
                         }) {
                             Text(stringResource(R.string.dictionary_lookup))
                         }

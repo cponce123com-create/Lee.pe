@@ -19,6 +19,13 @@ class ReadingNotebookTest {
     )
 
     @Test
+    fun vocabularyUsesExplicitTagAndKeepsRegularNotesSeparate() {
+        assertTrue(NotebookFilter.VOCABULARY.includes(note.copy(noteText = "#vocabulario\nárbol")))
+        assertFalse(NotebookFilter.VOCABULARY.includes(note))
+        assertTrue(NotebookFilter.UNDERLINES.includes(note.copy(kind = "UNDERLINE")))
+    }
+
+    @Test
     fun searchAcrossFieldsIgnoresAccentsButNeverIndexesPrivatePaths() {
         val text = notebookText("García", "EPUB", note)
         assertTrue(matchesNormalizedLibraryQuery(text, normalizedLibraryText("Árbol garcia mañana")))

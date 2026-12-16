@@ -60,6 +60,8 @@ object AnnotationMarkdownExporter {
         "BOOKMARK" -> "Marcador"
         "HIGHLIGHT" -> "Subrayado o resaltado"
         "NOTE" -> "Nota"
+        "PHRASE" -> "Frase"
+        "UNDERLINE" -> "Subrayado"
         else -> replace('_', ' ').lowercase(Locale.ROOT)
             .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
     }

@@ -386,4 +386,5 @@
     <string name="stats_month_days">Reading days this month</string>
     <string name="stats_year_days">Reading days this year</string>
     <string name="stats_best_streak">Longest streak in days</string>
+    <string name="notebook_words">Vocabulary</string>
 </resources>
