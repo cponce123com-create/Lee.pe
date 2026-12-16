@@ -1,7 +1,9 @@
 package pe.lee.app.ui.reader
 
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -30,6 +32,7 @@ internal fun showOfflineDictionary(
         .setTitle(context.getString(R.string.dictionary_title))
         .setMessage(context.getString(R.string.dictionary_loading))
         .setPositiveButton(R.string.dictionary_close, null)
+        .setNegativeButton(R.string.lookup_external) { _, _ -> chooseLookup(context, term, selection) }
         .setNeutralButton(R.string.save_word) { _, _ ->
             definition?.let { text ->
                 scope.launch {
@@ -82,3 +85,24 @@ internal fun vocabularyNote(term: String, definition: String, book: String, loca
     noteText = "#vocabulario\n$definition".take(LocalTextLimits.ANNOTATION_TEXT),
     createdAt = System.currentTimeMillis(),
 )
+
+private fun chooseLookup(context: Context, term: String, selection: String) {
+    val choices = arrayOf(context.getString(R.string.lookup_word, term), context.getString(R.string.lookup_fragment))
+    AlertDialog.Builder(context)
+        .setTitle(R.string.lookup_notice)
+        .setItems(choices) { _, index ->
+            val intent = Intent(Intent.ACTION_PROCESS_TEXT).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+                putExtra(Intent.EXTRA_PROCESS_TEXT, if (index == 0) term else selection.take(MAX_DISPLAY_CHARS))
+            }
+            try {
+                context.startActivity(Intent.createChooser(intent, null))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.lookup_missing, Toast.LENGTH_SHORT).show()
+            } catch (_: SecurityException) {
+                Toast.makeText(context, R.string.lookup_missing, Toast.LENGTH_SHORT).show()
+            }
+        }
+        .show()
+}

@@ -60,3 +60,9 @@ internal fun readingCalendar(keys: List<String>, today: LocalDate): ReadingCalen
         longest,
     )
 }
+
+internal fun annualMonths(keys: List<String>, today: LocalDate): Map<java.time.Month, Int> {
+    val days = keys.mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+        .filter { it.year == today.year && it <= today }.distinct()
+    return days.groupingBy { it.month }.eachCount().toSortedMap()
+}

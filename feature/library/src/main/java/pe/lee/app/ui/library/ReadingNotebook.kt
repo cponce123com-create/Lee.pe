@@ -43,10 +43,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import pe.lee.core.domain.LocalTextLimits
-import pe.lee.core.domain.ReaderAnnotation
 import pe.lee.feature.library.R
-
-private data class Passage(val book: LocalBook, val entry: ReaderAnnotation, val search: String)
 
 private data class NotebookContent(val entries: List<Passage> = emptyList(), val failed: Boolean = false)
 
@@ -89,6 +86,7 @@ internal fun ReadingNotebook(viewModel: LibraryViewModel, books: List<LocalBook>
                     Text(stringResource(R.string.notebook_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                     TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) }
                 }
+                StudyTools(results.orEmpty())
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
