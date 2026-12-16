@@ -442,8 +442,8 @@
     <string name="topic_help">Connect quotes with #tags in notes. Tap a topic to see its books and connections.</string>
     <string name="year_challenge">Annual challenge · %1$d of %2$d reading days</string>
     <string name="streak_badge">★ Reached a %1$d-day streak</string>
-    <string name="catalog_local">Open OPDS catalog (Atom file)</string>
-    <string name="catalog_error">Choose an OPDS Atom UTF-8 file up to 1 MiB with absolute HTTPS acquisition links.</string>
+    <string name="catalog_local">Open OPDS catalog (Atom or JSON)</string>
+    <string name="catalog_error">Choose an OPDS Atom or JSON UTF-8 file up to 1 MiB with absolute HTTPS acquisition links.</string>
     <string name="preview_face">Typeface</string>
     <string name="preview_auto">Automatic</string>
     <string name="preview_sepia">Sepia</string>
@@ -467,4 +467,5 @@
     <string name="revision_local">On this device\n%1$s\n%2$s</string>
     <string name="revision_other">On the other device\n%1$s\n%2$s</string>
     <string name="revision_save">Save the other version as a separate note</string>
+    <string name="catalog_search">Filter by title (%1$d)</string>
 </resources>

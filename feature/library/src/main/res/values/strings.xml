@@ -442,8 +442,8 @@
     <string name="topic_help">Conecta citas con #etiquetas en las notas. Toca un tema para ver sus libros y conexiones.</string>
     <string name="year_challenge">Reto anual · %1$d de %2$d días de lectura</string>
     <string name="streak_badge">★ Racha conseguida de %1$d días</string>
-    <string name="catalog_local">Abrir catálogo OPDS (archivo Atom)</string>
-    <string name="catalog_error">Elige un catálogo OPDS Atom UTF-8 de hasta 1 MiB con adquisiciones HTTPS absolutas.</string>
+    <string name="catalog_local">Abrir catálogo OPDS (Atom o JSON)</string>
+    <string name="catalog_error">Elige un catálogo OPDS Atom o JSON UTF-8 de hasta 1 MiB con adquisiciones HTTPS absolutas.</string>
     <string name="preview_face">Tipografía</string>
     <string name="preview_auto">Automático</string>
     <string name="preview_sepia">Sepia</string>
@@ -467,4 +467,5 @@
     <string name="revision_local">En este dispositivo\n%1$s\n%2$s</string>
     <string name="revision_other">En el otro dispositivo\n%1$s\n%2$s</string>
     <string name="revision_save">Guardar la otra versión como nota independiente</string>
+    <string name="catalog_search">Filtrar por título (%1$d)</string>
 </resources>

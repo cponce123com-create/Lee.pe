@@ -5,7 +5,7 @@
 - W. Desde el diccionario, elige Otras apps para compartir la palabra o hasta 8000 caracteres con una aplicación compatible con ACTION_PROCESS_TEXT. Esa aplicación puede usar internet.
 - X. En la biblioteca, elige Vista previa y luego Comparar. Abre dos versiones del texto y ajusta el desfase. Cada línea no vacía representa un párrafo. No hay traducción automática en la comparación.
 - AB. Cada archivo puede ocupar hasta 1 MiB. Se admite TXT y FictionBook XML en UTF-8. La vista de MOBI y AZW3 es experimental y extrae texto de registros sin cifrar, sin comprimir o PalmDOC, en UTF-8 o Windows-1252. No incluye HUFF/CDIC, estilos, índices ni imágenes.
-- AC. Abre un archivo OPDS Atom UTF-8 de hasta 1 MiB. Elige un enlace de adquisición por su dominio. Se abre en una aplicación externa. No se consultan feeds en segundo plano.
+- AC. Abre un archivo OPDS Atom u OPDS 2 JSON en UTF-8 de hasta 1 MiB. En JSON se incluyen publicaciones de la raíz y de grupos. Filtra por título para localizar una edición. Elige un enlace de adquisición por su dominio. Se abre en una aplicación externa. No se consultan feeds en segundo plano.
 - AD y AF. Desliza la barra horizontal en la vista previa para cambiar tipografía, tamaño, interlineado y papel sepia. Concentración muestra palabras del primer archivo con velocidad ajustable entre 120 y 360 palabras por minuto. Las opciones duran mientras esté abierta la vista.
 
 ## Cuaderno
