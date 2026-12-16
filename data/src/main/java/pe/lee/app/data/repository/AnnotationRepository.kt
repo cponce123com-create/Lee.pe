@@ -15,6 +15,9 @@ class AnnotationRepository(private val dao: ReadingAnnotationDao) : ReaderAnnota
     suspend fun updateColor(id: String, color: Int, at: Long) = dao.updateColor(id, color, at)
     suspend fun delete(id: String) = dao.deleteById(id)
 
+    override fun observeNotebook(): Flow<List<ReaderAnnotation>> =
+        dao.observeNotebook().map { entries -> entries.map(ReadingAnnotationEntity::toDomain) }
+
     override fun observeReaderAnnotations(bookUri: String): Flow<List<ReaderAnnotation>> =
         dao.observeByBook(bookUri).map { annotations -> annotations.map(ReadingAnnotationEntity::toDomain) }
 

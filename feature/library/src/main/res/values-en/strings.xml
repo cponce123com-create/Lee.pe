@@ -371,4 +371,12 @@
     <string name="library_duplicates_loading">Looking for duplicates…</string>
     <string name="library_duplicates_empty">No matching titles in the same format.</string>
     <string name="library_duplicates_row">%1$s (%2$s): %3$d copies</string>
+    <string name="notebook_title">My notebook</string>
+    <string name="notebook_notes">Notes</string>
+    <string name="notebook_quotes">Quotes</string>
+    <string name="notebook_marks">Bookmarks</string>
+    <string name="notebook_search">Search titles, quotes and notes</string>
+    <string name="notebook_empty">No results. Save a quote or change your search.</string>
+    <string name="notebook_open">Open passage · %1$s</string>
+    <string name="notebook_uncategorized">Unassigned</string>
 </resources>

@@ -371,4 +371,12 @@
     <string name="library_duplicates_loading">Buscando duplicados…</string>
     <string name="library_duplicates_empty">No se encontraron títulos repetidos del mismo formato.</string>
     <string name="library_duplicates_row">%1$s (%2$s): %3$d ejemplares</string>
+    <string name="notebook_title">Mi cuaderno</string>
+    <string name="notebook_notes">Notas</string>
+    <string name="notebook_quotes">Citas</string>
+    <string name="notebook_marks">Marcadores</string>
+    <string name="notebook_search">Buscar en libros, citas y notas</string>
+    <string name="notebook_empty">Sin resultados. Guarda una cita o cambia la búsqueda.</string>
+    <string name="notebook_open">Ir al pasaje · %1$s</string>
+    <string name="notebook_uncategorized">Sin colección</string>
 </resources>

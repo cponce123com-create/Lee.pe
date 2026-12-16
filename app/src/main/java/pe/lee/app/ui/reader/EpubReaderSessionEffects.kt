@@ -135,9 +135,11 @@ internal fun EpubReaderSessionEffects(
             val savedBook = viewModel.findBook(uri.toString())
             viewModel.markOpened(uri.toString(), System.currentTimeMillis())
             val legacyLocatorJson = settings.getString(SettingsRepository.Store.LIBRARY, ReaderActivity.locatorPreferenceKey(uri), null)
+            val requested = activity.intent.getStringExtra(NOTEBOOK_LOCATOR)
+            activity.intent.removeExtra(NOTEBOOK_LOCATOR)
             val initialLocator = resolveEpubLocator(
-                savedBook?.epubLocator,
-                legacyLocatorJson,
+                requested ?: savedBook?.epubLocator,
+                if (requested != null) savedBook?.epubLocator ?: legacyLocatorJson else legacyLocatorJson,
                 opened.readingOrder.map { it.href.toString() },
                 parse = { Locator.fromJSON(JSONObject(it)) },
                 href = { it.href.toString() },

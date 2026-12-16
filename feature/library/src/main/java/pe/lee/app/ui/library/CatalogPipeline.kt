@@ -83,6 +83,7 @@ internal fun matchesCatalogFilter(
     return when (filter) {
         LibraryFilter.TO_READ -> format != "Audio" && readProgress <= 0f
         LibraryFilter.OFFLINE_COPY -> hasOfflineCopy
+        LibraryFilter.UNASSIGNED -> collectionNames.isEmpty()
         LibraryFilter.IN_PROGRESS -> format != "Audio" && readProgress > 0f && readProgress < 1f
         LibraryFilter.COMPLETED -> format != "Audio" && readProgress >= 1f
         LibraryFilter.FAVORITES -> isFavorite

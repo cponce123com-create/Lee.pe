@@ -80,6 +80,7 @@ class LibraryViewModel(
     suspend fun deleteCollection(id: Long) = booksRepository.deleteCollection(id)
     suspend fun updateTitle(uri: String, title: String) = booksRepository.updateTitle(uri, title)
     suspend fun updateFavorite(uri: String, favorite: Boolean) = booksRepository.updateFavorite(uri, favorite)
+    fun observeNotebook() = annotationRepository.observeNotebook()
     suspend fun annotationsForBook(uri: String) = annotationRepository.getReaderAnnotations(uri)
 
     // --- Folder scanner -----------------------------------------------------

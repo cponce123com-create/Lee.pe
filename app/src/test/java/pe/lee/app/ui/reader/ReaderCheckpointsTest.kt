@@ -14,6 +14,18 @@ class ReaderCheckpointsTest {
     private val book = ReaderBook("id", "uri", "title", "PDF", 0f, null, 0)
 
     @Test
+    fun notebookLinksAcceptPageAndHighlightButRejectInvalidDestinations() {
+        assertEquals(0, notebookPdfPage(pdfPageLocator(0), 3))
+        assertEquals(2, notebookPdfPage(pdfTextLocator(2, emptyList()), 3))
+        assertNull(notebookPdfPage(pdfPageLocator(3), 3))
+        assertNull(notebookPdfPage(pdfPageLocator(-1), 3))
+        assertNull(notebookPdfPage("""{"format":"pdf-page","pageIndex":1.5}""", 3))
+        assertNull(notebookPdfPage("""{"href":"book.xhtml","pageIndex":1}""", 3))
+        assertNull(notebookPdfPage("{", 3))
+        assertNull(notebookPdfPage(null, 3))
+    }
+
+    @Test
     fun burstWritesFirstAndLastEvenIfReaderStaysOpen() = runTest {
         val writes = mutableListOf<Int>()
         val checkpoints = ReaderCheckpoints<Int>(this) { writes.add(it) }
