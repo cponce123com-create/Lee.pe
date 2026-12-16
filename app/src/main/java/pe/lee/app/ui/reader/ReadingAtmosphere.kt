@@ -4,6 +4,7 @@
 package pe.lee.app.ui.reader
 
 import android.os.SystemClock
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -95,7 +95,7 @@ internal fun RemainingTime(activity: ReaderActivity, session: EpubReaderSessionS
 
 @Composable
 internal fun HideIdleChrome(enabled: Boolean, hide: () -> Unit) {
-    val activity = LocalContext.current as? ReaderActivity
+    val activity = LocalActivity.current as? ReaderActivity
     LaunchedEffect(enabled, activity) {
         if (enabled && activity != null) {
             val opened = SystemClock.elapsedRealtime()

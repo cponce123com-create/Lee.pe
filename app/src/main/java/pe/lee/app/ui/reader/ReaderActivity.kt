@@ -509,22 +509,24 @@ class ReaderActivity : FragmentActivity() {
     internal var volumeTurn: ((Boolean) -> Boolean)? = null
     private var heldVolumeKey: Int? = null
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val key = event.keyCode
-        val volume = key == KeyEvent.KEYCODE_VOLUME_DOWN || key == KeyEvent.KEYCODE_VOLUME_UP
-        val pressed = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val volume = keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP
+        val turn = volumeTurn
         return when {
-            key == heldVolumeKey -> {
-                if (event.action == KeyEvent.ACTION_UP) heldVolumeKey = null
+            keyCode == heldVolumeKey -> true
+            volume && event.repeatCount == 0 && turn != null -> {
+                heldVolumeKey = keyCode
+                turn(keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
                 true
             }
-            volume && pressed && volumeTurn != null -> {
-                heldVolumeKey = key
-                volumeTurn?.invoke(key == KeyEvent.KEYCODE_VOLUME_DOWN)
-                true
-            }
-            else -> super.dispatchKeyEvent(event)
+            else -> super.onKeyDown(keyCode, event)
         }
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode != heldVolumeKey) return super.onKeyUp(keyCode, event)
+        heldVolumeKey = null
+        return true
     }
 
     private var readingSessionRecorder: ReadingSessionRecorder? = null

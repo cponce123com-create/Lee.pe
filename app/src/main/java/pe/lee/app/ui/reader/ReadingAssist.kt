@@ -36,7 +36,7 @@ internal fun ReadingAssist(
     viewport: View?,
     turn: (Boolean) -> Boolean,
 ) {
-    val reading = !session.loading.value && !session.chromeVisible.value && !session.selectingText.value && !tools.open
+    val reading = readingAvailable(session, tools)
     val talking = session.ttsIsPlaying.value
     val currentTurn = rememberUpdatedState(turn)
     val ambience = audibleRoom(tools[Tool.AMBIENCE], tools[Tool.LEVEL])
@@ -106,4 +106,9 @@ internal fun ReadingGuide(tools: ReadingTools) {
             drawRect(shade, Offset(0f, bottom), Size(size.width, size.height - bottom))
         }
     }
+}
+
+private fun readingAvailable(session: EpubReaderSessionState, tools: ReadingTools): Boolean {
+    val busy = session.loading.value || session.selectingText.value
+    return !busy && !session.chromeVisible.value && !tools.open
 }

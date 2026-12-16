@@ -43,3 +43,15 @@ Hay cuatro tonos de papel. La doble página usa dos columnas en horizontal en mo
 paginado. El grosor de los bordes indica el progreso. El tiempo restante se estima
 en la sesión después de tres avances medibles con progreso global del EPUB.
 El modo inmersivo oculta los controles tras ocho segundos de inactividad.
+
+## Biblioteca inteligente y club
+
+En el menú de biblioteca, entra en **Biblioteca inteligente**. Se excluyen los libros ocultos.
+Las vistas de lectura excluyen audio. Una copia local registrada puede haber perdido su permiso.
+
+- AW–AZ. En pausa durante 14 días, favoritos sin empezar, libros sin empezar de colecciones con favoritos y pendientes de al menos 30 días.
+- BA–BE. En curso sin copia, pendientes con copia, sin colección, favoritos terminados y hasta tres sugerencias diarias entre obras sin abrir.
+- BF–BM. En Cuaderno → Mesa de estudio se muestran fuentes, esquema por libro, preguntas, citas sin comentario, términos repetidos, etiquetas compartidas entre libros, cronología y contraste de las primeras dos obras con citas. Se analizan como máximo 500 resultados del filtro y los primeros 1500 caracteres de cada cita y nota. Las preguntas se identifican por signos de interrogación.
+- BN–BP. En Biblioteca inteligente → Club de lectura se puede elegir obra, guardar una meta de días activos de los últimos siete días y consultar la racha global.
+- BQ–BV. Preparar invitaciones, recomendaciones, votaciones entre dos obras, debates, reseñas y retos. Las respuestas y el recuento de votos se gestionan fuera de Lee.pe. Los borradores son temporales.
+- BW–BZ. Seudónimo y sello opcionales, envío voluntario del texto a Escribiendo y acceso al catálogo web de Editorial No Para Todos. Revisa la vista previa. No se añaden notas del cuaderno ni direcciones de archivos al mensaje.

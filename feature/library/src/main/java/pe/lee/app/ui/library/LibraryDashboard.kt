@@ -57,6 +57,7 @@ internal fun LibraryDashboardHeader(
     onImport: () -> Unit,
     onScan: () -> Unit,
     onNotebook: () -> Unit,
+    onDiscover: () -> Unit,
     onStats: () -> Unit,
     onBackup: () -> Unit,
     onDuplicates: () -> Unit,
@@ -109,6 +110,13 @@ internal fun LibraryDashboardHeader(
                 )
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.discover_shelf)) },
+                    onClick = {
+                        menuExpanded = false
+                        onDiscover()
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.notebook_title)) },
                     onClick = {
