@@ -72,8 +72,8 @@ internal fun rememberEpubPageTurnFrame(
                         false
                     }
                     if (accepted && !confirmed) return@launch
-                    if (confirmed && turn.style == PageTurnStyle.CURL && turn.preview == null && pageView != null) {
-                        turn.preview = capturePage(pageView)?.takeIf { it.hasVisibleContent() }
+                    if (confirmed && turn.style == PageTurnStyle.CURL && turn.preview == null) {
+                        turn.preview = pageView?.let { capturePage(it) }?.takeIf { it.hasVisibleContent() }
                     }
                     turn.phase.value = if (accepted) PageTurnPhase.COMPLETING else PageTurnPhase.CANCELLING
                     animatePageCurl(turn, if (accepted) 1f else 0f, if (confirmed) 440 else 220)

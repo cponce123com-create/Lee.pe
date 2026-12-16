@@ -15,6 +15,36 @@ import org.junit.Test
 
 class PageCurlViewportTest {
     @Test
+    fun foldedPageDrawsDestinationOnlyInsideTheFoldInBothDirections() {
+        val destination = Bitmap.createBitmap(400, 720, Bitmap.Config.ARGB_8888)
+        val output = Bitmap.createBitmap(400, 720, Bitmap.Config.ARGB_8888)
+        val count = (PAGE_CURL_COLUMNS + 1) * (PAGE_CURL_ROWS + 1)
+        val vertices = FloatArray(count * 2)
+        val back = BooleanArray(count)
+        val page = FoldedPage()
+        try {
+            destination.eraseColor(Color.BLUE)
+            for (forward in listOf(true, false)) {
+                output.eraseColor(Color.RED)
+                val frame = EpubPageTurnFrame(output, forward, Color.WHITE, PageTurnStyle.CURL, preview = destination)
+                val canvas = Canvas(output)
+                fillPageCurlMesh(vertices, back, 400f, 720f, 0f, forward)
+                page.draw(canvas, frame, vertices, back)
+                assertEquals(Color.RED, output.getPixel(200, 360))
+                fillPageCurlMesh(vertices, back, 400f, 720f, .55f, forward)
+                page.draw(canvas, frame, vertices, back)
+                val pixel = output.getPixel(if (forward) 130 else 270, 360)
+                assertTrue(Color.blue(pixel) > Color.red(pixel))
+                assertEquals(Color.RED, output.getPixel(10, 360))
+                assertEquals(Color.RED, output.getPixel(390, 360))
+            }
+        } finally {
+            output.recycle()
+            destination.recycle()
+        }
+    }
+
+    @Test
     fun previewSamplesBothAdjacentColumnsWithoutMovingTheReader() = withViewport { viewport, _ ->
         val page = object : View(viewport.context) {
             override fun onDraw(canvas: Canvas) {

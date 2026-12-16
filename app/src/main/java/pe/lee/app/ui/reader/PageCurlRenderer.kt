@@ -2,6 +2,7 @@
 
 package pe.lee.app.ui.reader
 
+import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -25,15 +26,11 @@ internal fun EpubPageTurnOverlay(frame: EpubPageTurnFrame, modifier: Modifier = 
             val count = (PAGE_CURL_COLUMNS + 1) * (PAGE_CURL_ROWS + 1)
             val vertices = FloatArray(count * 2)
             val back = BooleanArray(count)
-            val reverseVertices = FloatArray(count * 2)
+            val reverse = FoldedPage()
             val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            val paperPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = frame.paperColor
-            }
             val shadowPaint = Paint().apply {
                 shader = LinearGradient(0f, 0f, 1f, 0f, 0xFF000000.toInt(), 0x00000000, Shader.TileMode.CLAMP)
             }
-            val reverse = Path()
             val pageBounds = RectF()
             onDrawBehind {
                 if (size.width <= 0f || size.height <= 0f) return@onDrawBehind
@@ -66,21 +63,37 @@ internal fun EpubPageTurnOverlay(frame: EpubPageTurnFrame, modifier: Modifier = 
                     native.drawRect(0f, 0f, 1f, size.height, shadowPaint)
                     native.restore()
                     native.drawBitmapMesh(frame.bitmap, PAGE_CURL_COLUMNS, PAGE_CURL_ROWS, vertices, 0, null, 0, bitmapPaint)
-                    buildReversePath(reverse, vertices, back)
-                    val preview = frame.preview
-                    if (preview != null && !reverse.isEmpty) {
-                        reversePageMesh(vertices, back, reverseVertices, frame.isForward)
-                        native.save()
-                        native.clipPath(reverse)
-                        native.drawBitmapMesh(preview, PAGE_CURL_COLUMNS, PAGE_CURL_ROWS, reverseVertices, 0, null, 0, bitmapPaint)
-                        native.restore()
-                    }
-                    paperPaint.alpha = if (preview == null) 145 else 76
-                    native.drawPath(reverse, paperPaint)
+                    reverse.draw(native, frame, vertices, back)
                 }
             }
         },
     )
+}
+
+internal class FoldedPage {
+    private val path = Path()
+    private val mesh = FloatArray((PAGE_CURL_COLUMNS + 1) * (PAGE_CURL_ROWS + 1) * 2)
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val paper = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    fun draw(canvas: Canvas, frame: EpubPageTurnFrame, vertices: FloatArray, back: BooleanArray) {
+        buildReversePath(path, vertices, back)
+        if (path.isEmpty) return
+        val preview = frame.preview
+        if (preview != null) {
+            reversePageMesh(vertices, back, mesh, frame.isForward)
+            val saved = canvas.save()
+            try {
+                canvas.clipPath(path)
+                canvas.drawBitmapMesh(preview, PAGE_CURL_COLUMNS, PAGE_CURL_ROWS, mesh, 0, null, 0, bitmapPaint)
+            } finally {
+                canvas.restoreToCount(saved)
+            }
+        }
+        paper.color = frame.paperColor
+        paper.alpha = if (preview == null) 145 else 76
+        canvas.drawPath(path, paper)
+    }
 }
 
 private fun buildReversePath(path: Path, vertices: FloatArray, back: BooleanArray) {
