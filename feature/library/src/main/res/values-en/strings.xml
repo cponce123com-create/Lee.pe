@@ -398,4 +398,7 @@
     <string name="comic_bad_page">Unable to read this image. You can move to another page.</string>
     <string name="comic_previous">Previous</string>
     <string name="comic_next">Next</string>
+    <string name="sync_notes_only">New annotations only. Keep progress, preferences and collections.</string>
+    <string name="sync_notes_action">Import annotations</string>
+    <string name="sync_notes_result">New %1$d · Unchanged %2$d · Conflicts kept local %3$d · Unmatched %4$d</string>
 </resources>

@@ -67,6 +67,27 @@ class BackupRestoreDeviceTest {
     }
 
     @Test
+    fun annotationTransferKeepsLocalChangesAndDoesNotRestoreOtherData() = scenario { _ ->
+        withDatabase { db ->
+            db.bookDao().insertAll(listOf(local))
+            val repo = LocalBackupRepository(db.localBackupDao())
+            val before = repo.snapshot()
+            val targets = mapOf(original.uri to pe.lee.app.data.local.BackupTarget(local.id, local.uri))
+            val note = snapshot.annotations.single()
+            val incoming = snapshot.copy(annotations = listOf(note, note.copy(id = "missing", bookUri = audio.uri)))
+            val first = repo.syncAnnotations(incoming, targets)
+            assertEquals(1, first.added)
+            assertEquals(1, first.unmatched)
+            assertEquals(1, repo.syncAnnotations(incoming, targets).unchanged)
+            val changed = snapshot.copy(annotations = listOf(note.copy(noteText = "Otra versión")))
+            assertEquals(1, repo.syncAnnotations(changed, targets).conflicts)
+            assertEquals(before.copy(annotations = listOf(note.copy(bookUri = local.uri))), repo.snapshot())
+            val stale = runCatching { repo.syncAnnotations(snapshot, emptyMap()) }
+            assertTrue(stale.exceptionOrNull() is BackupTargetsChangedException)
+        }
+    }
+
+    @Test
     fun encryptedBackupRestoresAfterDatabaseOnlyCommitAndCanBeRepeated() = scenario { uri ->
         val password = "integration-test"
         val settings = SettingsRepository(isolated)

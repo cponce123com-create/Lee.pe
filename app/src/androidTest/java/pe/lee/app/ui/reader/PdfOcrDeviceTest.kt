@@ -31,11 +31,14 @@ class PdfOcrDeviceTest {
             }
             image.eraseColor(Color.WHITE)
             Canvas(image).drawText("Lectura local", 80f, 220f, paint)
-            PdfDocument().use { document ->
+            val document = PdfDocument()
+            try {
                 val page = document.startPage(PdfDocument.PageInfo.Builder(image.width, image.height, 1).create())
                 page.canvas.drawBitmap(image, 0f, 0f, null)
                 document.finishPage(page)
                 file.outputStream().use { document.writeTo(it) }
+            } finally {
+                document.close()
             }
             val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             PdfRenderer(descriptor).use { renderer ->

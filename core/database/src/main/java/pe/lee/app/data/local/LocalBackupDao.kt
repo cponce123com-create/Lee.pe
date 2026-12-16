@@ -30,6 +30,8 @@ data class LocalBackupMergeReport(
     val uriMap: Map<String, String>,
 )
 
+data class AnnotationSyncReport(val added: Int, val unchanged: Int, val conflicts: Int, val unmatched: Int)
+
 @Dao
 interface LocalBackupDao {
     @Query("SELECT * FROM library_books ORDER BY uri")
@@ -37,6 +39,34 @@ interface LocalBackupDao {
 
     @Query("SELECT * FROM reading_annotations ORDER BY bookUri, id")
     suspend fun allAnnotations(): List<ReadingAnnotationEntity>
+
+    @Query("SELECT * FROM reading_annotations WHERE id = :id LIMIT 1")
+    suspend fun annotationForSync(id: String): ReadingAnnotationEntity?
+
+    /** Manual, additive transfer. Never propagate edits or deletions from another device. */
+    @Transaction
+    suspend fun syncAnnotations(snapshot: LocalBackupSnapshot, expected: Map<String, BackupTarget>): AnnotationSyncReport {
+        val targets = LocalBackupMatcher(allBooks()).plan(snapshot.books).backupTargets()
+        if (targets != expected) throw BackupTargetsChangedException()
+        var added = 0
+        var unchanged = 0
+        var conflicts = 0
+        var unmatched = 0
+        for (incoming in snapshot.annotations) {
+            val target = targets[incoming.bookUri]
+            if (target == null) {
+                unmatched++
+                continue
+            }
+            val note = incoming.copy(bookUri = target.uri)
+            when {
+                insertAnnotationIfMissing(note) != -1L -> added++
+                annotationForSync(note.id) == note -> unchanged++
+                else -> conflicts++
+            }
+        }
+        return AnnotationSyncReport(added, unchanged, conflicts, unmatched)
+    }
 
     @Query("SELECT * FROM reading_sessions ORDER BY bookUri, dayKey")
     suspend fun allSessions(): List<ReadingSessionEntity>

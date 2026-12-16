@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,8 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -273,10 +278,27 @@ internal fun LibraryProcessDialogs(
     }
 
     backupPreview.value?.let { selected ->
+        var notesOnly by remember { mutableStateOf(false) }
+        val busy = backupBusy.value
+        val action = when {
+            busy -> R.string.backup_restoring
+            notesOnly -> R.string.sync_notes_action
+            else -> R.string.backup_restore_data
+        }
         AlertDialog(
             onDismissRequest = { if (!backupBusy.value) backupPreview.value = null },
             title = { Text(stringResource(R.string.backup_confirm_restore_title)) },
-            text = { BackupMatchSummary(selected) },
+            text = {
+                BackupMatchSummary(selected) {
+                    Row(
+                        modifier = Modifier.toggleable(notesOnly, enabled = !busy, role = Role.Checkbox) { notesOnly = it },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = notesOnly, onCheckedChange = null, enabled = !busy)
+                        Text(stringResource(R.string.sync_notes_only))
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(
                     enabled = !backupBusy.value && selected.exactMatches + selected.titleMatches > 0,
@@ -284,6 +306,19 @@ internal fun LibraryProcessDialogs(
                         backupBusy.value = true
                         coroutineScope.launch {
                             try {
+                                if (notesOnly) {
+                                    val result = backupRepository.syncAnnotations(selected.archive.snapshot, selected.targets)
+                                    val message = context.getString(
+                                        R.string.sync_notes_result,
+                                        result.added,
+                                        result.unchanged,
+                                        result.conflicts,
+                                        result.unmatched,
+                                    )
+                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                    backupPreview.value = null
+                                    return@launch
+                                }
                                 val restoreResult = LocalLibraryBackup.restore(context, selected, backupRepository)
                                 val report = restoreResult.merge
                                 Toast.makeText(
@@ -328,7 +363,7 @@ internal fun LibraryProcessDialogs(
                             }
                         }
                     },
-                ) { Text(stringResource(if (backupBusy.value) R.string.backup_restoring else R.string.backup_restore_data)) }
+                ) { Text(stringResource(action)) }
             },
             dismissButton = {
                 TextButton(enabled = !backupBusy.value, onClick = { backupPreview.value = null }) {
