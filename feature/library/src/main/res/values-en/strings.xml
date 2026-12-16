@@ -387,8 +387,8 @@
     <string name="stats_year_days">Reading days this year</string>
     <string name="stats_best_streak">Longest streak in days</string>
     <string name="notebook_words">Vocabulary</string>
-    <string name="txt_preview">Open TXT (preview)</string>
-    <string name="txt_error">Choose a valid UTF-8 text file up to 1 MiB.</string>
+    <string name="txt_preview">Preview TXT, FB2, MOBI and AZW3</string>
+    <string name="txt_error">Choose UTF-8 TXT or FB2, or supported DRM-free MOBI or AZW3 (up to 1 MiB).</string>
     <string name="open_editorial">Editorial No Para Todos (web)</string>
     <string name="share_passage">Share text and note from %1$s</string>
     <string name="external_missing">Unable to open another app.</string>
@@ -442,4 +442,13 @@
     <string name="topic_help">Connect quotes with #tags in notes. Tap a topic to see its books and connections.</string>
     <string name="year_challenge">Annual challenge · %1$d of %2$d reading days</string>
     <string name="streak_badge">★ Reached a %1$d-day streak</string>
+    <string name="catalog_local">Open OPDS catalog (Atom file)</string>
+    <string name="catalog_error">Choose an OPDS Atom UTF-8 file up to 1 MiB with absolute HTTPS acquisition links.</string>
+    <string name="preview_face">Typeface</string>
+    <string name="preview_auto">Automatic</string>
+    <string name="preview_sepia">Sepia</string>
+    <string name="study_saved">Export completed</string>
+    <string name="study_failed">Export could not be completed</string>
+    <string name="to_anki">Export to Anki (%1$d)</string>
+    <string name="to_obsidian">Export to Obsidian (%1$d)</string>
 </resources>

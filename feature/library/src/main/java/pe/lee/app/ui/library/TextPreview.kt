@@ -24,10 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -38,12 +40,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.lee.feature.library.R
 
-private const val TEXT_LINE_SPACING = 1.5f
+private val spacings = listOf(1.5f, 1.8f, 2f)
+private val faces = listOf(FontFamily.Default, FontFamily.Serif, FontFamily.Monospace)
+private val paper = Color(0xFFFFF1D4)
+private val ink = Color(0xFF342516)
 private val textSizes = listOf(16, 20, 24, 28, 32)
 private const val HALF_BLOCK = 1024
 
-internal fun readPlainText(input: InputStream): List<String> {
-    val bytes = ByteArray(1024 * 1024 + 1)
+internal const val MAX_PREVIEW_BYTES = 1024 * 1024
+
+internal fun previewBytes(input: InputStream): ByteArray {
+    val bytes = ByteArray(MAX_PREVIEW_BYTES + 1)
     var size = 0
     while (size < bytes.size) {
         val count = input.read(bytes, size, bytes.size - size)
@@ -52,7 +59,13 @@ internal fun readPlainText(input: InputStream): List<String> {
         size += count
     }
     require(size < bytes.size)
-    val text = bytes.decodeToString(0, size, throwOnInvalidSequence = true).removePrefix("\uFEFF")
+    return bytes.copyOf(size)
+}
+
+internal fun readPlainText(input: InputStream): List<String> = textBlocks(previewBytes(input).decodeToString(throwOnInvalidSequence = true))
+
+private fun textBlocks(raw: String): List<String> {
+    val text = raw.removePrefix("\uFEFF")
     require(text.isNotBlank() && '\u0000' !in text)
     return buildList {
         var start = 0
@@ -78,7 +91,7 @@ private fun textPicker(onRead: (List<String>) -> Unit): () -> Unit {
             scope.launch {
                 try {
                     val loaded = withContext(Dispatchers.IO) {
-                        requireNotNull(context.contentResolver.openInputStream(uri)).use(::readPlainText)
+                        requireNotNull(context.contentResolver.openInputStream(uri)).use(::readPreview)
                     }
                     onRead(loaded)
                 } catch (cancelled: CancellationException) {
@@ -89,7 +102,7 @@ private fun textPicker(onRead: (List<String>) -> Unit): () -> Unit {
             }
         }
     }
-    return { picker.launch(arrayOf("text/plain")) }
+    return { picker.launch(arrayOf("*/*")) }
 }
 
 internal fun paragraphs(blocks: List<String>): List<String> =
@@ -110,8 +123,15 @@ internal fun rememberOpenText(): () -> Unit {
     }
     if (blocks.isNotEmpty()) {
         var size by remember { mutableIntStateOf(0) }
+        var face by remember { mutableIntStateOf(0) }
+        var spacing by remember { mutableIntStateOf(0) }
+        var sepia by remember { mutableStateOf(false) }
         Dialog(onDismissRequest = { blocks = emptyList() }) {
-            Surface(shape = MaterialTheme.shapes.large) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = if (sepia) paper else MaterialTheme.colorScheme.surface,
+                contentColor = if (sepia) ink else MaterialTheme.colorScheme.onSurface,
+            ) {
                 Column(Modifier.padding(16.dp)) {
                     TextButton(onClick = { blocks = emptyList() }) { Text(stringResource(R.string.action_close)) }
                     LazyRow {
@@ -121,6 +141,21 @@ internal fun rememberOpenText(): () -> Unit {
                             }
                         }
                         item { SizeButtons(size) { size = it } }
+                        item {
+                            TextButton(onClick = { face = (face + 1) % faces.size }) {
+                                Text(stringResource(R.string.preview_face), fontFamily = faces[face])
+                            }
+                        }
+                        item {
+                            TextButton(onClick = { spacing = (spacing + 1) % spacings.size }) {
+                                Text("↕ ${spacings[spacing]}")
+                            }
+                        }
+                        item {
+                            TextButton(onClick = { sepia = !sepia }) {
+                                Text(stringResource(if (sepia) R.string.preview_auto else R.string.preview_sepia))
+                            }
+                        }
                     }
                     val first = remember(blocks, second) { if (second.isEmpty()) blocks else paragraphs(blocks) }
                     if (second.isNotEmpty()) {
@@ -140,7 +175,12 @@ internal fun rememberOpenText(): () -> Unit {
                                 val right = second.getOrNull(index + start + offset).orEmpty()
                                 for (text in if (second.isEmpty()) listOf(left) else listOf(left, right)) {
                                     SelectionContainer(Modifier.weight(1f).padding(4.dp)) {
-                                        Text(text, fontSize = font, lineHeight = font * TEXT_LINE_SPACING)
+                                        Text(
+                                            text,
+                                            fontSize = font,
+                                            fontFamily = faces[face],
+                                            lineHeight = font * spacings[spacing],
+                                        )
                                     }
                                 }
                             }
@@ -179,4 +219,15 @@ internal fun Context.openExternal(intent: Intent) {
     } catch (_: SecurityException) {
         Toast.makeText(this, R.string.external_missing, Toast.LENGTH_SHORT).show()
     }
+}
+
+private fun readPreview(input: InputStream): List<String> {
+    val bytes = previewBytes(input)
+    val text = if (isPalm(bytes)) {
+        android.text.Html.fromHtml(palmText(bytes), android.text.Html.FROM_HTML_MODE_COMPACT).toString()
+    } else {
+        val raw = bytes.decodeToString(throwOnInvalidSequence = true)
+        if ("<FictionBook" in raw) fictionText(raw) else raw
+    }
+    return textBlocks(text)
 }

@@ -63,6 +63,7 @@ internal fun LibraryDashboardHeader(
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val openText = rememberOpenText()
+    val catalog = rememberCatalog()
     val openComic = rememberOpenComic()
     val appVersion = remember(context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
@@ -128,6 +129,13 @@ internal fun LibraryDashboardHeader(
                     onClick = {
                         menuExpanded = false
                         openText()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.catalog_local)) },
+                    onClick = {
+                        menuExpanded = false
+                        catalog()
                     },
                 )
                 DropdownMenuItem(

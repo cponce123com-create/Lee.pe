@@ -46,8 +46,6 @@ import pe.lee.core.domain.LocalTextLimits
 import pe.lee.core.domain.ReaderAnnotation
 import pe.lee.feature.library.R
 
-internal data class Passage(val book: LocalBook, val entry: ReaderAnnotation, val search: String)
-
 private data class NotebookContent(val entries: List<Passage> = emptyList(), val failed: Boolean = false)
 
 @Composable

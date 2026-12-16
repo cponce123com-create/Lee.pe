@@ -42,6 +42,8 @@ internal fun StudyTools(entries: List<Passage>) {
     LazyRow {
         item { TextButton(onClick = { review = true }) { Text(stringResource(R.string.study_review)) } }
         item { TextButton(onClick = { map = true }) { Text(stringResource(R.string.study_topics)) } }
+        item { StudyExport(entries, false) }
+        item { StudyExport(entries, true) }
     }
     if (review) {
         Dialog(onDismissRequest = { review = false }) {
