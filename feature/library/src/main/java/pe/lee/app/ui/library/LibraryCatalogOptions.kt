@@ -13,6 +13,7 @@ internal enum class LibraryFilter(val labelRes: Int) {
     PDF(R.string.library_filter_pdf),
     AUDIO(R.string.library_filter_audio),
     OFFLINE_COPY(R.string.library_filter_offline_copy),
+    UNASSIGNED(R.string.notebook_uncategorized),
 }
 
 /** Stable sort values; labels are resolved from the current app locale. */

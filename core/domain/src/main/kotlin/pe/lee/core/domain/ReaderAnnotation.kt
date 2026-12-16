@@ -17,6 +17,7 @@ data class ReaderAnnotation(
 
 /** Local annotation persistence used by readers; operations never require a network connection. */
 interface ReaderAnnotationRepository {
+    fun observeNotebook(): Flow<List<ReaderAnnotation>>
     fun observeReaderAnnotations(bookUri: String): Flow<List<ReaderAnnotation>>
     suspend fun getReaderAnnotations(bookUri: String): List<ReaderAnnotation>
     suspend fun saveReaderAnnotation(annotation: ReaderAnnotation)

@@ -5,8 +5,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import pe.lee.core.domain.LocalTextLimits
 import pe.lee.core.domain.ReaderBook
+
+internal const val NOTEBOOK_LOCATOR = "pe.lee.app.NOTEBOOK_LOCATOR"
+
+internal fun notebookPdfPage(raw: String?, count: Int): Int? {
+    if (raw == null || raw.length > LocalTextLimits.LOCATOR_JSON) return null
+    return runCatching {
+        val location = JSONObject(raw)
+        val format = location.optString("format")
+        val page = location.opt("pageIndex") as? Int
+        page?.takeIf { (format == "pdf-page" || format == "pdf-text") && it in 0 until count }
+    }.getOrNull()
+}
 
 private const val SAVE_INTERVAL_MS = 2_000L
 

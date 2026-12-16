@@ -57,6 +57,7 @@ import pe.lee.app.ui.reader.PdfReaderViewModel
 internal fun PdfReaderScreen(
     uri: Uri,
     documentUri: Uri,
+    takeLocator: () -> String?,
     title: String,
     viewModel: PdfReaderViewModel,
     settings: SettingsRepository,
@@ -136,7 +137,8 @@ internal fun PdfReaderScreen(
             val opened = openReaderPdf(context, uri, documentUri)
             handle = opened
             pageCount = opened.renderer.pageCount
-            val restoredPage = restoredPdfPage(savedBook, legacyPage, pageCount)
+            val restoredPage = notebookPdfPage(takeLocator(), pageCount)
+                ?: restoredPdfPage(savedBook, legacyPage, pageCount)
             pageIndex = restoredPage
             sliderPage = restoredPage.toFloat()
         } catch (cancelled: CancellationException) {
@@ -424,6 +426,7 @@ class PdfReaderActivity : ComponentActivity() {
                 PdfReaderScreen(
                     uri = uri,
                     documentUri = documentUri,
+                    takeLocator = { intent.getStringExtra(NOTEBOOK_LOCATOR).also { intent.removeExtra(NOTEBOOK_LOCATOR) } },
                     title = title,
                     viewModel = readerViewModel,
                     settings = container.settings,

@@ -11,7 +11,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     settings: SettingsRepository,
     backupRepository: LocalBackupRepository,
-    onOpenBook: (uri: Uri, format: String, title: String, offlineCopyUri: Uri?) -> Unit,
+    onOpenBook: (uri: Uri, format: String, title: String, offlineCopyUri: Uri?, locator: String?) -> Unit,
 ) {
     val state = rememberLibraryScreenState(viewModel, settings, backupRepository)
     LibraryShelfTheme {
