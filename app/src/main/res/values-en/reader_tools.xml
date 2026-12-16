@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_title">Reading tools</string>
+    <string name="tools_senior">Senior mode · Large print and high contrast</string>
+    <string name="tools_dyslexia">Dyslexia · OpenDyslexic and reading guide</string>
+    <string name="tools_restore">Restore previous style</string>
+    <string name="tools_spacing">Letter and word spacing</string>
+    <string name="tools_guide">Reading ruler</string>
+    <string name="tools_position">Highlighted line position</string>
+    <string name="tools_width">Band width</string>
+    <string name="tools_auto">Hands-free reading</string>
+    <string name="tools_seconds">Seconds per screen · %1$d</string>
+    <string name="tools_pause">Tap the page to pause. In continuous mode text scrolls smoothly.</string>
+    <string name="tools_volume">Turn pages with volume · Down advances, up goes back</string>
+    <string name="tools_left">Left-handed mode · Reverse arrows and swipes</string>
+    <string name="tools_warmth">Warm tint</string>
+    <string name="tools_breaks">Eye break every %1$d min</string>
+    <string name="tools_off">Break reminders off</string>
+    <string name="tools_rest">Reading break. Rest your eyes for a moment.</string>
+    <string name="tools_read">Resume reading</string>
+    <string name="tools_simple">Larger, simpler controls</string>
+</resources>

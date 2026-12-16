@@ -464,9 +464,7 @@ internal fun EpubAppearanceSheet(
             }
         }
 
-        if (preferences.scroll == true) Text(stringResource(R.string.reader_turn_paged_hint))
-        val visibleStyle = if (preferences.scroll == true) PageTurnStyle.NONE else pageTurnStyle
-        PageTurnControls(visibleStyle, pageAnimationsAllowed, onPageTurnStyleChange)
+        PageTurnControls(pageTurnStyle, pageAnimationsAllowed, preferences.scroll == true, onPageTurnStyleChange)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.reader_while_reading_title), fontWeight = FontWeight.SemiBold)
@@ -557,11 +555,14 @@ private fun EpubPreferences.withReaderTheme(choice: ReaderThemeChoice): EpubPref
 
 @Composable
 private fun PageTurnControls(
-    pageTurnStyle: PageTurnStyle,
+    savedStyle: PageTurnStyle,
     pageAnimationsAllowed: Boolean,
+    scrolling: Boolean,
     onPageTurnStyleChange: (PageTurnStyle) -> Unit,
 ) {
+    val pageTurnStyle = if (scrolling) PageTurnStyle.NONE else savedStyle
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (scrolling) Text(stringResource(R.string.reader_turn_paged_hint))
         Text(stringResource(R.string.reader_turn_title), fontWeight = FontWeight.SemiBold)
         Row(verticalAlignment = Alignment.CenterVertically) {
             val label = stringResource(R.string.reader_turn_animations)

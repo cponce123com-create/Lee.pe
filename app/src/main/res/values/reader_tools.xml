@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_title">Ayudas de lectura</string>
+    <string name="tools_senior">Adulto mayor · Letra grande y alto contraste</string>
+    <string name="tools_dyslexia">Dislexia · OpenDyslexic y guía de lectura</string>
+    <string name="tools_restore">Restaurar estilo anterior</string>
+    <string name="tools_spacing">Espaciado de letras y palabras</string>
+    <string name="tools_guide">Regla de lectura</string>
+    <string name="tools_position">Altura de la línea iluminada</string>
+    <string name="tools_width">Ancho de la franja</string>
+    <string name="tools_auto">Avance automático</string>
+    <string name="tools_seconds">Segundos por pantalla · %1$d</string>
+    <string name="tools_pause">Toca la página para pausar. En lectura continua el texto se desplaza suavemente.</string>
+    <string name="tools_volume">Pasar páginas con volumen · Bajar avanza, subir retrocede</string>
+    <string name="tools_left">Modo zurdo · Invertir flechas y arrastre</string>
+    <string name="tools_warmth">Tono cálido</string>
+    <string name="tools_breaks">Descanso visual cada %1$d min</string>
+    <string name="tools_off">Recordatorios de descanso desactivados</string>
+    <string name="tools_rest">Pausa de lectura. Descansa la vista un momento.</string>
+    <string name="tools_read">Volver a leer</string>
+    <string name="tools_simple">Controles grandes y simplificados</string>
+</resources>

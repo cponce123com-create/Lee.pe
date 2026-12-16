@@ -27,7 +27,7 @@ internal fun captureCurlPreview(viewport: View, forward: Boolean, paper: Int): B
     }?.takeIf { it.hasVisibleContent() }
 }
 
-private fun View.visiblePage(x: Int, y: Int): WebView? {
+internal fun View.visiblePage(x: Int, y: Int): WebView? {
     val rect = Rect()
     if (!isShown || !getGlobalVisibleRect(rect) || !rect.contains(x, y)) return null
     return when (this) {

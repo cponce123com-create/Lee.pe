@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -66,6 +67,7 @@ import pe.lee.core.domain.ReaderAnnotation
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalReadiumApi::class)
 internal fun ReaderChrome(
+    tools: ReadingTools,
     reflowable: Boolean,
     title: String,
     ttsIsActive: Boolean,
@@ -260,6 +262,8 @@ internal fun ReaderChrome(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        val simple = tools.enabled(Tool.SIMPLE)
+        val left = tools.enabled(Tool.LEFT)
         // Compact toolbar: the original seven actions could not fit on narrow phones.
         // Keep frequent actions visible and put everything else in an accessible menu.
         Surface(
@@ -288,6 +292,13 @@ internal fun ReaderChrome(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (reflowable) {
+                    val toolsLabel = stringResource(R.string.tools_title)
+                    TextButton(
+                        onClick = { tools.open = true },
+                        modifier = Modifier.semantics { contentDescription = toolsLabel },
+                    ) { Text("Aa", color = Color.White, fontSize = 21.sp) }
+                }
                 IconButton(onClick = onToggleTts) {
                     Icon(
                         Icons.AutoMirrored.Filled.VolumeUp,
@@ -376,28 +387,36 @@ internal fun ReaderChrome(
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 if (reflowable) ReaderSizeButtons(preferences, onPreferencesChange)
-                val progressLabel = stringResource(R.string.reader_progress_label)
-                Slider(
-                    value = progress,
-                    onValueChange = onProgressChange,
-                    onValueChangeFinished = { onSeek(progress.coerceIn(0f, 1f)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // TalkBack announced only the percentage, without saying
-                        // what the slider controls (A-19).
-                        .semantics {
-                            contentDescription = progressLabel
-                        },
-                )
+                if (!simple) {
+                    val progressLabel = stringResource(R.string.reader_progress_label)
+                    Slider(
+                        value = progress,
+                        onValueChange = onProgressChange,
+                        onValueChangeFinished = { onSeek(progress.coerceIn(0f, 1f)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // TalkBack announced only the percentage, without saying
+                            // what the slider controls (A-19).
+                            .semantics {
+                                contentDescription = progressLabel
+                            },
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onPrevious) {
+                    IconButton(
+                        onClick = if (left) onNext else onPrevious,
+                        modifier = Modifier.size(if (simple) 60.dp else 48.dp),
+                    ) {
                         Icon(
                             Icons.Default.ChevronLeft,
-                            contentDescription = stringResource(R.string.reader_previous_page),
+                            modifier = Modifier.size(if (simple) 36.dp else 24.dp),
+                            contentDescription = stringResource(
+                                if (left) R.string.reader_next_page else R.string.reader_previous_page,
+                            ),
                             tint = Color.White,
                         )
                     }
@@ -413,10 +432,16 @@ internal fun ReaderChrome(
                             fontSize = 12.sp,
                         )
                     }
-                    IconButton(onClick = onNext) {
+                    IconButton(
+                        onClick = if (left) onPrevious else onNext,
+                        modifier = Modifier.size(if (simple) 60.dp else 48.dp),
+                    ) {
                         Icon(
                             Icons.Default.ChevronRight,
-                            contentDescription = stringResource(R.string.reader_next_page),
+                            modifier = Modifier.size(if (simple) 36.dp else 24.dp),
+                            contentDescription = stringResource(
+                                if (left) R.string.reader_previous_page else R.string.reader_next_page,
+                            ),
                             tint = Color.White,
                         )
                     }

@@ -3,6 +3,7 @@ package pe.lee.app.ui.reader
 import android.Manifest
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
@@ -95,6 +96,7 @@ internal fun EpubReaderScreen(
         ActivityResultContracts.RequestPermission(),
     ) { }
 
+    val tools = remember(uri) { ReadingTools(settings) }
     val session = remember(uri) { EpubReaderSessionState(uri, settings) }
     // Back hides the reading chrome first; a second back leaves the book.
     BackHandler(enabled = session.chromeVisible.value) {
@@ -189,6 +191,26 @@ internal fun EpubReaderScreen(
         return
     }
 
+    val left = tools.enabled(Tool.LEFT)
+    if (activity is ReaderActivity) {
+        ReadingAssist(activity, session, tools, readerContainer) { forward ->
+            val reader = navigator
+            if (reader == null || pageTurnController.isBusy?.invoke() == true) {
+                false
+            } else if (forward) {
+                reader.goForward(animated = false)
+            } else {
+                reader.goBackward(animated = false)
+            }
+        }
+    }
+    if (tools.open) {
+        ReadingPanel(tools, settings, uri.toString(), epubPreferences, applyReaderPreferences) {
+            tools.open = false
+            chromeVisible = false
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -205,7 +227,7 @@ internal fun EpubReaderScreen(
                 readerContainer = viewport
                 viewport.onNavigate = { forward ->
                     sessionActions.pauseTtsForNavigation()
-                    val accepted = if (forward != rightToLeft) {
+                    val accepted = if ((forward != rightToLeft) != left) {
                         navigator?.goForward(animated = false)
                     } else {
                         navigator?.goBackward(animated = false)
@@ -216,6 +238,8 @@ internal fun EpubReaderScreen(
             modifier = Modifier.fillMaxSize(),
         )
         pageTurnFrame?.let { frame -> EpubPageTurnOverlay(frame) }
+
+        if (!loading && !chromeVisible) ReadingGuide(tools)
 
         if (loading) {
             Column(
@@ -231,6 +255,7 @@ internal fun EpubReaderScreen(
         if (!loading) {
             if (chromeVisible) {
                 ReaderChrome(
+                    tools = tools,
                     reflowable = reflowable,
                     title = title,
                     ttsIsActive = ttsNavigator != null,
@@ -372,9 +397,9 @@ internal fun EpubReaderScreen(
                     preferences = epubPreferences,
                     onPreferencesChange = applyReaderPreferences,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
+                        .align(if (left) Alignment.TopStart else Alignment.TopEnd)
                         .statusBarsPadding()
-                        .padding(top = 8.dp, end = 8.dp),
+                        .padding(top = 8.dp, start = 8.dp, end = 8.dp),
                 )
             }
 
@@ -459,6 +484,24 @@ internal fun EpubReaderScreen(
     }
 }
 class ReaderActivity : FragmentActivity() {
+    internal var volumeTurn: ((Boolean) -> Boolean)? = null
+    private var heldVolumeKey: Int? = null
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val key = event.keyCode
+        if (key == heldVolumeKey) {
+            if (event.action == KeyEvent.ACTION_UP) heldVolumeKey = null
+            return true
+        }
+        val volume = key == KeyEvent.KEYCODE_VOLUME_DOWN || key == KeyEvent.KEYCODE_VOLUME_UP
+        if (volume && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && volumeTurn != null) {
+            heldVolumeKey = key
+            volumeTurn?.invoke(key == KeyEvent.KEYCODE_VOLUME_DOWN)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     private var readingSessionRecorder: ReadingSessionRecorder? = null
     private val visibility = ReadingVisibility { active ->
         if (active) readingSessionRecorder?.onResume() else readingSessionRecorder?.onPause()
@@ -511,6 +554,7 @@ class ReaderActivity : FragmentActivity() {
     }
 
     override fun onPause() {
+        heldVolumeKey = null
         visibility.setResumed(false)
         super.onPause()
     }
