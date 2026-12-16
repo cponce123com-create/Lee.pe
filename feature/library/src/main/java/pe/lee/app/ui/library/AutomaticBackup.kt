@@ -15,6 +15,7 @@ import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.data.repository.SettingsRepository.Store
 
 internal object AutomaticBackup {
+    private const val DEVICE = "backup-installation-id"
     private const val FOLDER = "auto-backup-folder"
     private const val SECRET = "auto-backup-secret"
     private const val LAST = "auto-backup-last"
@@ -86,9 +87,36 @@ internal object AutomaticBackup {
         }
     }
 
+    private fun deviceId(settings: SettingsRepository): String {
+        val stored = settings.getString(Store.LIBRARY, DEVICE)
+        if (stored != null) return stored
+        val id = UUID.randomUUID().toString()
+        check(settings.update(Store.LIBRARY) { putString(DEVICE, id) })
+        return id
+    }
+
+    suspend fun exchange(context: Context, repo: LocalBackupRepository): Pair<Int, ExchangeReview?> = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val settings = SettingsRepository(context)
+            val folder = checkNotNull(settings.getString(Store.LIBRARY, FOLDER))
+            val secret = checkNotNull(settings.getString(Store.LIBRARY, SECRET))
+            val password = credential.unlock(secret, folder)
+            val tree = Uri.parse(folder)
+            val peer = newestPeer(context.contentResolver, tree, deviceId(settings))
+            val adjusted = write(context, tree, repo, password)
+            check(settings.update(Store.LIBRARY) { putLong(LAST, System.currentTimeMillis()) })
+            val review = peer?.let {
+                val file = DocumentsContract.buildDocumentUriUsingTree(tree, it.document)
+                val preview = LocalLibraryBackup.preview(context, file, repo, password, encryptedOnly = true)
+                reviewExchange(preview, it.created, repo.allAnnotations())
+            }
+            adjusted to review
+        }
+    }
+
     private suspend fun write(context: Context, folder: Uri, repo: LocalBackupRepository, password: String): Int {
         val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
-        val name = "Lee.pe-${readingDayKey(System.currentTimeMillis())}-${UUID.randomUUID()}.leepebackup"
+        val name = exchangeName(deviceId(SettingsRepository(context)), System.currentTimeMillis())
         val file = DocumentsContract.createDocument(context.contentResolver, parent, "application/vnd.leepe.backup", name)
             ?: throw IOException("Backup unavailable")
         return LocalLibraryBackup.save(context, file, repo, password, verify = true)

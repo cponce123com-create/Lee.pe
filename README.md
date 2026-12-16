@@ -33,6 +33,12 @@ Lee.pe es un lector nativo para Android desarrollado con Kotlin y Jetpack Compos
 - **Privacidad:** no se necesita permiso de Internet para importar, leer, anotar, escuchar o exportar una tarjeta.
 - **Sincronización en la nube:** no está implementada. Render, Neon y Cloudinary no son necesarios para usar la app.
 
+## Intercambiar anotaciones entre dos dispositivos
+
+Activa los respaldos automáticos en ambos dispositivos con la misma contraseña y una carpeta privada compartida mediante el selector de Android. Importa la misma edición de cada libro. Desde **Respaldo y restauración**, toca **Intercambiar anotaciones**. Cada intercambio guarda una copia completa cifrada y busca la copia automática compatible más reciente de la otra instalación. Espera a que el proveedor sincronice los archivos antes de repetirlo en el segundo dispositivo.
+
+Revisa la fecha, los títulos y los fragmentos. Marca las anotaciones que quieres añadir. Las versiones locales en conflicto se conservan. El intercambio no cambia el progreso ni replica eliminaciones. Una nota eliminada puede reaparecer entre las candidatas. Las copias antiguas sin identificador de instalación se abren mediante la restauración manual.
+
 ## Pasar anotaciones a otro dispositivo
 
 1. Exporta un respaldo cifrado en el dispositivo de origen. Contiene también otros datos de lectura. Guarda la contraseña por separado.

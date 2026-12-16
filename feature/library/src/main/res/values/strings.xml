@@ -416,4 +416,13 @@
     <string name="auto_backup_ok">Respaldo automático verificado</string>
     <string name="auto_backup_failed">No se pudo completar el respaldo automático. Revisa el espacio y los permisos de la carpeta.</string>
     <string name="auto_backup_disabled">Respaldo automático desactivado. Las copias anteriores se conservan.</string>
+    <string name="exchange_notice">Usa la misma carpeta privada y contraseña en ambos dispositivos. Se guardará un respaldo completo cifrado y podrás elegir las anotaciones de la copia más reciente del otro dispositivo.</string>
+    <string name="exchange_now">Intercambiar anotaciones</string>
+    <string name="exchange_no_peer">No se encontró otra copia compatible. Espera la sincronización de la carpeta y repite el intercambio desde el otro dispositivo.</string>
+    <string name="exchange_review">Revisar copia del %1$s</string>
+    <string name="exchange_summary">Nuevas %1$d · Iguales %2$d · Conflictos %3$d · Sin libro %4$d. Revisa que los títulos sean de la misma edición. Las diferencias conservan tu versión local.</string>
+    <string name="exchange_add">Añadir seleccionadas (%1$d)</string>
+    <string name="exchange_done">Añadidas %1$d · Conflictos conservados %2$d</string>
+    <string name="exchange_bookmark">Marcador sin texto</string>
+    <string name="exchange_failed">No se pudo abrir la copia del otro dispositivo. Comprueba la contraseña y la sincronización de la carpeta.</string>
 </resources>

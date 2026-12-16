@@ -29,7 +29,8 @@ fun planSessionRestores(
 /** A sanitized or legacy archive can retain the progress percentage but lose the EPUB locator. */
 fun shouldRestorePosition(saved: BookEntity, local: BookEntity): Boolean {
     val losesLocator = local.format.equals("EPUB", ignoreCase = true) &&
-        !local.epubLocator.isNullOrBlank() && saved.epubLocator.isNullOrBlank()
+        !local.epubLocator.isNullOrBlank() &&
+        saved.epubLocator.isNullOrBlank()
     val newer = (saved.lastOpenedAt ?: -1L) > (local.lastOpenedAt ?: -1L)
     val unopened = local.lastOpenedAt == null && local.readProgress == 0f && saved.readProgress > 0f
     return !losesLocator && (newer || unopened)
