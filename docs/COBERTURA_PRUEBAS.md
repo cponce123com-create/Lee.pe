@@ -18,6 +18,12 @@ Kover mide pruebas que se ejecutan sobre la JVM, incluidas las pruebas unitarias
 
 No se excluyen clases de producción para inflar el porcentaje. La primera línea base no fija umbrales de cobertura porque el dato agregado incluye Compose generado, adaptadores de plataforma y otros módulos con distinta densidad de lógica.
 
+## Control por módulo
+
+La [ejecución 49722643659](https://github.com/cponce123com-create/Lee.pe/actions/runs/49722643659) midió 10,4921 % en App y 17,6053 % en Library. El control de integración exige al menos 10,49 % y 17,60 %, respectivamente. La publicación sigue exigiendo 30 % y 40 %. Los demás módulos conservan sus metas de publicación en integración.
+
+Para ver las líneas adicionales que habría que cubrir sin cambiar el tamaño de los módulos, ejecuta `./gradlew koverXmlReportAll` y después `python3 scripts/coverage_summary.py`. El cálculo redondea al entero superior y omite los informes ausentes. La opción `--check` rechaza informes de módulos ausentes o inválidos.
+
 ## Primera línea base
 
 Medición del workflow CI de la PR #59, generada el 4 de noviembre de 2026:

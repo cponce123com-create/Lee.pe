@@ -18,6 +18,14 @@ cd "$tmp"
 cat >gradlew <<'STUB'
 #!/usr/bin/env bash
 echo attempt >> calls
+if [[ "$MODE" == plugin ]]; then
+  if [[ $(wc -l < calls) == 1 ]]; then
+    echo 'could not resolve plugin artifact'
+    exit 4
+  fi
+  [[ " $* " == *" --refresh-dependencies "* && " $* " == *" assembleDebugAndroidTest "* ]] || exit 5
+  exit 0
+fi
 if [[ "$MODE" == compile ]]; then exit 3; fi
 if [[ "$MODE" == recovered && $(wc -l < calls) == 2 ]]; then exit 0; fi
 echo 'Received status code 429 from server'
@@ -26,13 +34,13 @@ STUB
 chmod +x gradlew
 sleep() { :; }
 export -f sleep
-for MODE in recovered compile exhausted; do
+for MODE in recovered plugin compile exhausted; do
   export MODE
   : > calls
   status=0
   bash "$script" >/dev/null || status=$?
   case "$MODE" in
-    recovered) [[ "$status:$(wc -l < calls)" == 0:2 ]] ;;
+    recovered|plugin) [[ "$status:$(wc -l < calls)" == 0:2 ]] ;;
     compile) [[ "$status:$(wc -l < calls)" == 3:1 ]] ;;
     exhausted) [[ "$status:$(wc -l < calls)" == 4:3 ]] ;;
   esac

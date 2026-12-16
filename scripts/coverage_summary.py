@@ -15,8 +15,8 @@ REPORTS = (
 )
 
 
-# Android run 49712274776, commit a66d4545. Release thresholds stay in Kover.
-BASELINE = {"App": (379, 4187), "Library": (739, 4486)}
+# Android run 49722643659, commit 6e9c5e2c, rounded down to two decimal places. Release thresholds stay in Kover.
+BASELINE = {"App": (1049, 10000), "Library": (1760, 10000)}
 
 
 def regressions(root: Path):
@@ -48,6 +48,7 @@ def summarize(root: Path) -> str:
         "| Módulo | Cubiertas / total | Cobertura | Meta | Estado |",
         "|---|---:|---:|---:|---|",
     ]
+    gaps = []
     for name, relative, target in REPORTS:
         path = root / relative
         goal = "—" if target is None else f"{target}%"
@@ -70,8 +71,16 @@ def summarize(root: Path) -> str:
             lines.append(f"| {name} | 0 / 0 | — | {goal} | Sin líneas medibles |")
             continue
         percent = 100 * covered / total
-        status = "Informativo" if target is None else ("Cumplida" if percent >= target else "Pendiente")
+        status = "Informativo"
+        if target is not None:
+            gap = max(0, (target * total + 99) // 100 - covered)
+            status = "Pendiente" if gap else "Cumplida"
+            if gap:
+                unit = "línea adicional" if gap == 1 else "líneas adicionales"
+                gaps.append(f"- **{name}** requiere cubrir {gap} {unit} para llegar al {target}%.")
         lines.append(f"| {name} | {covered} / {total} | {percent:.2f}% | {goal} | {status} |")
+    if gaps:
+        lines.extend(["", "### Líneas que faltan con el tamaño actual de cada módulo", "", *gaps])
     return "\n".join(lines) + "\n"
 
 
