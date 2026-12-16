@@ -48,4 +48,36 @@ class ExchangePlanTest {
         assertTrue(review.selected(emptySet()).annotations.isEmpty())
         assertEquals("Libro", review.titles[book.uri])
     }
+
+    @Test
+    fun copiesOnlyExplicitlySelectedRevisionsOnceWithoutReplacingLocalText() {
+        val book = BookEntity(uri = "remote", title = "Libro", format = "PDF", importedAt = 1)
+        val note = ReadingAnnotationEntity("one", book.uri, "NOTE", "{}", noteText = "otra", createdAt = 1)
+        val snapshot = LocalBackupSnapshot(listOf(book), listOf(note), emptyList())
+        val target = BackupTarget("id", "local")
+        val preview = LocalBackupPreview(LocalBackupArchive(snapshot, emptyMap(), null), mapOf(book.uri to target))
+        val local = note.copy(bookUri = target.uri, noteText = "mía")
+        val review = reviewExchange(preview, now, listOf(local))
+        val alternative = review.alternatives.single().alternative
+        assertEquals(local, review.alternatives.single().local)
+        assertNotEquals(local.id, alternative.id)
+        assertEquals(note.copy(id = alternative.id), alternative)
+        assertTrue(review.selected(setOf(local.id)).annotations.isEmpty())
+        assertEquals(listOf(alternative), review.selected(setOf(alternative.id)).annotations)
+        val repeated = reviewExchange(preview, now, listOf(local, alternative.copy(bookUri = target.uri)))
+        assertTrue(repeated.alternatives.isEmpty())
+        assertEquals(alternative.id, note.copy(updatedAt = now, bookUri = "other").revisionCopy().id)
+        assertNotEquals(alternative.id, note.copy(noteText = "diferente").revisionCopy().id)
+    }
+
+    @Test
+    fun avoidsUnrelatedVersionsAndMetadataOnlyChanges() {
+        val note = ReadingAnnotationEntity("one", "remote", "NOTE", "{}", noteText = "texto", createdAt = 1)
+        val local = note.copy(bookUri = "here", noteText = "original")
+        assertNull(noteConflict(local, note, "elsewhere"))
+        assertNull(noteConflict(local, note.copy(kind = "BOOKMARK"), "here"))
+        assertNull(noteConflict(local, note.copy(createdAt = 2), "here"))
+        assertNull(noteConflict(local, local.copy(updatedAt = now), "here"))
+        assertNotEquals(note.copy(noteText = "").revisionCopy().id, note.copy(noteText = null).revisionCopy().id)
+    }
 }

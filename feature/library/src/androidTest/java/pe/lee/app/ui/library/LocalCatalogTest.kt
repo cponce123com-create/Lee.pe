@@ -11,6 +11,8 @@ class LocalCatalogTest {
         assertEquals("Un sol", fictionText(fb2).trim())
         assertTrue(runCatching { fictionText("<!DOCTYPE FictionBook>$fb2") }.isFailure)
         assertTrue(runCatching { fictionText("<FictionBook><body>") }.isFailure)
+        assertTrue(runCatching { fictionText("<FictionBook><body><p>texto</p></body>") }.isFailure)
+        assertEquals("Un sol", fictionText("$fb2\n").trim())
     }
 
     @Test
@@ -28,6 +30,7 @@ class LocalCatalogTest {
             </feed>
         """.trimIndent()
         assertEquals(listOf(CatalogLink("Libro A", "https://books.example/a")), catalogLinks(feed))
+        assertTrue(runCatching { catalogLinks(feed.substringBefore("</feed>")) }.isFailure)
         assertTrue(runCatching { catalogLinks("<feed/>") }.isFailure)
     }
 }

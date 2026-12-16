@@ -30,16 +30,23 @@ internal data class ExchangeReview(
     val conflicts: Int,
     val unmatched: Int,
     val sender: String = "",
+    val alternatives: List<NoteConflict> = emptyList(),
 ) {
     val canPair = sender.isNotEmpty() && preview.targets.isNotEmpty()
     val titles = preview.archive.snapshot.books.associate { it.uri to it.title }
 
-    fun selected(ids: Set<String>): LocalBackupSnapshot = preview.archive.snapshot.copy(annotations = additions.filter { it.id in ids })
+    fun selected(ids: Set<String>): LocalBackupSnapshot {
+        val extras = alternatives.map { it.alternative }.filter { it.id in ids }
+        return preview.archive.snapshot.copy(annotations = additions.filter { it.id in ids } + extras)
+    }
 }
 
 internal fun reviewExchange(preview: LocalBackupPreview, created: Long, existing: List<ReadingAnnotationEntity>): ExchangeReview {
     val local = existing.associateBy { it.id }
     val additions = mutableListOf<ReadingAnnotationEntity>()
+    val alternatives = mutableListOf<NoteConflict>()
+    val reserved = preview.archive.snapshot.annotations.mapTo(mutableSetOf()) { it.id }
+    reserved.addAll(local.keys)
     var unchanged = 0
     var conflicts = 0
     var unmatched = 0
@@ -50,8 +57,12 @@ internal fun reviewExchange(preview: LocalBackupPreview, created: Long, existing
             target == null -> unmatched++
             prior == null -> additions.add(incoming)
             prior == incoming.copy(bookUri = target.uri) -> unchanged++
-            else -> conflicts++
+            else -> {
+                conflicts++
+                val conflict = noteConflict(prior, incoming, target.uri)
+                if (conflict != null && reserved.add(conflict.alternative.id)) alternatives.add(conflict)
+            }
         }
     }
-    return ExchangeReview(preview, created, additions, unchanged, conflicts, unmatched)
+    return ExchangeReview(preview, created, additions, unchanged, conflicts, unmatched, alternatives = alternatives)
 }
