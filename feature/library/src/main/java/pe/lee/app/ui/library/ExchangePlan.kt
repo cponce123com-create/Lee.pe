@@ -8,14 +8,17 @@ private val exchangePattern = Regex("""Lee[.]pe-([0-9]{13})-([0-9a-f-]{36})-([0-
 
 internal fun exchangeName(device: String, now: Long): String = "Lee.pe-$now-$device-${UUID.randomUUID()}.leepebackup"
 
-internal data class ExchangeFile(val name: String, val document: String, val created: Long)
+internal data class ExchangeFile(val name: String, val document: String, val created: Long) {
+    val sender: String get() = exchangePattern.matchEntire(name)!!.groupValues[2]
+}
 
 internal fun exchangeCandidate(name: String, document: String, device: String): ExchangeFile? {
     val match = exchangePattern.matchEntire(name) ?: return null
     val (time, sender, nonce) = match.destructured
-    val valid = sender != device && document.isNotBlank() && listOf(sender, nonce).all {
+    val identifiersValid = listOf(sender, nonce).all {
         runCatching { UUID.fromString(it).toString() == it }.getOrDefault(false)
     }
+    val valid = sender != device && document.isNotBlank() && identifiersValid
     return if (valid) ExchangeFile(name, document, time.toLong()) else null
 }
 
@@ -26,6 +29,7 @@ internal data class ExchangeReview(
     val unchanged: Int,
     val conflicts: Int,
     val unmatched: Int,
+    val sender: String = "",
 ) {
     val titles = preview.archive.snapshot.books.associate { it.uri to it.title }
 

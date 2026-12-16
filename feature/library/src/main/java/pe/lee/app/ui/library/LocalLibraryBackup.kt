@@ -42,7 +42,12 @@ private const val MAX_COLLECTIONS = 2000
 
 internal class BackupPasswordRequiredException : IOException()
 
-internal data class LocalBackupArchive(val snapshot: LocalBackupSnapshot, val settings: Map<String, JSONObject>, val dailyGoalMinutes: Int?)
+internal data class LocalBackupArchive(
+    val snapshot: LocalBackupSnapshot,
+    val settings: Map<String, JSONObject>,
+    val dailyGoalMinutes: Int?,
+    val exchangeFile: String? = null,
+)
 internal data class LocalLibraryRestoreResult(val merge: LocalBackupMergeReport, val preferencesPersisted: Boolean)
 
 internal data class LocalBackupPreview(val archive: LocalBackupArchive, val targets: Map<String, BackupTarget>) {
@@ -58,40 +63,47 @@ internal data class LocalBackupPreview(val archive: LocalBackupArchive, val targ
 internal data class SanitizedBackupSnapshot(val snapshot: LocalBackupSnapshot, val adjustedRecords: Int)
 
 internal object LocalLibraryBackup {
-    suspend fun save(context: Context, uri: Uri, backupRepository: LocalBackupRepository, password: String, verify: Boolean = false): Int =
-        withContext(Dispatchers.IO) {
+    suspend fun save(
+        context: Context,
+        uri: Uri,
+        backupRepository: LocalBackupRepository,
+        password: String,
+        verify: Boolean = false,
+        exchangeFile: String? = null,
+    ): Int = withContext(Dispatchers.IO) {
+        try {
+            val sanitized = sanitizeSnapshot(backupRepository.snapshot())
+            val snapshot = sanitized.snapshot
+            val settingsRepository = SettingsRepository(context)
+            val librarySettings = settingsRepository.all(SettingsRepository.Store.LIBRARY)
+            val goal = settingsRepository.getInt(SettingsRepository.Store.READING_STATS, "daily_goal_minutes", 30)
+            var omitted = 0
+            val encrypted = encode(
+                snapshot,
+                librarySettings,
+                settingsRepository.all(SettingsRepository.Store.AUDIO_PROGRESS),
+                goal,
+                password,
+                exchangeFile = exchangeFile,
+                onOmitted = { omitted++ },
+            )
             try {
-                val sanitized = sanitizeSnapshot(backupRepository.snapshot())
-                val snapshot = sanitized.snapshot
-                val settingsRepository = SettingsRepository(context)
-                val librarySettings = settingsRepository.all(SettingsRepository.Store.LIBRARY)
-                val goal = settingsRepository.getInt(SettingsRepository.Store.READING_STATS, "daily_goal_minutes", 30)
-                var omitted = 0
-                val encrypted = encode(
-                    snapshot,
-                    librarySettings,
-                    settingsRepository.all(SettingsRepository.Store.AUDIO_PROGRESS),
-                    goal,
-                    password,
-                    onOmitted = { omitted++ },
-                )
-                try {
-                    val output = context.contentResolver.openOutputStream(uri, "wt")
-                        ?: throw BackupArchiveException(BackupArchiveException.Reason.DESTINATION_UNAVAILABLE)
-                    output.use { it.write(encrypted) }
-                    if (verify) {
-                        val copy = context.contentResolver.openInputStream(uri)
-                            ?: throw BackupArchiveException(BackupArchiveException.Reason.SOURCE_UNAVAILABLE)
-                        verifyBackupCopy(encrypted, copy)
-                    }
-                } finally {
-                    encrypted.fill(0)
+                val output = context.contentResolver.openOutputStream(uri, "wt")
+                    ?: throw BackupArchiveException(BackupArchiveException.Reason.DESTINATION_UNAVAILABLE)
+                output.use { it.write(encrypted) }
+                if (verify) {
+                    val copy = context.contentResolver.openInputStream(uri)
+                        ?: throw BackupArchiveException(BackupArchiveException.Reason.SOURCE_UNAVAILABLE)
+                    verifyBackupCopy(encrypted, copy)
                 }
-                sanitized.adjustedRecords + omitted
-            } catch (error: OutOfMemoryError) {
-                throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT, error)
+            } finally {
+                encrypted.fill(0)
             }
+            sanitized.adjustedRecords + omitted
+        } catch (error: OutOfMemoryError) {
+            throw BackupArchiveException(BackupArchiveException.Reason.SIZE_LIMIT, error)
         }
+    }
 
     internal fun encode(
         snapshot: LocalBackupSnapshot,
@@ -99,6 +111,7 @@ internal object LocalLibraryBackup {
         audioPositions: Map<String, *>,
         goal: Int,
         password: String,
+        exchangeFile: String? = null,
         onOmitted: () -> Unit = {},
     ): ByteArray {
         val root = JSONObject()
@@ -106,6 +119,7 @@ internal object LocalLibraryBackup {
             .put("version", BACKUP_VERSION)
             .put("exportedAt", System.currentTimeMillis())
             .put("dailyGoalMinutes", goal)
+        if (exchangeFile != null) root.put("exchangeFile", exchangeFile)
         appendBackupRecords(root, snapshot, librarySettings, audioPositions, onOmitted)
         val bytes = root.toString().toByteArray(Charsets.UTF_8)
         return try {
@@ -397,6 +411,7 @@ internal object LocalLibraryBackup {
                 ),
                 extras,
                 goal,
+                root.optString("exchangeFile").takeIf { it.isNotEmpty() },
             )
         } catch (error: IOException) {
             throw error

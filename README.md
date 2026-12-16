@@ -39,6 +39,12 @@ Activa los respaldos automáticos en ambos dispositivos con la misma contraseña
 
 Revisa la fecha, los títulos y los fragmentos. Marca las anotaciones que quieres añadir. Las versiones locales en conflicto se conservan. El intercambio no cambia el progreso ni replica eliminaciones. Una nota eliminada puede reaparecer entre las candidatas. Las copias antiguas sin identificador de instalación se abren mediante la restauración manual.
 
+### Activar la recepción automática
+
+En la revisión del intercambio, activa **Sincronizar futuras anotaciones** y comprueba la lista de libros. Elige las notas actuales que quieras conservar y confirma la vinculación. Repite la vinculación en el otro dispositivo para recibir en ambos sentidos. Cada instalación crea su respaldo al volver a la biblioteca después de 24 horas. Para adelantar el envío, usa **Intercambiar anotaciones**.
+
+Al volver a la biblioteca, Lee.pe busca una copia posterior del dispositivo vinculado y comprueba su nombre dentro del archivo cifrado. Importa solo anotaciones nuevas de los libros vinculados. No aplica ediciones, eliminaciones ni cambios de progreso. Recuerda los identificadores revisados para evitar volver a importar notas omitidas o eliminadas tras la revisión. Si cambias de edición, reinstalas la app o agregas libros, usa **Dejar de sincronizar anotaciones** y vuelve a vincular. La recepción depende del proveedor de archivos y de que los relojes estén en hora. No hay tareas con la aplicación cerrada.
+
 ## Pasar anotaciones a otro dispositivo
 
 1. Exporta un respaldo cifrado en el dispositivo de origen. Contiene también otros datos de lectura. Guarda la contraseña por separado.
@@ -50,7 +56,7 @@ La transferencia es manual. No se comparten los archivos de los libros ni se cam
 
 ## Llevar una cita a Escribiendo
 
-Desde el cuaderno elige **Abrir en Escribiendo**. Introduce la dirección HTTPS del editor sin parámetros y revisa la cita y la nota. **Copiar y abrir** reemplaza el contenido del portapapeles y abre la dirección en una aplicación externa. Pega el texto en el borrador que elijas. La dirección se recuerda en el dispositivo y puede editarse antes de cada uso. Lee.pe no inicia sesión ni publica el borrador.
+Desde el cuaderno elige **Abrir en Escribiendo**, indica el dominio HTTPS de tu instalación y revisa la dirección que termina en `/leepe`. **Copiar y abrir receptor** reemplaza el portapapeles y abre esa página. Inicia sesión si hace falta y, si el navegador te redirige al panel, vuelve a abrir el receptor. Pulsa **Leer cita del portapapeles**, revisa el texto, selecciona el libro y confirma. Escribiendo crea un capítulo que podrán ver las personas con acceso al manuscrito. Si el navegador impide leer el portapapeles, puedes pegar la cita en el mismo formulario. Se requiere una versión de Escribiendo con el receptor instalado.
 
 ## Funciones
 
@@ -94,7 +100,7 @@ El archivo guarda datos de la biblioteca —progreso, anotaciones, marcadores, e
 
 En **Respaldo y restauración → Activar respaldo automático**, crea una contraseña y selecciona una carpeta privada con acceso de lectura y escritura. Guarda la contraseña por separado para recuperar los datos en otro dispositivo. Android Keystore protege la contraseña en el dispositivo de origen. La primera copia se crea al activar la opción. Después, al volver a la biblioteca, se hace una copia si han transcurrido al menos 24 horas o si el reloj retrocedió respecto a la última copia. Con la aplicación cerrada no se ejecutan tareas periódicas.
 
-Cada copia automática se guarda en un archivo nuevo. Lee.pe vuelve a leerlo y compara los bytes cifrados antes de registrar la fecha. Si el proveedor de archivos sincroniza la carpeta en la nube, esa verificación local no garantiza que la subida haya terminado. Revisa el espacio disponible y elimina manualmente copias antiguas cuando lo necesites. Desactivar la opción elimina la contraseña protegida del dispositivo y conserva los respaldos. No se importan datos automáticamente desde otros dispositivos.
+Cada copia automática se guarda en un archivo nuevo. Lee.pe vuelve a leerlo y compara los bytes cifrados antes de registrar la fecha. Si el proveedor de archivos sincroniza la carpeta en la nube, esa verificación local no garantiza que la subida haya terminado. Revisa el espacio disponible y elimina manualmente copias antiguas cuando lo necesites. Desactivar la opción elimina la contraseña protegida del dispositivo y conserva los respaldos. La recepción de notas requiere vinculación explícita.
 
 ## Vistas y recursos visuales
 

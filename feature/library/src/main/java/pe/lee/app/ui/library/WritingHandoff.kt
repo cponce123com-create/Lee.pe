@@ -34,6 +34,8 @@ internal fun writingAddress(value: String): String? {
     return uri.toASCIIString().takeIf { secure && plain }
 }
 
+internal fun writingReceiver(value: String): String? = writingAddress(value)?.let { "https://${URI(it).host}/leepe" }
+
 @Composable
 internal fun WritingHandoff(payload: String) {
     var open by remember(payload) { mutableStateOf(false) }
@@ -42,7 +44,7 @@ internal fun WritingHandoff(payload: String) {
     val context = LocalContext.current
     val settings = remember(context) { SettingsRepository(context) }
     var input by remember { mutableStateOf(settings.getString(SettingsRepository.Store.LIBRARY, WRITING_URL).orEmpty()) }
-    val address = remember(input) { writingAddress(input) }
+    val address = remember(input) { writingReceiver(input) }
     AlertDialog(
         onDismissRequest = { open = false },
         title = { Text(stringResource(R.string.writing_open)) },
@@ -56,6 +58,7 @@ internal fun WritingHandoff(payload: String) {
                     isError = input.isNotBlank() && address == null,
                     label = { Text(stringResource(R.string.writing_address)) },
                 )
+                if (address != null) Text(address)
                 Text(payload)
             }
         },

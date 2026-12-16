@@ -402,9 +402,9 @@
     <string name="sync_notes_action">Importar anotaciones</string>
     <string name="sync_notes_result">Nuevas %1$d · Iguales %2$d · Conflictos conservados en este dispositivo %3$d · Sin libro %4$d</string>
     <string name="writing_open">Abrir en Escribiendo</string>
-    <string name="writing_notice">Verifica la dirección del editor. Se guardará en este dispositivo. Se copiará el texto al portapapeles para que lo pegues en tu borrador.</string>
+    <string name="writing_notice">Revisa el dominio de Escribiendo. Se copiará el pasaje y se abrirá el receptor. Allí pulsa «Leer cita del portapapeles», revisa el texto y elige el libro antes de crear el capítulo.</string>
     <string name="writing_address">Dirección HTTPS sin parámetros</string>
-    <string name="writing_copy">Copiar y abrir</string>
+    <string name="writing_copy">Copiar y abrir receptor</string>
     <string name="writing_failed">No se pudo copiar el texto.</string>
     <string name="txt_smaller">Reducir tamaño de letra</string>
     <string name="txt_larger">Aumentar tamaño de letra</string>
@@ -425,4 +425,8 @@
     <string name="exchange_done">Añadidas %1$d · Conflictos conservados %2$d</string>
     <string name="exchange_bookmark">Marcador sin texto</string>
     <string name="exchange_failed">No se pudo abrir la copia del otro dispositivo. Comprueba la contraseña y la sincronización de la carpeta.</string>
+    <string name="peer_stop">Dejar de sincronizar anotaciones</string>
+    <string name="peer_off">Sincronización desactivada. Los respaldos siguen activos.</string>
+    <string name="peer_enable">Sincronizar futuras anotaciones de este dispositivo solo en los libros de la lista. Las notas actuales sin marcar quedan fuera. No se borran ni reemplazan tus notas.</string>
+    <string name="peer_start">Vincular y añadir (%1$d)</string>
 </resources>

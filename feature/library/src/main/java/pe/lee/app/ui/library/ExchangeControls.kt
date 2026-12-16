@@ -39,6 +39,21 @@ internal fun ExchangeControls(context: Context, repo: LocalBackupRepository, bus
     var review by remember { mutableStateOf<ExchangeReview?>(null) }
     val working = busy.value
     if (!AutomaticBackup.enabled(settings)) return
+    val paired = NoteSubscription.enabled(settings)
+    if (paired) {
+        TextButton(
+            enabled = !working,
+            onClick = {
+                scope.launch {
+                    runBackupAction(context, busy) {
+                        AutomaticBackup.unsubscribe(context)
+                        Toast.makeText(context, R.string.peer_off, Toast.LENGTH_LONG).show()
+                        null
+                    }
+                }
+            },
+        ) { Text(stringResource(R.string.peer_stop)) }
+    }
     Text(stringResource(R.string.exchange_notice))
     TextButton(
         enabled = !working,
@@ -61,11 +76,12 @@ internal fun ExchangeControls(context: Context, repo: LocalBackupRepository, bus
         },
     ) { Text(stringResource(R.string.exchange_now)) }
     review?.let { current ->
-        ExchangeDialog(current, working, { review = null }) { selected ->
+        ExchangeDialog(current, working, paired, { review = null }) { selected, automatic ->
             busy.value = true
             scope.launch {
                 try {
                     val result = repo.syncAnnotations(current.selected(selected), current.preview.targets)
+                    if (automatic) AutomaticBackup.subscribe(context, current, repo)
                     val message = context.getString(R.string.exchange_done, result.added, result.conflicts)
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 } catch (cancelled: CancellationException) {
@@ -82,7 +98,14 @@ internal fun ExchangeControls(context: Context, repo: LocalBackupRepository, bus
 }
 
 @Composable
-private fun ExchangeDialog(review: ExchangeReview, busy: Boolean, close: () -> Unit, accept: (Set<String>) -> Unit) {
+private fun ExchangeDialog(
+    review: ExchangeReview,
+    busy: Boolean,
+    paired: Boolean,
+    close: () -> Unit,
+    accept: (Set<String>, Boolean) -> Unit,
+) {
+    var automatic by remember(review) { mutableStateOf(false) }
     val selected = remember(review) { mutableStateMapOf<String, Boolean>() }
     val date = remember(review) { DateFormat.getDateTimeInstance().format(Date(review.created)) }
     AlertDialog(
@@ -101,6 +124,14 @@ private fun ExchangeDialog(review: ExchangeReview, busy: Boolean, close: () -> U
                         ),
                     )
                 }
+                if (!paired && review.preview.targets.isNotEmpty()) {
+                    item { PairOption(automatic, busy) { automatic = it } }
+                    if (automatic) {
+                        items(review.preview.targets.keys.toList()) { uri ->
+                            Text("• ${review.titles[uri]}")
+                        }
+                    }
+                }
                 items(review.additions, key = { it.id }) { note ->
                     val checked = selected.containsKey(note.id)
                     Row(
@@ -118,12 +149,26 @@ private fun ExchangeDialog(review: ExchangeReview, busy: Boolean, close: () -> U
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy && selected.isNotEmpty(), onClick = { accept(selected.keys.toSet()) }) {
-                Text(stringResource(R.string.exchange_add, selected.size))
+            TextButton(
+                enabled = !busy && (automatic || selected.isNotEmpty()),
+                onClick = { accept(selected.keys.toSet(), automatic) },
+            ) {
+                Text(stringResource(if (automatic) R.string.peer_start else R.string.exchange_add, selected.size))
             }
         },
         dismissButton = {
             TextButton(enabled = !busy, onClick = close) { Text(stringResource(R.string.action_close)) }
         },
     )
+}
+
+@Composable
+private fun PairOption(automatic: Boolean, busy: Boolean, update: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(automatic, enabled = !busy, role = Role.Checkbox, onValueChange = update),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(automatic, onCheckedChange = null, enabled = !busy)
+        Text(stringResource(R.string.peer_enable))
+    }
 }

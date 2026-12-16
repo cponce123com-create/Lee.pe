@@ -6,7 +6,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import java.io.IOException
 
-internal fun newestPeer(resolver: ContentResolver, folder: Uri, device: String): ExchangeFile? {
+internal fun newestPeer(resolver: ContentResolver, folder: Uri, device: String, peer: String? = null): ExchangeFile? {
     val parent = DocumentsContract.getTreeDocumentId(folder)
     val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, parent)
     val projection = arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_DOCUMENT_ID, Document.COLUMN_MIME_TYPE)
@@ -14,8 +14,11 @@ internal fun newestPeer(resolver: ContentResolver, folder: Uri, device: String):
     return cursor.use {
         var newest: ExchangeFile? = null
         while (it.moveToNext()) {
-            if (it.getString(2) == Document.MIME_TYPE_DIR) continue
-            val candidate = exchangeCandidate(it.getString(0).orEmpty(), it.getString(1).orEmpty(), device) ?: continue
+            val directory = it.getString(2) == Document.MIME_TYPE_DIR
+            val candidate = exchangeCandidate(it.getString(0).orEmpty(), it.getString(1).orEmpty(), device)
+                ?.takeUnless { directory }
+                ?.takeIf { entry -> peer == null || entry.sender == peer }
+                ?: continue
             val prior = newest
             if (prior == null || candidate.created > prior.created) newest = candidate
         }
