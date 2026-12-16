@@ -387,4 +387,9 @@
     <string name="stats_year_days">Reading days this year</string>
     <string name="stats_best_streak">Longest streak in days</string>
     <string name="notebook_words">Vocabulary</string>
+    <string name="txt_preview">Open TXT (preview)</string>
+    <string name="txt_error">Choose a valid UTF-8 text file up to 1 MiB.</string>
+    <string name="open_editorial">Editorial No Para Todos (web)</string>
+    <string name="share_passage">Share text and note from %1$s</string>
+    <string name="external_missing">Unable to open another app.</string>
 </resources>

@@ -46,3 +46,10 @@ internal fun <T> dailyPassage(entries: List<T>, day: Long, annotation: (T) -> Re
     if (quotes.isEmpty()) return null
     return quotes[Math.floorMod(day, quotes.size.toLong()).toInt()]
 }
+
+internal fun passageText(title: String, entry: ReaderAnnotation): String? {
+    val quote = entry.selectedText?.trim()?.takeIf { it.isNotEmpty() }?.let { "«$it»" }
+    val note = entry.noteText?.trim()?.takeIf { it.isNotEmpty() }
+    if (quote == null && note == null) return null
+    return listOfNotNull(title, quote, note).joinToString("\n\n")
+}
