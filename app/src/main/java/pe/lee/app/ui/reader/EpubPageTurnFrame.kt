@@ -10,7 +10,7 @@ internal class EpubPageTurnFrame(
     val paperColor: Int,
     val style: PageTurnStyle,
     interactive: Boolean = false,
-    val preview: Bitmap? = null,
+    var preview: Bitmap? = null,
 ) {
     val progress = mutableFloatStateOf(0f)
     val phase = mutableStateOf(if (interactive) PageTurnPhase.DRAGGING else PageTurnPhase.COMPLETING)

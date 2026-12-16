@@ -41,3 +41,19 @@ internal fun shouldCommitPageCurl(progress: Float, towardDestinationVelocity: Fl
 // Gesture commitment always uses the original distance, independent of this visual resistance.
 internal fun dragDisplayProgress(progress: Float, curl: Boolean, hasPreview: Boolean): Float =
     if (curl && !hasPreview) progress * .12f else progress
+
+/** Reverse the texture coordinates on the folded surface. Collapse the front so it cannot overpaint the back. */
+internal fun reversePageMesh(vertices: FloatArray, back: BooleanArray, reverse: FloatArray, forward: Boolean) {
+    val stride = PAGE_CURL_COLUMNS + 1
+    for (row in 0..PAGE_CURL_ROWS) {
+        val start = row * stride
+        var edge = start + if (forward) PAGE_CURL_COLUMNS else 0
+        for (step in 0..PAGE_CURL_COLUMNS) {
+            val source = start + if (forward) PAGE_CURL_COLUMNS - step else step
+            if (back[source]) edge = source
+            val target = start + if (forward) step else PAGE_CURL_COLUMNS - step
+            reverse[target * 2] = vertices[edge * 2]
+            reverse[target * 2 + 1] = vertices[edge * 2 + 1]
+        }
+    }
+}

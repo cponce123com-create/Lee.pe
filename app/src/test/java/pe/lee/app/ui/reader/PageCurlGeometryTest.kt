@@ -51,4 +51,24 @@ class PageCurlGeometryTest {
         assertTrue(shouldCommitPageCurl(.35f, 0f, 400))
         assertTrue(shouldCommitPageCurl(.2f, 600f, 400))
     }
+
+    @Test
+    fun reverseUsesReadableColumnsInBothDirectionsAndNeverDrawsTheFront() {
+        val reverse = FloatArray(vertices.size)
+        for (forward in listOf(true, false)) {
+            fillPageCurlMesh(vertices, back, 400f, 720f, .55f, forward)
+            reversePageMesh(vertices, back, reverse, forward)
+            for (row in 0..PAGE_CURL_ROWS) {
+                val first = row * (PAGE_CURL_COLUMNS + 1)
+                val last = first + PAGE_CURL_COLUMNS
+                val folded = (first..last).filter { back[it] }.reversed()
+                assertTrue(folded.size > 1)
+                assertEquals(vertices[folded.first() * 2], reverse[first * 2], .001f)
+                assertEquals(vertices[folded.last() * 2], reverse[last * 2], .001f)
+                for (column in first until last) {
+                    assertTrue(reverse[column * 2] <= reverse[(column + 1) * 2])
+                }
+            }
+        }
+    }
 }
