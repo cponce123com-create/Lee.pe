@@ -58,11 +58,14 @@ class ReaderPersistenceTest {
         } finally {
             epub.viewModelScope.cancel()
             pdf.viewModelScope.cancel()
+            testScheduler.runCurrent()
             Dispatchers.resetMain()
         }
     }
 
-    private class Store : ReaderBookRepository, ReaderAnnotationRepository {
+    private class Store :
+        ReaderBookRepository,
+        ReaderAnnotationRepository {
         val books = listOf("epub", "pdf").associateWith { ReaderBook(it, it, it, it.uppercase(), 0f, null, 0) }.toMutableMap()
         val marks = MutableStateFlow(emptyList<ReaderAnnotation>())
 

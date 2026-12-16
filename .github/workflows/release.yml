@@ -55,6 +55,15 @@ jobs:
 
       - name: Require unit tests, coverage and lint before signing
         run: ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.parallel=false testDebugUnitTest :core:domain:test coverageGoals lintRelease
+      - name: Require runtime license declarations before signing
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache -I scripts/runtime-inventory.gradle :app:runtimeInventory
+          python3 scripts/runtime_inventory.py
+          if [[ -s build/reports/runtime/review.txt ]]; then
+            echo "::error::Hay licencias sin identificar. Revisa el inventario antes de firmar."
+            cat build/reports/runtime/review.txt
+            exit 1
+          fi
       - name: Build and verify signed packages
         env:
           LEE_PE_KEYSTORE_BASE64: ${{ secrets.LEE_PE_KEYSTORE_BASE64 }}
@@ -86,7 +95,8 @@ jobs:
           [[ ${#apks[@]} -eq 1 && ${#bundles[@]} -eq 1 ]] || exit 1
           mkdir -p dist
           cp "${apks[0]}" "${bundles[0]}" app/build/outputs/apk/release/signing.json dist/
-          cp version.properties dist/
+          cp version.properties LICENSE NOTICE build/reports/runtime/bom.json dist/
+          cp app/src/main/assets/dictionary/THIRD_PARTY_NOTICES dist/dictionary-notices.txt
           (cd dist && files=(*) && sha256sum -- "${files[@]}" > SHA256SUMS)
 
       - name: Prepare release notes

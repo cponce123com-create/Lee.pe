@@ -381,4 +381,15 @@
     <string name="notebook_uncategorized">Sin colección</string>
     <string name="notebook_daily">Redescubrir · Cita del día</string>
     <string name="notebook_lost">Ubicación no disponible</string>
+    <string name="shelf_almost_done">A punto de terminar</string>
+    <string name="notebook_underlines">Subrayados</string>
+    <string name="stats_month_days">Días de lectura este mes</string>
+    <string name="stats_year_days">Días de lectura este año</string>
+    <string name="stats_best_streak">Mejor racha en días</string>
+    <string name="notebook_words">Vocabulario</string>
+    <string name="txt_preview">Abrir TXT (vista previa)</string>
+    <string name="txt_error">Elige un TXT en UTF-8 de hasta 1 MiB con texto válido.</string>
+    <string name="open_editorial">Editorial No Para Todos (web)</string>
+    <string name="share_passage">Compartir texto y nota de %1$s</string>
+    <string name="external_missing">No se pudo abrir otra aplicación.</string>
 </resources>

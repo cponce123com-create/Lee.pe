@@ -17,6 +17,15 @@ class ReaderCatalogFilterTest {
     )
 
     @Test
+    fun finishingShelfIncludesOnlyUnfinishedBooksFromEightyPercent() {
+        assertTrue(matches(LibraryFilter.ALMOST_DONE, "EPUB", .8f))
+        assertTrue(matches(LibraryFilter.ALMOST_DONE, "PDF", .99f))
+        assertFalse(matches(LibraryFilter.ALMOST_DONE, "PDF", 1f))
+        assertFalse(matches(LibraryFilter.ALMOST_DONE, "EPUB", .79f))
+        assertFalse(matches(LibraryFilter.ALMOST_DONE, "Audio", .9f))
+    }
+
+    @Test
     fun epubAndPdfMoveThroughExactlyOneReadingStatus() {
         val statuses = listOf(LibraryFilter.TO_READ, LibraryFilter.IN_PROGRESS, LibraryFilter.COMPLETED)
         for (format in listOf("EPUB", "PDF")) {

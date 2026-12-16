@@ -1,5 +1,6 @@
 package pe.lee.app.ui.library
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,6 +62,7 @@ internal fun LibraryDashboardHeader(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val openText = rememberOpenText()
     val appVersion = remember(context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
@@ -111,6 +113,21 @@ internal fun LibraryDashboardHeader(
                     onClick = {
                         menuExpanded = false
                         onStats()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.txt_preview)) },
+                    onClick = {
+                        menuExpanded = false
+                        openText()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.open_editorial)) },
+                    onClick = {
+                        menuExpanded = false
+                        val site = android.net.Uri.parse("https://editorialnoparatodos.onrender.com/")
+                        context.openExternal(Intent(Intent.ACTION_VIEW, site))
                     },
                 )
                 DropdownMenuItem(

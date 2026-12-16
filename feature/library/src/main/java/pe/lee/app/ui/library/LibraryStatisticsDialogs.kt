@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +66,8 @@ internal fun LibraryStatisticsDialogs(
     coroutineScope: CoroutineScope,
 ) {
     if (showLibraryStats.value) {
+        val today = java.time.LocalDate.now()
+        val history = androidx.compose.runtime.remember(readingDayKeys, today) { readingCalendar(readingDayKeys, today) }
         val currentStreak = calculateReadingStreak(readingDayKeys, System.currentTimeMillis())
         val readingCount = books.count { it.format != "Audio" && it.readProgress > 0f && it.readProgress < 1f }
         val completedCount = books.count { it.format != "Audio" && it.readProgress >= 1f }
@@ -72,7 +76,7 @@ internal fun LibraryStatisticsDialogs(
             onDismissRequest = { showLibraryStats.value = false },
             title = { Text(stringResource(R.string.library_statistics_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LibraryStatisticRow(stringResource(R.string.library_stat_total_books), books.size)
                     LibraryStatisticRow(stringResource(R.string.library_stat_in_progress), readingCount)
                     LibraryStatisticRow(stringResource(R.string.library_stat_completed), completedCount)
@@ -85,6 +89,9 @@ internal fun LibraryStatisticsDialogs(
                             currentStreak,
                         ),
                     )
+                    LibraryStatisticRow(stringResource(R.string.stats_month_days), history.month)
+                    LibraryStatisticRow(stringResource(R.string.stats_year_days), history.year)
+                    LibraryStatisticRow(stringResource(R.string.stats_best_streak), history.longest)
                     Text(stringResource(R.string.reading_daily_goal, dailyGoalMinutes.value))
                     LinearProgressIndicator(
                         progress = { (todaySeconds.toFloat() / (dailyGoalMinutes.value * 60f)).coerceIn(0f, 1f) },

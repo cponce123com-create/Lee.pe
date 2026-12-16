@@ -19,6 +19,13 @@ class ReadingNotebookTest {
     )
 
     @Test
+    fun vocabularyUsesExplicitTagAndKeepsRegularNotesSeparate() {
+        assertTrue(NotebookFilter.VOCABULARY.includes(note.copy(noteText = "#vocabulario\nárbol")))
+        assertFalse(NotebookFilter.VOCABULARY.includes(note))
+        assertTrue(NotebookFilter.UNDERLINES.includes(note.copy(kind = "UNDERLINE")))
+    }
+
+    @Test
     fun searchAcrossFieldsIgnoresAccentsButNeverIndexesPrivatePaths() {
         val text = notebookText("García", "EPUB", note)
         assertTrue(matchesNormalizedLibraryQuery(text, normalizedLibraryText("Árbol garcia mañana")))
@@ -63,5 +70,21 @@ class ReadingNotebookTest {
     fun unassignedFilterDoesNotIncludeBooksOnOtherShelves() {
         assertTrue(matchesCatalogFilter("PDF", 0f, false, false, emptyList(), null, LibraryFilter.UNASSIGNED))
         assertFalse(matchesCatalogFilter("PDF", 0f, false, false, listOf("Arte"), null, LibraryFilter.UNASSIGNED))
+    }
+
+    @Test
+    fun plainTextPreservesUnicodeAndRejectsInvalidFiles() {
+        val text = "a".repeat(2047) + "📖 Perú"
+        val blocks = readPlainText(("\uFEFF" + text).byteInputStream())
+        assertEquals(text, blocks.joinToString(""))
+        assertFalse(blocks.first().last().isHighSurrogate())
+        assertTrue(runCatching { readPlainText(byteArrayOf(-1).inputStream()) }.isFailure)
+        assertTrue(runCatching { readPlainText("a".repeat(1048577).byteInputStream()) }.isFailure)
+    }
+
+    @Test
+    fun shareOnlyVisibleFields() {
+        assertEquals("Libro\n\n«El árbol»\n\nRevisar mañana", passageText("Libro", note))
+        assertNull(passageText("Libro", note.copy(selectedText = null, noteText = null)))
     }
 }

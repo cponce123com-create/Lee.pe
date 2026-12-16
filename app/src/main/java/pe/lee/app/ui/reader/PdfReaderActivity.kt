@@ -67,6 +67,7 @@ internal fun PdfReaderScreen(
 ) {
     val context = LocalContext.current
     val annotations by viewModel.annotationState.collectAsStateWithLifecycle()
+    val jumps = remember(uri) { ReadingJumps<Int>() }
     val dialogState = remember(uri) { PdfReaderDialogsState() }
     var showPageDialog by dialogState.showPageDialog
     var showPdfSearch by dialogState.showPdfSearch
@@ -306,6 +307,13 @@ internal fun PdfReaderScreen(
                 loading = loading,
                 pageCount = pageCount,
                 onBack = onBack,
+                canReturn = jumps.canReturn,
+                onReturn = {
+                    jumps.goBack { page ->
+                        moveToPage(page)
+                        true
+                    }
+                },
                 onSearch = { showPdfSearch = true },
                 onAnnotations = { showAnnotations = true },
                 onHideControls = { readerControlsVisible = false },
@@ -388,7 +396,14 @@ internal fun PdfReaderScreen(
             annotations = annotations,
             viewModel = viewModel,
             coroutineScope = coroutineScope,
-            moveToPage = ::moveToPage,
+            moveToPage = { destination ->
+                if (destination != pageIndex && destination in 0 until pageCount) {
+                    jumps.jump(pageIndex) {
+                        moveToPage(destination)
+                        true
+                    }
+                }
+            },
             searchPdf = ::searchPdf,
         )
     }

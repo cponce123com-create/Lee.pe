@@ -329,7 +329,7 @@ internal object LocalLibraryBackup {
                 val kind = o.text("kind", 24)
                 if (!noteIds.add(id) ||
                     bookUri !in validUris ||
-                    kind !in setOf("NOTE", "HIGHLIGHT", "BOOKMARK", "UNDERLINE")
+                    kind !in setOf("NOTE", "HIGHLIGHT", "BOOKMARK", "UNDERLINE", "PHRASE")
                 ) {
                     throw BackupArchiveException(BackupArchiveException.Reason.INVALID_DATA)
                 }

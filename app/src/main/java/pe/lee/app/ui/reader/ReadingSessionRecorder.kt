@@ -77,7 +77,7 @@ internal class ReadingSessionRecorder(private val bookUri: String, private val r
             try {
                 dailyDurations.forEach { (dayKey, daySeconds) ->
                     runCatching { repository.addDuration(dayKey, bookUri, daySeconds) }
-                        .onFailure { Log.w(TAG, "Could not save local reading time", it) }
+                        .onFailure { Log.w(TAG, "Could not save local reading time (" + it.javaClass.simpleName + ")") }
                 }
             } finally {
                 if (pendingWrites.decrementAndGet() == 0 && closed) persistenceScope.cancel()
