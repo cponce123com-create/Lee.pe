@@ -35,7 +35,7 @@ Toca el centro y abre Aa. Elige un perfil de letra grande con controles simplifi
 de lectura con OpenDyslexic. Puedes recuperar el formato anterior del libro.
 Ajusta la guía, el espaciado, el tono cálido y el recordatorio de descanso.
 El modo zurdo invierte las flechas y el gesto de pasar página. Con las teclas de
-volumen activadas, bajar avanza y subir retrocede. Durante la narración regulan el audio.
+volumen activadas, bajar avanza y subir retrocede. Durante la narración o con sonido ambiental activo regulan el audio.
 El avance automático se pausa al abrir los controles. Vuelve a activarlo en cada sesión.
 
 El sonido de hoja y los cuatro ambientes son simulaciones locales opcionales.

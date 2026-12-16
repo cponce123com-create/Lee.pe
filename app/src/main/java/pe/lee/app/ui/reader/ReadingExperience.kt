@@ -19,7 +19,11 @@ import pe.lee.app.R
 private val sounds = listOf(R.string.tools_mute, R.string.tools_thin, R.string.tools_regular, R.string.tools_thick)
 private val rooms = listOf(R.string.tools_mute, R.string.tools_rain, R.string.tools_cafe, R.string.tools_fire, R.string.tools_library)
 private val papers = listOf(
-    R.string.tools_plain, R.string.tools_aged, R.string.tools_recycled, R.string.tools_parchment, R.string.tools_ivory,
+    R.string.tools_plain,
+    R.string.tools_aged,
+    R.string.tools_recycled,
+    R.string.tools_parchment,
+    R.string.tools_ivory,
 )
 private val shades = listOf(null, 0xFFE8D3AE, 0xFFE1DECF, 0xFFF3DFB4, 0xFFFFF9E6).map { it?.toInt()?.let { value -> Color(value) } }
 

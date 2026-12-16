@@ -138,7 +138,7 @@ internal fun EpubReaderScreen(
     val rightToLeft = navigationSettings?.readingProgression == ReadingProgression.RTL
     val publicationLayout = publication?.metadata?.layout
     val reflowable = publicationLayout != Layout.FIXED && publicationLayout != Layout.SCROLLED
-    val left = tools.enabled(Tool.LEFT)
+    val left = reflowable && tools.enabled(Tool.LEFT)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val displayPreferences = spreadProfile(epubPreferences, reflowable && tools.enabled(Tool.SPREAD), landscape)
     LaunchedEffect(navigator, displayPreferences, loading) {
@@ -199,7 +199,7 @@ internal fun EpubReaderScreen(
         return
     }
 
-    if (activity is ReaderActivity) {
+    if (reflowable && activity is ReaderActivity) {
         ReadingAudio(activity, tools, session)
         ReadingAssist(activity, session, tools, readerContainer) { forward ->
             val reader = navigator
@@ -406,7 +406,7 @@ internal fun EpubReaderScreen(
                 )
             }
 
-            if (!chromeVisible && !tools.enabled(Tool.IMMERSIVE)) {
+            if (!chromeVisible && !(reflowable && tools.enabled(Tool.IMMERSIVE))) {
                 ReaderQuickThemeButton(
                     preferences = epubPreferences,
                     onPreferencesChange = applyReaderPreferences,

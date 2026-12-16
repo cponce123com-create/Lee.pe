@@ -116,9 +116,10 @@ internal fun ReaderChrome(
     var showAppearance by remember { mutableStateOf(false) }
     var showGoTo by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
-    val modal = showContents || showActionsMenu || showAnnotations || showNoteEditor ||
-        showAppearance || showGoTo || showSearch || tools.open
-    HideIdleChrome(tools.enabled(Tool.IMMERSIVE) && !modal, onToggleChrome)
+    val editing = showAnnotations || showNoteEditor || showAppearance
+    val navigating = showContents || showGoTo || showSearch
+    val modal = editing || navigating || showActionsMenu || tools.open
+    HideIdleChrome(reflowable && tools.enabled(Tool.IMMERSIVE) && !modal, onToggleChrome)
     val searchQueryState = remember { mutableStateOf("") }
     val searchResultsState = remember { mutableStateOf<List<Locator>>(emptyList()) }
     val hasSearchedState = remember { mutableStateOf(false) }
@@ -265,8 +266,8 @@ internal fun ReaderChrome(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        val simple = tools.enabled(Tool.SIMPLE)
-        val left = tools.enabled(Tool.LEFT)
+        val simple = reflowable && tools.enabled(Tool.SIMPLE)
+        val left = reflowable && tools.enabled(Tool.LEFT)
         // Compact toolbar: the original seven actions could not fit on narrow phones.
         // Keep frequent actions visible and put everything else in an accessible menu.
         Surface(

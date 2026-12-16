@@ -24,6 +24,9 @@ class ReadingToolsTest {
 
     @Test
     fun volumeKeysRemainAvailableForAudioAndMenus() {
+        assertFalse(volumeAllowed(true, true, audibleRoom(1, 3)))
+        assertTrue(volumeAllowed(true, true, audibleRoom(1, 0)))
+        assertTrue(volumeAllowed(true, true, audibleRoom(0, 3)))
         assertTrue(volumeAllowed(true, true, false))
         assertFalse(volumeAllowed(true, true, true))
         assertFalse(volumeAllowed(false, true, false))

@@ -11,7 +11,7 @@
     <string name="tools_auto">Avance automático</string>
     <string name="tools_seconds">Segundos por pantalla · %1$d</string>
     <string name="tools_pause">Toca la página para pausar. En lectura continua el texto se desplaza suavemente.</string>
-    <string name="tools_volume">Pasar páginas con volumen · Bajar avanza, subir retrocede</string>
+    <string name="tools_volume">Pasar páginas con volumen · Bajar avanza, subir retrocede. Se pausa con narración o ambiente sonoro.</string>
     <string name="tools_left">Modo zurdo · Invertir flechas y arrastre</string>
     <string name="tools_warmth">Tono cálido</string>
     <string name="tools_breaks">Descanso visual cada %1$d min</string>
