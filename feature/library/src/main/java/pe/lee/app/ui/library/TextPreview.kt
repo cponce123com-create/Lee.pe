@@ -6,16 +6,19 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -23,7 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
@@ -32,6 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pe.lee.feature.library.R
 
+private const val TEXT_LINE_SPACING = 1.5f
+private val textSizes = listOf(16, 20, 24, 28, 32)
 private const val HALF_BLOCK = 1024
 
 internal fun readPlainText(input: InputStream): List<String> {
@@ -82,12 +90,30 @@ internal fun rememberOpenText(): () -> Unit {
         }
     }
     if (blocks.isNotEmpty()) {
+        var size by remember { mutableIntStateOf(0) }
         Dialog(onDismissRequest = { blocks = emptyList() }) {
             Surface(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.padding(16.dp)) {
                     TextButton(onClick = { blocks = emptyList() }) { Text(stringResource(R.string.action_close)) }
+                    Row {
+                        val smaller = stringResource(R.string.txt_smaller)
+                        val larger = stringResource(R.string.txt_larger)
+                        TextButton(
+                            enabled = size > 0,
+                            modifier = Modifier.semantics { contentDescription = smaller },
+                            onClick = { size-- },
+                        ) { Text("A−") }
+                        TextButton(
+                            enabled = size < textSizes.lastIndex,
+                            modifier = Modifier.semantics { contentDescription = larger },
+                            onClick = { size++ },
+                        ) { Text("A+") }
+                    }
+                    val font = textSizes[size].sp
                     LazyColumn(Modifier.fillMaxWidth()) {
-                        items(blocks) { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                        items(blocks) { block ->
+                            SelectionContainer { Text(block, fontSize = font, lineHeight = font * TEXT_LINE_SPACING) }
+                        }
                     }
                 }
             }

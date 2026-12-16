@@ -154,6 +154,7 @@ private fun NotebookResults(results: List<Passage>?, failed: Boolean, daily: Boo
                                     context.openExternal(Intent.createChooser(send, null))
                                 },
                             ) { Text(stringResource(R.string.share_passage, book.title)) }
+                            WritingHandoff(payload)
                         }
                     }
                 }

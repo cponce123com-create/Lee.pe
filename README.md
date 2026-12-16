@@ -42,6 +42,10 @@ Lee.pe es un lector nativo para Android desarrollado con Kotlin y Jetpack Compos
 
 La transferencia es manual. No se comparten los archivos de los libros ni se cambian el progreso, las sesiones, las colecciones o las preferencias en este modo.
 
+## Llevar una cita a Escribiendo
+
+Desde el cuaderno elige **Abrir en Escribiendo**. Introduce la dirección HTTPS del editor sin parámetros y revisa la cita y la nota. **Copiar y abrir** reemplaza el contenido del portapapeles y abre la dirección en una aplicación externa. Pega el texto en el borrador que elijas. La dirección se recuerda en el dispositivo y puede editarse antes de cada uso. Lee.pe no inicia sesión ni publica el borrador.
+
 ## Funciones
 
 | Área | Qué incluye | Estado |
