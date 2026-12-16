@@ -38,9 +38,10 @@ internal class ComicArchive(val file: File, val pages: List<String>) {
 
 internal fun openComic(input: InputStream, cache: File): ComicArchive {
     val file = File.createTempFile("comic-", ".cbz", cache)
+    var completed = false
     try {
         file.outputStream().use { input.copyComicBytes(it, MAX_COMIC) }
-        return ZipFile(file).use { zip ->
+        val archive = ZipFile(file).use { zip ->
             require(zip.size() in 1..MAX_ENTRIES)
             val names = zip.entries().asSequence()
                 .filter { !it.isDirectory && !it.name.startsWith("__MACOSX/") }
@@ -56,8 +57,9 @@ internal fun openComic(input: InputStream, cache: File): ComicArchive {
             }.sortedBy { it.second }.map { it.first }
             ComicArchive(file, pages)
         }
-    } catch (failure: Throwable) {
-        file.delete()
-        throw failure
+        completed = true
+        return archive
+    } finally {
+        if (!completed) file.delete()
     }
 }

@@ -28,6 +28,7 @@ benchmark = "1.4.1"
 uiautomator = "2.3.0"
 
 [libraries]
+mlkit-text = { module = "com.google.mlkit:text-recognition", version = "16.0.1" }
 room3-runtime = { group = "androidx.room3", name = "room3-runtime", version.ref = "room" }
 room3-compiler = { group = "androidx.room3", name = "room3-compiler", version.ref = "room" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }

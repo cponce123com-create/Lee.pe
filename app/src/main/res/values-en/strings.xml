@@ -242,4 +242,9 @@
     <string name="word_saved">Saved in My notebook · Vocabulary</string>
     <string name="word_save_failed">Could not save word</string>
     <string name="audio_remaining_speed">Time left at this speed: %1$s</string>
+    <string name="pdf_ocr_start">Recognize text offline · Page %1$d</string>
+    <string name="pdf_ocr_running">Recognizing page %1$d…</string>
+    <string name="pdf_ocr_empty">No text found. Try another page.</string>
+    <string name="pdf_ocr_failed">Unable to recognize this page. Try again.</string>
+    <string name="pdf_ocr_partial">Long text. Use the first %1$d characters</string>
 </resources>
