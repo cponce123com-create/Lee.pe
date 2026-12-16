@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +33,6 @@ import org.xmlpull.v1.XmlPullParser
 import pe.lee.feature.library.R
 
 private const val MAX_DEPTH = 64
-private const val ACQUISITION = "http://opds-spec.org/acquisition"
 
 private fun parseBookXml(raw: String, root: String, read: (XmlPullParser) -> Unit) {
     require(!raw.contains("<!DOCTYPE", true) && !raw.contains("<!ENTITY", true))
@@ -42,7 +42,11 @@ private fun parseBookXml(raw: String, root: String, read: (XmlPullParser) -> Uni
     require(parser.nextTag() == XmlPullParser.START_TAG && parser.name == root)
     var closed = false
     while (parser.next() != XmlPullParser.END_DOCUMENT) {
-        require(!closed && parser.depth <= MAX_DEPTH)
+        if (closed) {
+            require(parser.eventType == XmlPullParser.TEXT && parser.isWhitespace)
+            continue
+        }
+        require(parser.depth <= MAX_DEPTH)
         closed = parser.eventType == XmlPullParser.END_TAG && parser.depth == 1 && parser.name == root
         read(parser)
     }
@@ -84,7 +88,7 @@ internal fun catalogLinks(raw: String): List<CatalogLink> = buildList {
                 "link" -> {
                     val rel = xml.getAttributeValue(null, "rel").orEmpty()
                     val href = xml.getAttributeValue(null, "href").orEmpty()
-                    if ((rel == ACQUISITION || rel.startsWith("$ACQUISITION/")) && acquisitionHost(href) != null) links.add(href)
+                    if (isAcquisition(rel) && acquisitionHost(href) != null) links.add(href)
                 }
             }
             XmlPullParser.END_TAG -> if (xml.name == "entry" && inEntry) {
@@ -107,7 +111,7 @@ internal fun rememberCatalog(): () -> Unit {
                 try {
                     links = withContext(Dispatchers.IO) {
                         val bytes = requireNotNull(context.contentResolver.openInputStream(uri)).use(::previewBytes)
-                        catalogLinks(bytes.decodeToString(throwOnInvalidSequence = true))
+                        parseCatalog(bytes.decodeToString(throwOnInvalidSequence = true))
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -118,11 +122,21 @@ internal fun rememberCatalog(): () -> Unit {
         }
     }
     if (links.isNotEmpty()) {
+        var query by remember(links) { mutableStateOf("") }
+        val results = remember(links, query) { filterCatalog(links, query) }
         Dialog(onDismissRequest = { links = emptyList() }) {
             Surface {
                 LazyColumn(Modifier.padding(16.dp)) {
                     item { TextButton(onClick = { links = emptyList() }) { Text(stringResource(R.string.action_close)) } }
-                    items(links) { entry ->
+                    item {
+                        OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.catalog_search, results.size)) },
+                        )
+                    }
+                    items(results) { entry ->
                         TextButton(onClick = { context.openExternal(Intent(Intent.ACTION_VIEW, Uri.parse(entry.url))) }) {
                             Text("${entry.title}\n↗ ${acquisitionHost(entry.url)}")
                         }
