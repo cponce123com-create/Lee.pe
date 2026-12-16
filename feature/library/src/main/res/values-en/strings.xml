@@ -451,4 +451,17 @@
     <string name="study_failed">Export could not be completed</string>
     <string name="to_anki">Export to Anki (%1$d)</string>
     <string name="to_obsidian">Export to Obsidian (%1$d)</string>
+    <string name="focus_open">Focus</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_play">Play</string>
+    <string name="focus_rate">%1$d words/min</string>
+    <string name="editorial_catalog">Book catalog ↗</string>
+    <string name="editorial_blog">Blog and pamphlets ↗</string>
+    <string name="editorial_search">Search the publisher site ↗</string>
+    <string name="editorial_saved">Saved on the web ↗</string>
+    <string name="editorial_tools">Author tools ↗</string>
+    <string name="editorial_steps">Open the site and download your PDF or EPUB. Then return here and select the file from Downloads.</string>
+    <string name="editorial_import">Import PDF or EPUB</string>
+    <string name="annual_title">Your %1$d in books · %2$d active months</string>
+    <string name="annual_peak">Top month · %1$s with %2$d reading days</string>
 </resources>

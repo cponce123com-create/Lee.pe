@@ -451,4 +451,17 @@
     <string name="study_failed">No se pudo terminar la exportación</string>
     <string name="to_anki">Exportar a Anki (%1$d)</string>
     <string name="to_obsidian">Exportar a Obsidian (%1$d)</string>
+    <string name="focus_open">Concentración</string>
+    <string name="focus_pause">Pausar</string>
+    <string name="focus_play">Leer</string>
+    <string name="focus_rate">%1$d palabras/min</string>
+    <string name="editorial_catalog">Catálogo de libros ↗</string>
+    <string name="editorial_blog">Blog y panfletos ↗</string>
+    <string name="editorial_search">Buscar en la editorial ↗</string>
+    <string name="editorial_saved">Guardados en la web ↗</string>
+    <string name="editorial_tools">Herramientas de autor ↗</string>
+    <string name="editorial_steps">Abre la web y descarga tu PDF o EPUB. Luego vuelve aquí y elige el archivo de Descargas.</string>
+    <string name="editorial_import">Importar PDF o EPUB</string>
+    <string name="annual_title">Tu %1$d en libros · %2$d meses con lectura</string>
+    <string name="annual_peak">Mes destacado · %1$s con %2$d días de lectura</string>
 </resources>

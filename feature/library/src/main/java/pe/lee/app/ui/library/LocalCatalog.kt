@@ -65,9 +65,7 @@ internal fun acquisitionHost(url: String): String? = runCatching {
     uri.host?.takeIf { uri.scheme == "https" && uri.rawUserInfo == null && it.isNotBlank() }
 }.getOrNull()
 
-private data class CatalogLink(val title: String, val url: String)
-
-private fun catalogLinks(raw: String): List<CatalogLink> = buildList {
+internal fun catalogLinks(raw: String): List<CatalogLink> = buildList {
     var title = ""
     var inEntry = false
     val links = mutableListOf<String>()

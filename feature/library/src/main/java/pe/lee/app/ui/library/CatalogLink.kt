@@ -1,0 +1,3 @@
+package pe.lee.app.ui.library
+
+internal data class CatalogLink(val title: String, val url: String)

@@ -126,6 +126,8 @@ internal fun rememberOpenText(): () -> Unit {
         var face by remember { mutableIntStateOf(0) }
         var spacing by remember { mutableIntStateOf(0) }
         var sepia by remember { mutableStateOf(false) }
+        var focus by remember { mutableStateOf(false) }
+        if (focus) FocusReader(blocks) { focus = false }
         Dialog(onDismissRequest = { blocks = emptyList() }) {
             Surface(
                 shape = MaterialTheme.shapes.large,
@@ -135,6 +137,7 @@ internal fun rememberOpenText(): () -> Unit {
                 Column(Modifier.padding(16.dp)) {
                     TextButton(onClick = { blocks = emptyList() }) { Text(stringResource(R.string.action_close)) }
                     LazyRow {
+                        item { TextButton(onClick = { focus = true }) { Text(stringResource(R.string.focus_open)) } }
                         item {
                             TextButton(onClick = { if (second.isEmpty()) compare() else second = emptyList() }) {
                                 Text(stringResource(if (second.isEmpty()) R.string.parallel_open else R.string.parallel_stop))

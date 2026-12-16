@@ -62,6 +62,8 @@ internal fun LibraryDashboardHeader(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    var editorial by remember { mutableStateOf(false) }
+    if (editorial) EditorialDialog(onImport) { editorial = false }
     val openText = rememberOpenText()
     val catalog = rememberCatalog()
     val openComic = rememberOpenComic()
@@ -142,8 +144,7 @@ internal fun LibraryDashboardHeader(
                     text = { Text(stringResource(R.string.open_editorial)) },
                     onClick = {
                         menuExpanded = false
-                        val site = android.net.Uri.parse("https://editorialnoparatodos.onrender.com/")
-                        context.openExternal(Intent(Intent.ACTION_VIEW, site))
+                        editorial = true
                     },
                 )
                 DropdownMenuItem(
@@ -230,4 +231,42 @@ internal fun LibraryViewModeSelector(viewMode: LibraryViewMode, onModeChange: (L
             }
         }
     }
+}
+
+@Composable
+private fun EditorialDialog(onImport: () -> Unit, close: () -> Unit) {
+    val context = LocalContext.current
+    val destinations = listOf(
+        R.string.editorial_catalog to "catalogo",
+        R.string.editorial_blog to "blog",
+        R.string.editorial_search to "#buscar",
+        R.string.editorial_saved to "#guardados",
+        R.string.editorial_tools to "#herramientas",
+    )
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.open_editorial)) },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn {
+                item { Text(stringResource(R.string.editorial_steps)) }
+                destinations.forEach { (label, path) ->
+                    item {
+                        androidx.compose.material3.TextButton(onClick = {
+                            val site = android.net.Uri.parse("https://editorialnoparatodos.onrender.com/$path")
+                            context.openExternal(Intent(Intent.ACTION_VIEW, site))
+                        }) { Text(stringResource(label)) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                close()
+                onImport()
+            }) { Text(stringResource(R.string.editorial_import)) }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = close) { Text(stringResource(R.string.action_close)) }
+        },
+    )
 }

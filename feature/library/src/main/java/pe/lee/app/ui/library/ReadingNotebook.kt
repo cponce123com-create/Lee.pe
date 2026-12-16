@@ -43,7 +43,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import pe.lee.core.domain.LocalTextLimits
-import pe.lee.core.domain.ReaderAnnotation
 import pe.lee.feature.library.R
 
 private data class NotebookContent(val entries: List<Passage> = emptyList(), val failed: Boolean = false)

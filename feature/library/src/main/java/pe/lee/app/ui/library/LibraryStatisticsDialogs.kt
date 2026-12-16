@@ -108,6 +108,7 @@ internal fun LibraryStatisticsDialogs(
                     LibraryStatisticRow(stringResource(R.string.stats_year_days), history.year)
                     LibraryStatisticRow(stringResource(R.string.stats_best_streak), history.longest)
                     ReadingChallenge(history.year, history.longest)
+                    AnnualReview(readingDayKeys, today)
                     Text(stringResource(R.string.reading_daily_goal, dailyGoalMinutes.value))
                     LinearProgressIndicator(
                         progress = { (todaySeconds.toFloat() / (dailyGoalMinutes.value * 60f)).coerceIn(0f, 1f) },
@@ -210,4 +211,18 @@ private fun ReadingChallenge(days: Int, streak: Int) {
     Text(stringResource(R.string.year_challenge, days, goal))
     LinearProgressIndicator(progress = { days.toFloat() / goal })
     milestones.filter { it <= streak }.forEach { Text(stringResource(R.string.streak_badge, it)) }
+}
+
+@Composable
+private fun AnnualReview(keys: List<String>, today: java.time.LocalDate) {
+    val months = remember(keys, today) { annualMonths(keys, today) }
+    val best = months.maxByOrNull { it.value } ?: return
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    fun name(month: java.time.Month) = month.getDisplayName(java.time.format.TextStyle.FULL, locale)
+    Text(stringResource(R.string.annual_title, today.year, months.size))
+    Text(stringResource(R.string.annual_peak, name(best.key), best.value))
+    months.forEach { (month, days) ->
+        LibraryStatisticRow(name(month), days)
+        LinearProgressIndicator(progress = { days.toFloat() / today.withMonth(month.value).lengthOfMonth() })
+    }
 }
