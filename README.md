@@ -43,6 +43,9 @@ Lee.pe es un lector nativo para Android desarrollado con Kotlin y Jetpack Compos
 | Personalización | Arrastrar libros y adornos, cambiar orientación y guardar el diseño; hasta 10 adornos colocados | Implementado |
 | EPUB | Readium, índice, salto a porcentaje, paginación o desplazamiento, **efecto de paso de página 3D (con fallback accesible)**, temas, tipografía, márgenes, marcadores, notas y resaltados | Implementado |
 | PDF | Lector offline, zoom, rotación, salto/restauración de página, marcadores, notas y resaltados | Implementado; algunas herramientas requieren API 35 |
+| PDF escaneado | En Buscar, elige **Reconocer texto sin conexión**. Puedes seleccionar y copiar el resultado o crear una nota de la página. | Modelo latino de ML Kit incluido en la app. Pendiente de validación en dispositivos |
+| CBZ | Desde el menú de biblioteca, abre un cómic de hasta 128 MiB con imágenes JPG, PNG o WebP de hasta 16 MiB cada una | Vista temporal sin guardar el progreso |
+| TXT | El menú de biblioteca abre archivos UTF-8 de hasta 1 MiB | Vista previa temporal |
 | Audio | Archivos locales, Media3 en segundo plano, controles del sistema y progreso guardado | Implementado en código; falta validación física |
 | Narración EPUB | Readium y voces Android instaladas, resaltado del fragmento, velocidad y temporizador | Implementado en código; falta validación física |
 | Tarjetas de citas | 50 plantillas, autor, marca Lee.pe y PNG en Historia, Cuadrado y Retrato | Implementado |

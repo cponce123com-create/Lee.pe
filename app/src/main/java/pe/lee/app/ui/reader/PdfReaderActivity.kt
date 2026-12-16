@@ -405,6 +405,9 @@ internal fun PdfReaderScreen(
                 }
             },
             searchPdf = ::searchPdf,
+            readScan = { page ->
+                readScannedPage(checkNotNull(handle).renderer, renderMutex, page, pdfPixelBudget(context.applicationContext))
+            },
         )
     }
 }

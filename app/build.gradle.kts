@@ -85,6 +85,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.mlkit.text)
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
     implementation(project(":core:domain"))

@@ -242,4 +242,9 @@
     <string name="word_saved">Guardada en Mi cuaderno · Vocabulario</string>
     <string name="word_save_failed">No se pudo guardar la palabra</string>
     <string name="audio_remaining_speed">Tiempo restante a esta velocidad: %1$s</string>
+    <string name="pdf_ocr_start">Reconocer texto sin conexión · Página %1$d</string>
+    <string name="pdf_ocr_running">Reconociendo página %1$d…</string>
+    <string name="pdf_ocr_empty">No se encontró texto. Prueba con otra página.</string>
+    <string name="pdf_ocr_failed">No se pudo reconocer esta página. Vuelve a intentarlo.</string>
+    <string name="pdf_ocr_partial">Texto largo. Usar los primeros %1$d caracteres</string>
 </resources>
