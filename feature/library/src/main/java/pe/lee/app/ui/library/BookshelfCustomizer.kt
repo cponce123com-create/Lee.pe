@@ -40,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -120,7 +121,7 @@ internal fun BookshelfCustomizerDialog(
                             painter = painterResource(R.drawable.leepe_logo),
                             contentDescription = stringResource(R.string.accessibility_leepe_logo),
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
                         )
                         Text(
                             stringResource(R.string.shelf_customizer_title),
