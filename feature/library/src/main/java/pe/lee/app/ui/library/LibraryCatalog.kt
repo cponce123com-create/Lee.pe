@@ -224,6 +224,7 @@ internal fun LibraryCatalog(
     ) {
         item(key = "dashboard") {
             LibraryDashboardHeader(
+                viewModel = viewModel,
                 totalBooks = books.size,
                 busy = scannerBusy || scannerImporting,
                 onImport = onImport,

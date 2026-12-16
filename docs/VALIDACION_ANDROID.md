@@ -24,7 +24,7 @@ La compilación GitHub Actions prueba que el APK compila, **no** que estos flujo
 - [ ] **Accesibilidad**. TalkBack anuncia cada libro y sus acciones; no se depende solo del color; botones accesibles por toque, navegación con teclado/gestos; letra al 200 %.
 - [ ] **Audio y TTS**. Reproducción con pantalla bloqueada, voz local offline, controles multimedia y temporizador.
 - [ ] **Respaldo/restauración**. Exportar JSON, reinstalar, reimportar libros, revisar vista previa y restaurar notas sin sobrescribir las nuevas.
-- [ ] **Privacidad**. Inspeccionar permisos del APK (sin INTERNET), verificar que no se hacen solicitudes de red para leer, buscar o extraer portadas.
+- [ ] **Privacidad**. Inspeccionar permisos del APK (INTERNET habilitado, tráfico HTTP bloqueado), verificar que no se hacen solicitudes de red para leer, buscar o extraer portadas.
 
 ## Criterios de salida
 

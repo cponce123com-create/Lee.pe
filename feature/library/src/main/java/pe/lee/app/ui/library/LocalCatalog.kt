@@ -72,7 +72,7 @@ internal fun acquisitionHost(url: String): String? = runCatching {
     uri.host?.takeIf { uri.scheme == "https" && uri.rawUserInfo == null && it.isNotBlank() }
 }.getOrNull()
 
-internal fun catalogLinks(raw: String): List<CatalogLink> = buildList {
+internal fun catalogLinks(raw: String, base: URI? = null): List<CatalogLink> = buildList {
     var title = ""
     var inEntry = false
     val links = mutableListOf<String>()
@@ -87,8 +87,8 @@ internal fun catalogLinks(raw: String): List<CatalogLink> = buildList {
                 "title" -> if (inEntry) title = xml.nextText().trim()
                 "link" -> {
                     val rel = xml.getAttributeValue(null, "rel").orEmpty()
-                    val href = xml.getAttributeValue(null, "href").orEmpty()
-                    if (isAcquisition(rel) && acquisitionHost(href) != null) links.add(href)
+                    val href = resolveLink(base, xml.getAttributeValue(null, "href"))
+                    if (isAcquisition(rel) && href != null) links.add(href)
                 }
             }
             XmlPullParser.END_TAG -> if (xml.name == "entry" && inEntry) {

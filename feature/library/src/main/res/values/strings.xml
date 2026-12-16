@@ -468,4 +468,13 @@
     <string name="revision_other">En el otro dispositivo\n%1$s\n%2$s</string>
     <string name="revision_save">Guardar la otra versión como nota independiente</string>
     <string name="catalog_search">Filtrar por título (%1$d)</string>
+    <string name="remote_title">Abrir OPDS remoto</string>
+    <string name="remote_notice">Introduce la URL HTTPS de un catálogo público Atom o JSON (hasta 1 MiB). El servidor verá tu IP. No incluyas credenciales.</string>
+    <string name="editorial_direct">Explorar y descargar en Lee.pe</string>
+    <string name="editorial_notice">Consulta No Para Todos por internet. El servidor verá tu IP. Elige EPUB o PDF para guardar e incorporar un libro gratuito de hasta 50 MiB.</string>
+    <string name="remote_load">Consultar catálogo</string>
+    <string name="remote_error">No se pudo consultar el catálogo. Comprueba la conexión y la dirección HTTPS.</string>
+    <string name="online_page">Página %1$d</string>
+    <string name="edition_added">Libro añadido a la biblioteca</string>
+    <string name="edition_error">No se pudo añadir el libro. Revisa el archivo de destino antes de volver a intentar.</string>
 </resources>

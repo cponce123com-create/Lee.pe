@@ -224,6 +224,15 @@ class VerifyApkManifestTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "grant scoped URI access"):
             verify_manifest(manifest)
 
+    def test_network_requires_explicit_cleartext_ban(self):
+        online = BASE_MANIFEST.replace(
+            "    <application",
+            '    <uses-permission android:name="android.permission.INTERNET" />\n    <application android:usesCleartextTraffic="false"',
+        )
+        self.assertEqual(verify_manifest(online), "pe.lee.app")
+        with self.assertRaisesRegex(RuntimeError, "Cleartext"):
+            verify_manifest(online.replace('usesCleartextTraffic="false"', 'usesCleartextTraffic="true"'))
+
     def test_rejects_internet_and_general_storage_permissions(self):
         for permission in (
             "android.permission.INTERNET",

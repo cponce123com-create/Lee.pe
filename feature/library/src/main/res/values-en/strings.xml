@@ -468,4 +468,13 @@
     <string name="revision_other">On the other device\n%1$s\n%2$s</string>
     <string name="revision_save">Save the other version as a separate note</string>
     <string name="catalog_search">Filter by title (%1$d)</string>
+    <string name="remote_title">Open remote OPDS</string>
+    <string name="remote_notice">Enter a public HTTPS Atom or JSON catalog URL (up to 1 MiB). The server will see your IP. Do not include credentials.</string>
+    <string name="editorial_direct">Browse and download in Lee.pe</string>
+    <string name="editorial_notice">Connect to No Para Todos. The server will see your IP. Choose EPUB or PDF to save and import a free book up to 50 MiB.</string>
+    <string name="remote_load">Fetch catalog</string>
+    <string name="remote_error">Could not load the catalog. Check connectivity and the HTTPS address.</string>
+    <string name="online_page">Page %1$d</string>
+    <string name="edition_added">Book added to the library</string>
+    <string name="edition_error">Could not add the book. Check the destination file before trying again.</string>
 </resources>

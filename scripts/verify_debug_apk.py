@@ -26,7 +26,6 @@ FORBIDDEN_PERMISSIONS = {
     "android.permission.REQUEST_INSTALL_PACKAGES",
     "android.permission.READ_SMS",
     "android.permission.GET_ACCOUNTS",
-    "android.permission.INTERNET",
     "android.permission.MANAGE_EXTERNAL_STORAGE",
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -138,6 +137,8 @@ def verify_manifest(manifest: str, variant: str = "release") -> str:
         node.get(ANDROID + "name")
         for node in root if node.tag.startswith("uses-permission")
     }
+    if "android.permission.INTERNET" in permissions and application.get(ANDROID + "usesCleartextTraffic") != "false":
+        raise RuntimeError("Unexpected permissions: INTERNET requires explicit HTTPS-only policy")
     unexpected = permissions & FORBIDDEN_PERMISSIONS
     if unexpected:
         raise RuntimeError(f"Unexpected permissions: {sorted(unexpected)}")
