@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -46,7 +47,7 @@ internal fun OnlineBooks(editorial: Boolean, viewModel: LibraryViewModel, close:
         scope.launch {
             try {
                 results = withContext(Dispatchers.IO) {
-                    if (editorial) fetchEditorial(number) else EditorialPage(remoteFeed(url), false)
+                    loadBooks(editorial, number, url)
                 }
                 page = number
                 query = ""
@@ -88,23 +89,7 @@ internal fun OnlineBooks(editorial: Boolean, viewModel: LibraryViewModel, close:
                 }
                 results?.let { data ->
                     val filtered = filterCatalog(data.books, query)
-                    item {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            label = { Text(stringResource(R.string.catalog_search, filtered.size)) },
-                            singleLine = true,
-                        )
-                    }
-                    if (editorial) {
-                        item {
-                            Row {
-                                TextButton(onClick = { load(page - 1) }, enabled = page > 1 && !busy) { Text("←") }
-                                Text(stringResource(R.string.online_page, page))
-                                TextButton(onClick = { load(page + 1) }, enabled = data.more && !busy) { Text("→") }
-                            }
-                        }
-                    }
+                    filters(query, filtered.size, { query = it }, page, editorial, data.more, busy, ::load)
                     items(filtered) { entry -> OnlineEntry(entry, busy, download) }
                 }
             }
@@ -126,3 +111,35 @@ private fun OnlineEntry(entry: CatalogLink, busy: Boolean, download: (CatalogLin
         }
     }
 }
+
+private fun LazyListScope.filters(
+    query: String,
+    count: Int,
+    update: (String) -> Unit,
+    page: Int,
+    editorial: Boolean,
+    more: Boolean,
+    busy: Boolean,
+    load: (Int) -> Unit,
+) {
+    item {
+        OutlinedTextField(
+            value = query,
+            onValueChange = update,
+            label = { Text(stringResource(R.string.catalog_search, count)) },
+            singleLine = true,
+        )
+    }
+    if (editorial) {
+        item {
+            Row {
+                TextButton(onClick = { load(page - 1) }, enabled = page > 1 && !busy) { Text("←") }
+                Text(stringResource(R.string.online_page, page))
+                TextButton(onClick = { load(page + 1) }, enabled = more && !busy) { Text("→") }
+            }
+        }
+    }
+}
+
+private fun loadBooks(editorial: Boolean, page: Int, url: String) =
+    if (editorial) fetchEditorial(page) else EditorialPage(remoteFeed(url), false)
