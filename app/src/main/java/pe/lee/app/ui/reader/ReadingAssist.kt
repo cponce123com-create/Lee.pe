@@ -24,7 +24,9 @@ import pe.lee.app.R
 
 internal fun readingStep(height: Int, seconds: Int): Float = height.coerceAtLeast(0) * .032f / seconds.coerceIn(5, 120)
 
-internal fun volumeAllowed(enabled: Boolean, reading: Boolean, narration: Boolean): Boolean = enabled && reading && !narration
+internal fun audibleRoom(room: Int, level: Int): Boolean = room > 0 && level > 0
+
+internal fun volumeAllowed(enabled: Boolean, reading: Boolean, audio: Boolean): Boolean = enabled && reading && !audio
 
 @Composable
 internal fun ReadingAssist(
@@ -37,7 +39,8 @@ internal fun ReadingAssist(
     val reading = !session.loading.value && !session.chromeVisible.value && !session.selectingText.value && !tools.open
     val talking = session.ttsIsPlaying.value
     val currentTurn = rememberUpdatedState(turn)
-    val useKeys = volumeAllowed(tools.enabled(Tool.VOLUME), reading, talking)
+    val ambience = audibleRoom(tools[Tool.AMBIENCE], tools[Tool.LEVEL])
+    val useKeys = volumeAllowed(tools.enabled(Tool.VOLUME), reading, talking || ambience)
     DisposableEffect(activity, useKeys) {
         if (useKeys) activity.volumeTurn = { currentTurn.value(it) }
         onDispose { activity.volumeTurn = null }

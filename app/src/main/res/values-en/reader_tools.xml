@@ -11,7 +11,7 @@
     <string name="tools_auto">Hands-free reading</string>
     <string name="tools_seconds">Seconds per screen · %1$d</string>
     <string name="tools_pause">Tap the page to pause. In continuous mode text scrolls smoothly.</string>
-    <string name="tools_volume">Turn pages with volume · Down advances, up goes back</string>
+    <string name="tools_volume">Turn pages with volume · Down advances, up goes back. Paused during narration or ambient sound.</string>
     <string name="tools_left">Left-handed mode · Reverse arrows and swipes</string>
     <string name="tools_warmth">Warm tint</string>
     <string name="tools_breaks">Eye break every %1$d min</string>
