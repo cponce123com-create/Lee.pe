@@ -398,4 +398,7 @@
     <string name="comic_bad_page">No se pudo leer esta imagen. Puedes pasar a otra página.</string>
     <string name="comic_previous">Anterior</string>
     <string name="comic_next">Siguiente</string>
+    <string name="sync_notes_only">Solo anotaciones nuevas. Conservar progreso, preferencias y colecciones.</string>
+    <string name="sync_notes_action">Importar anotaciones</string>
+    <string name="sync_notes_result">Nuevas %1$d · Iguales %2$d · Conflictos conservados en este dispositivo %3$d · Sin libro %4$d</string>
 </resources>

@@ -14,12 +14,13 @@ import androidx.compose.ui.unit.dp
 import pe.lee.feature.library.R
 
 @Composable
-internal fun BackupMatchSummary(selected: LocalBackupPreview) {
+internal fun BackupMatchSummary(selected: LocalBackupPreview, options: @Composable () -> Unit = {}) {
     val snapshot = selected.archive.snapshot
     LazyColumn(
         modifier = Modifier.testTag("backup-match-summary"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item { options() }
         item { Text(pluralStringResource(R.plurals.backup_books_count, snapshot.books.size, snapshot.books.size)) }
         item { Text(pluralStringResource(R.plurals.backup_exact_matches_count, selected.exactMatches, selected.exactMatches)) }
         item { Text(pluralStringResource(R.plurals.backup_unavailable_books_count, selected.unavailable, selected.unavailable)) }
