@@ -18,6 +18,13 @@ cd "$tmp"
 cat >gradlew <<'STUB'
 #!/usr/bin/env bash
 echo attempt >> calls
+if [[ " $* " == *" --offline "* ]]; then
+  [[ $(wc -l < calls) == 2 && " $* " != *" --refresh-dependencies "* ]] || exit 8
+  if [[ "$MODE" == cached ]]; then exit 0; fi
+  if [[ "$MODE" == offline_compile ]]; then exit 7; fi
+  echo 'No cached version of kotlin available for offline mode.'
+  exit 6
+fi
 if [[ "$MODE" == plugin ]]; then
   if [[ $(wc -l < calls) == 1 ]]; then
     echo 'could not resolve plugin artifact'
@@ -27,21 +34,23 @@ if [[ "$MODE" == plugin ]]; then
   exit 0
 fi
 if [[ "$MODE" == compile ]]; then exit 3; fi
-if [[ "$MODE" == recovered && $(wc -l < calls) == 2 ]]; then exit 0; fi
+if [[ "$MODE" == recovered && $(wc -l < calls) == 3 ]]; then exit 0; fi
 echo 'Received status code 429 from server'
 exit 4
 STUB
 chmod +x gradlew
 sleep() { :; }
 export -f sleep
-for MODE in recovered plugin compile exhausted; do
+for MODE in recovered cached offline_compile plugin compile exhausted; do
   export MODE
   : > calls
   status=0
   bash "$script" >/dev/null || status=$?
   case "$MODE" in
-    recovered|plugin) [[ "$status:$(wc -l < calls)" == 0:2 ]] ;;
+    recovered) [[ "$status:$(wc -l < calls)" == 0:3 ]] ;;
+    offline_compile) [[ "$status:$(wc -l < calls)" == 7:2 ]] ;;
+    cached|plugin) [[ "$status:$(wc -l < calls)" == 0:2 ]] ;;
     compile) [[ "$status:$(wc -l < calls)" == 3:1 ]] ;;
-    exhausted) [[ "$status:$(wc -l < calls)" == 4:3 ]] ;;
+    exhausted) [[ "$status:$(wc -l < calls)" == 4:5 ]] ;;
   esac
 done
