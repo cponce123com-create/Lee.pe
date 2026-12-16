@@ -22,7 +22,7 @@
   <a href="#documentación">Documentación</a>
 </p>
 
-> **Estado del proyecto:** versión **0.3.7** (código 10), en desarrollo activo. La lectura local no necesita cuenta ni conexión. La reproducción en segundo plano y TTS están implementados en el código, pero todavía requieren validación en teléfonos físicos.
+> **Estado del proyecto:** versión candidata **0.3.8** (código 11), en desarrollo activo. La lectura local no necesita cuenta ni conexión. La reproducción en segundo plano y TTS están implementados en el código, pero todavía requieren validación en teléfonos físicos.
 
 ## Qué es Lee.pe
 

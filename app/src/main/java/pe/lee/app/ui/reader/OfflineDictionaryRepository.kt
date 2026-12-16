@@ -3,6 +3,7 @@ package pe.lee.app.ui.reader
 import android.content.Context
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.io.RandomAccessFile
 import java.text.Normalizer
 import java.util.Locale
@@ -17,9 +18,10 @@ data class OfflineDictionaryEntry(val headword: String, val definitions: List<St
  * Local exact-match lookup. The bundled asset is expanded once into app-private storage;
  * each lookup then binary-searches the sorted TSV on disk. All file work runs on Dispatchers.IO.
  */
-internal class OfflineDictionaryRepository(context: Context) {
-    private val appContext = context.applicationContext
-    private val cacheFile = File(appContext.filesDir, "offline-dictionary-es-en-v1.tsv")
+internal class OfflineDictionaryRepository(directory: File, private val openAsset: () -> InputStream) {
+    private val cacheFile = File(directory, "offline-dictionary-es-en-v1.tsv")
+
+    constructor(context: Context) : this(context.applicationContext.filesDir, { context.applicationContext.assets.open(ASSET_PATH) })
 
     suspend fun lookup(term: String): OfflineDictionaryEntry? = withContext(Dispatchers.IO) {
         val normalized = normalizeDictionaryTerm(term)
@@ -45,7 +47,7 @@ internal class OfflineDictionaryRepository(context: Context) {
         check(parent.exists() || parent.mkdirs()) { "Could not create dictionary cache directory" }
         val temporary = File(parent, "${cacheFile.name}.tmp")
         try {
-            appContext.assets.open(ASSET_PATH).use { asset ->
+            openAsset().use { asset ->
                 GZIPInputStream(asset).use { gzip ->
                     temporary.outputStream().buffered().use { output -> gzip.copyTo(output) }
                 }
@@ -60,27 +62,19 @@ internal class OfflineDictionaryRepository(context: Context) {
     }
 
     /** Finds the containing line for an arbitrary byte offset without decoding partial UTF-8. */
-    @Suppress("ReturnCount")
     private fun readRowAt(file: RandomAccessFile, requestedOffset: Long): String? {
         if (requestedOffset < 0L || requestedOffset >= file.length()) return null
+        val chunk = ByteArray(ROW_CHUNK)
         var start = requestedOffset
-        if (start > 0L) {
-            file.seek(start - 1L)
-            if (file.read() != '\n'.code) {
-                file.seek(start)
-                var found = false
-                while (file.read() != -1) {
-                    val afterByte = file.filePointer
-                    file.seek(afterByte - 1L)
-                    val isNewline = file.read() == '\n'.code
-                    file.seek(afterByte)
-                    if (isNewline) {
-                        start = afterByte
-                        found = true
-                        break
-                    }
-                }
-                if (!found) return null
+        while (start > 0L) {
+            val count = minOf(start, chunk.size.toLong()).toInt()
+            start -= count
+            file.seek(start)
+            file.readFully(chunk, 0, count)
+            val newline = (count - 1 downTo 0).firstOrNull { chunk[it] == '\n'.code.toByte() }
+            if (newline != null) {
+                start += newline + 1L
+                break
             }
         }
         file.seek(start)
@@ -94,6 +88,7 @@ internal class OfflineDictionaryRepository(context: Context) {
     }
 
     private companion object {
+        const val ROW_CHUNK = 512
         const val ASSET_PATH = "dictionary/es-en.tsv.gz"
         const val UNIT_SEPARATOR = '\u001f'
         const val ROW_FIELD_COUNT = 3
