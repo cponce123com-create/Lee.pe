@@ -58,7 +58,13 @@ internal data class LocalBackupPreview(val archive: LocalBackupArchive, val targ
 internal data class SanitizedBackupSnapshot(val snapshot: LocalBackupSnapshot, val adjustedRecords: Int)
 
 internal object LocalLibraryBackup {
-    suspend fun save(context: Context, uri: Uri, backupRepository: LocalBackupRepository, password: String) = withContext(Dispatchers.IO) {
+    suspend fun save(
+        context: Context,
+        uri: Uri,
+        backupRepository: LocalBackupRepository,
+        password: String,
+        verify: Boolean = false,
+    ) = withContext(Dispatchers.IO) {
         try {
             val sanitized = sanitizeSnapshot(backupRepository.snapshot())
             val snapshot = sanitized.snapshot
@@ -78,6 +84,11 @@ internal object LocalLibraryBackup {
                 val output = context.contentResolver.openOutputStream(uri, "wt")
                     ?: throw BackupArchiveException(BackupArchiveException.Reason.DESTINATION_UNAVAILABLE)
                 output.use { it.write(encrypted) }
+                if (verify) {
+                    val copy = context.contentResolver.openInputStream(uri)
+                        ?: throw BackupArchiveException(BackupArchiveException.Reason.SOURCE_UNAVAILABLE)
+                    verifyBackupCopy(encrypted, copy)
+                }
             } finally {
                 encrypted.fill(0)
             }

@@ -86,6 +86,10 @@ Al seleccionar una cita en un EPUB o en un PDF con texto, se puede abrir **Compa
 
 El archivo guarda datos de la biblioteca —progreso, anotaciones, marcadores, estadísticas y algunos ajustes—, pero **no contiene EPUB, PDF ni audio**. Para restaurar en otro dispositivo, hay que volver a importar los libros y luego vincular las coincidencias. Los permisos SAF también deben concederse de nuevo.
 
+En **Respaldo y restauración → Activar respaldo automático**, crea una contraseña y selecciona una carpeta privada con acceso de lectura y escritura. Guarda la contraseña por separado para recuperar los datos en otro dispositivo. Android Keystore protege la contraseña en el dispositivo de origen. La primera copia se crea al activar la opción. Después, al volver a la biblioteca, se hace una copia si han transcurrido al menos 24 horas o si el reloj retrocedió respecto a la última copia. Con la aplicación cerrada no se ejecutan tareas periódicas.
+
+Cada copia automática se guarda en un archivo nuevo. Lee.pe vuelve a leerlo y compara los bytes cifrados antes de registrar la fecha. Si el proveedor de archivos sincroniza la carpeta en la nube, esa verificación local no garantiza que la subida haya terminado. Revisa el espacio disponible y elimina manualmente copias antiguas cuando lo necesites. Desactivar la opción elimina la contraseña protegida del dispositivo y conserva los respaldos. No se importan datos automáticamente desde otros dispositivos.
+
 ## Vistas y recursos visuales
 
 El repositorio aún no contiene capturas completas de las pantallas tomadas en la app. Para no presentar mockups como si fueran screenshots reales, esta galería muestra recursos visuales originales que Lee.pe usa en el proyecto:

@@ -263,7 +263,12 @@ internal fun rememberLibraryScreenState(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                coroutineScope.launch { drainPendingBookCleanup() }
+                coroutineScope.launch {
+                    drainPendingBookCleanup()
+                    if (AutomaticBackup.enabled(settings) && !backupBusyState.value) {
+                        runBackupAction(context, backupBusyState) { AutomaticBackup.runIfDue(context, backupRepository) }
+                    }
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

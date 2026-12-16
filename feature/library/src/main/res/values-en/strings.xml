@@ -408,4 +408,12 @@
     <string name="writing_failed">Unable to copy text.</string>
     <string name="txt_smaller">Decrease font size</string>
     <string name="txt_larger">Increase font size</string>
+    <string name="auto_backup_enable">Enable automatic backup</string>
+    <string name="auto_backup_disable">Disable automatic backup</string>
+    <string name="auto_backup_choose">Choose folder</string>
+    <string name="auto_backup_notice">The first copy is created now. Returning to the library after 24 hours creates another. Earlier copies are kept. The selected provider may upload them to the cloud. Android Keystore protects your password on this device.</string>
+    <string name="auto_backup_last">Last verified automatic backup · %1$s</string>
+    <string name="auto_backup_ok">Automatic backup verified</string>
+    <string name="auto_backup_failed">Unable to complete automatic backup. Check available space and folder permissions.</string>
+    <string name="auto_backup_disabled">Automatic backup disabled. Existing copies are kept.</string>
 </resources>

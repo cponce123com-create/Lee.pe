@@ -408,4 +408,12 @@
     <string name="writing_failed">No se pudo copiar el texto.</string>
     <string name="txt_smaller">Reducir tamaño de letra</string>
     <string name="txt_larger">Aumentar tamaño de letra</string>
+    <string name="auto_backup_enable">Activar respaldo automático</string>
+    <string name="auto_backup_disable">Desactivar respaldo automático</string>
+    <string name="auto_backup_choose">Elegir carpeta</string>
+    <string name="auto_backup_notice">La primera copia se crea ahora. Al volver a la biblioteca después de 24 horas se crea otra. Se conservan las anteriores. El proveedor elegido puede subirlas a la nube. Android Keystore protege tu contraseña en este dispositivo.</string>
+    <string name="auto_backup_last">Última copia automática verificada · %1$s</string>
+    <string name="auto_backup_ok">Respaldo automático verificado</string>
+    <string name="auto_backup_failed">No se pudo completar el respaldo automático. Revisa el espacio y los permisos de la carpeta.</string>
+    <string name="auto_backup_disabled">Respaldo automático desactivado. Las copias anteriores se conservan.</string>
 </resources>

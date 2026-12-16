@@ -204,9 +204,7 @@ interface LocalBackupDao {
         val byTitle = mapped.count { it.key != it.value }
         for (book in snapshot.books) {
             val match = matches[book.uri] ?: continue
-            if ((book.lastOpenedAt ?: -1L) > (match.lastOpenedAt ?: -1L) ||
-                (match.readProgress == 0f && book.readProgress > 0f && match.lastOpenedAt == null)
-            ) {
+            if (shouldRestorePosition(book, match)) {
                 updateReadingPosition(
                     match.uri,
                     book.epubLocator,
