@@ -72,30 +72,36 @@ internal fun pdfTextLocator(pageIndex: Int, rects: List<PdfNormalizedRect>): Str
     )
 }.toString()
 
-internal fun pdfHighlightOverlays(annotations: List<ReaderAnnotation>, pageIndex: Int): List<PdfHighlightOverlay> = annotations
-    .filter { it.kind == "HIGHLIGHT" || it.kind == "UNDERLINE" }
-    .flatMap { annotation ->
-        runCatching {
-            val json = JSONObject(annotation.locatorJson)
-            if (json.optInt("pageIndex", -1) != pageIndex) return@runCatching emptyList()
-            val storedRects = json.optJSONArray("rects") ?: return@runCatching emptyList()
-            (0 until storedRects.length()).mapNotNull { index ->
-                val rect = storedRects.optJSONObject(index) ?: return@mapNotNull null
-                val bounds = PdfNormalizedRect(
-                    left = rect.optDouble("left").toFloat().coerceIn(0f, 1f),
-                    top = rect.optDouble("top").toFloat().coerceIn(0f, 1f),
-                    right = rect.optDouble("right").toFloat().coerceIn(0f, 1f),
-                    bottom = rect.optDouble("bottom").toFloat().coerceIn(0f, 1f),
-                )
-                if (!(bounds.left < bounds.right && bounds.top < bounds.bottom)) return@mapNotNull null
-                PdfHighlightOverlay(
-                    rect = bounds,
-                    colorArgb = annotation.colorArgb ?: DEFAULT_PDF_HIGHLIGHT_COLOR,
-                    underline = annotation.kind == "UNDERLINE",
-                )
+internal fun pdfHighlightsByPage(annotations: List<ReaderAnnotation>): Map<Int, List<PdfHighlightOverlay>> {
+    val pages = mutableMapOf<Int, MutableList<PdfHighlightOverlay>>()
+    annotations.forEach { entry ->
+        if (entry.kind != "HIGHLIGHT" && entry.kind != "UNDERLINE") return@forEach
+        val json = try {
+            JSONObject(entry.locatorJson)
+        } catch (_: org.json.JSONException) {
+            return@forEach
+        }
+        val page = json.opt("pageIndex") as? Int ?: return@forEach
+        if (page < 0) return@forEach
+        val rects = json.optJSONArray("rects") ?: return@forEach
+        for (index in 0 until rects.length()) {
+            val rect = rects.optJSONObject(index) ?: continue
+            val bounds = pdfSearchBounds(
+                rect.optDouble("left").toFloat(),
+                rect.optDouble("top").toFloat(),
+                rect.optDouble("right").toFloat(),
+                rect.optDouble("bottom").toFloat(),
+                1,
+                1,
+            )
+            val color = entry.colorArgb ?: DEFAULT_PDF_HIGHLIGHT_COLOR
+            if (bounds != null) {
+                pages.getOrPut(page) { mutableListOf() }.add(PdfHighlightOverlay(bounds, color, entry.kind == "UNDERLINE"))
             }
-        }.getOrDefault(emptyList())
+        }
     }
+    return pages
+}
 
 internal const val DEFAULT_PDF_HIGHLIGHT_COLOR = 0xFFFFD54F.toInt()
 internal const val PDF_SEARCH_HIGHLIGHT_COLOR = 0xFF42A5F5.toInt()

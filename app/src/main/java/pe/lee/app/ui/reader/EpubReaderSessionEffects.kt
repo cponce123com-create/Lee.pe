@@ -254,35 +254,35 @@ internal fun EpubReaderSessionEffects(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (error: java.io.IOException) {
-                                android.util.Log.e("LeePeSelection", "Selection action failed", error)
+                                android.util.Log.e("LeePeSelection", "Selection action failed (" + error.javaClass.simpleName + ")")
                                 android.widget.Toast.makeText(
                                     context,
                                     R.string.epub_selection_action_failed,
                                     android.widget.Toast.LENGTH_LONG,
                                 ).show()
                             } catch (error: SecurityException) {
-                                android.util.Log.e("LeePeSelection", "Selection action failed", error)
+                                android.util.Log.e("LeePeSelection", "Selection action failed (" + error.javaClass.simpleName + ")")
                                 android.widget.Toast.makeText(
                                     context,
                                     R.string.epub_selection_action_failed,
                                     android.widget.Toast.LENGTH_LONG,
                                 ).show()
                             } catch (error: IllegalStateException) {
-                                android.util.Log.e("LeePeSelection", "Selection action failed", error)
+                                android.util.Log.e("LeePeSelection", "Selection action failed (" + error.javaClass.simpleName + ")")
                                 android.widget.Toast.makeText(
                                     context,
                                     R.string.epub_selection_action_failed,
                                     android.widget.Toast.LENGTH_LONG,
                                 ).show()
                             } catch (error: android.content.ActivityNotFoundException) {
-                                android.util.Log.e("LeePeSelection", "Selection action failed", error)
+                                android.util.Log.e("LeePeSelection", "Selection action failed (" + error.javaClass.simpleName + ")")
                                 android.widget.Toast.makeText(
                                     context,
                                     R.string.epub_selection_action_failed,
                                     android.widget.Toast.LENGTH_LONG,
                                 ).show()
                             } catch (error: android.database.sqlite.SQLiteException) {
-                                android.util.Log.e("LeePeSelection", "Selection action failed", error)
+                                android.util.Log.e("LeePeSelection", "Selection action failed (" + error.javaClass.simpleName + ")")
                                 android.widget.Toast.makeText(
                                     context,
                                     R.string.epub_selection_action_failed,

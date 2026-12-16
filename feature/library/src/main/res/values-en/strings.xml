@@ -381,4 +381,9 @@
     <string name="notebook_uncategorized">Unassigned</string>
     <string name="notebook_daily">Rediscover · Quote of the day</string>
     <string name="notebook_lost">Location unavailable</string>
+    <string name="shelf_almost_done">Almost finished</string>
+    <string name="notebook_underlines">Underlines</string>
+    <string name="stats_month_days">Reading days this month</string>
+    <string name="stats_year_days">Reading days this year</string>
+    <string name="stats_best_streak">Longest streak in days</string>
 </resources>

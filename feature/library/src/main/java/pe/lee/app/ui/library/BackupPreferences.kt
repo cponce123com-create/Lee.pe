@@ -61,8 +61,8 @@ internal fun bookPreferences(book: BookEntity, library: Map<String, *>, position
 internal fun missingReaderSettings(settings: JSONObject, uri: String, current: Map<String, *>): Map<String, Any> = buildMap {
     for ((prefix, valid) in preferenceRules) {
         val key = prefix + uri
-        val value = settings.opt(prefix) ?: continue
-        if (key in current || !valid(value)) continue
+        val value = settings.opt(prefix)
+        if (value == null || key in current || !valid(value)) continue
         val typed = when (prefix) {
             "pdf-rotation:" -> (value as Number).toInt()
             "reader-brightness:", "pdf-zoom:", "audio-speed:", "tts-speed:" -> (value as Number).toFloat()

@@ -7,6 +7,7 @@ internal enum class NotebookFilter(val label: Int) {
     ALL(R.string.library_filter_all),
     NOTES(R.string.notebook_notes),
     CITATIONS(R.string.notebook_quotes),
+    UNDERLINES(R.string.notebook_underlines),
     MARKS(R.string.notebook_marks),
     ;
 
@@ -14,6 +15,7 @@ internal enum class NotebookFilter(val label: Int) {
         ALL -> true
         NOTES -> !entry.noteText.isNullOrBlank()
         CITATIONS -> !entry.selectedText.isNullOrBlank()
+        UNDERLINES -> entry.kind == "UNDERLINE"
         MARKS -> entry.kind == "BOOKMARK"
     }
 }

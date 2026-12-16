@@ -76,12 +76,7 @@ internal fun <T : Any> resolveEpubLocator(
     href: (T) -> String,
 ): T? = resolveEpubLocation(listOf(primary, fallback), spine, parse, href)
 
-internal fun <T : Any> resolveEpubLocation(
-    locations: List<String?>,
-    spine: List<String>,
-    parse: (String) -> T?,
-    href: (T) -> String,
-): T? {
+internal fun <T : Any> resolveEpubLocation(locations: List<String?>, spine: List<String>, parse: (String) -> T?, href: (T) -> String): T? {
     if (spine.isEmpty()) return null
     val candidates = locations.asSequence().filterNotNull().distinct()
     return candidates.filter { it.length <= LocalTextLimits.LOCATOR_JSON && it.isNotBlank() }.firstNotNullOfOrNull { raw ->

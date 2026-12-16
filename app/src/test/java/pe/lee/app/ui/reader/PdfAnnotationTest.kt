@@ -9,6 +9,18 @@ class PdfAnnotationTest {
     private val rect = PdfNormalizedRect(0.1f, 0.2f, 0.8f, 0.9f)
     private val highlight = ReaderAnnotation("id", "uri", "HIGHLIGHT", pdfTextLocator(1, listOf(rect)), createdAt = 1L)
 
+    private fun pdfHighlightOverlays(entries: List<ReaderAnnotation>, page: Int) = pdfHighlightsByPage(entries)[page].orEmpty()
+
+    @Test
+    fun manyPagesAreIndexedWithoutMergingDuplicatesOrCoercingFractionalPages() {
+        val entries = List(500) { highlight.copy(id = it.toString(), locatorJson = pdfTextLocator(it, listOf(rect))) }
+        val invalid = highlight.copy(locatorJson = org.json.JSONObject(highlight.locatorJson).put("pageIndex", 1.5).toString())
+        val pages = pdfHighlightsByPage(entries + invalid + highlight.copy(kind = "UNDERLINE"))
+        assertEquals(500, pages.size)
+        assertEquals(listOf(false, true), pages[1]?.map { it.underline })
+        assertEquals(1, pages[499]?.size)
+    }
+
     @Test
     fun highlightsRoundTripOnTheirOwnPageOnly() {
         assertEquals(PdfHighlightOverlay(rect, DEFAULT_PDF_HIGHLIGHT_COLOR), pdfHighlightOverlays(listOf(highlight), 1).single())

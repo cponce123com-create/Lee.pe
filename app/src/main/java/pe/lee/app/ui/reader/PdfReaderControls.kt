@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -48,6 +49,8 @@ internal fun PdfReaderTopBar(
     loading: Boolean,
     pageCount: Int,
     onBack: () -> Unit,
+    canReturn: Boolean,
+    onReturn: () -> Unit,
     onSearch: () -> Unit,
     onAnnotations: () -> Unit,
     onHideControls: () -> Unit,
@@ -71,6 +74,11 @@ internal fun PdfReaderTopBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (canReturn) {
+                IconButton(onClick = onReturn) {
+                    Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.reader_return_to_passage), tint = Color.White)
+                }
+            }
             IconButton(onClick = onSearch, enabled = !loading && pageCount > 0) {
                 Icon(Icons.Default.Search, contentDescription = stringResource(R.string.pdf_search_title), tint = Color.White)
             }

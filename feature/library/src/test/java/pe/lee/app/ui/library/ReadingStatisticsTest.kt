@@ -27,6 +27,12 @@ class ReadingStatisticsTest {
     }.timeInMillis
 
     @Test
+    fun calendarIncludesLeapDayAndIgnoresInvalidDuplicateAndFutureDates() {
+        val days = listOf("2024-02-28", "2024-02-29", "2024-02-29", "2024-03-01", "2024-03-02", "invalid", "2023-12-30")
+        assertEquals(ReadingCalendar(1, 3, 3), readingCalendar(days, java.time.LocalDate.of(2024, 3, 1)))
+    }
+
+    @Test
     fun activeStreakIncludesToday() {
         val now = instant(2026, 11, 2)
         assertEquals(

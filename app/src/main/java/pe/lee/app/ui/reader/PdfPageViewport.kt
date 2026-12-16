@@ -81,15 +81,11 @@ internal fun ColumnScope.PdfPageViewport(
     var selectedPdfRects by dialogs.selectedPdfRects
     var showSelectionDialog by dialogs.showSelectionDialog
     val pdfSearchResults by dialogs.pdfSearchResults
-    val pageHighlights = androidx.compose.runtime.remember(annotations, pageIndex) {
-        pdfHighlightOverlays(annotations, pageIndex)
-    }
-    val pageSearchHighlights = androidx.compose.runtime.remember(pdfSearchResults, pageIndex) {
-        pdfSearchResults.asSequence().filter { it.pageIndex == pageIndex }
-            .flatMap { it.rects.asSequence() }
-            .distinct()
-            .map { rect -> PdfHighlightOverlay(rect, PDF_SEARCH_HIGHLIGHT_COLOR) }
-            .toList()
+    val highlights = androidx.compose.runtime.remember(annotations) { pdfHighlightsByPage(annotations) }
+    val searchHighlights = androidx.compose.runtime.remember(pdfSearchResults) {
+        pdfSearchResults.groupBy { it.pageIndex }.mapValues { (_, matches) ->
+            matches.flatMap { it.rects }.distinct().map { PdfHighlightOverlay(it, PDF_SEARCH_HIGHLIGHT_COLOR) }
+        }
     }
     if (continuousScroll) {
         if (loading) {
@@ -113,11 +109,7 @@ internal fun ColumnScope.PdfPageViewport(
                         renderMutex = renderMutex,
                         pageIndex = pageNumber,
                         targetWidthPx = availableWidth.coerceAtLeast(1).coerceAtMost(1600),
-                        highlights = pdfHighlightOverlays(annotations, pageNumber) +
-                            pdfSearchResults.filter { it.pageIndex == pageNumber }
-                                .flatMap { result -> result.rects }
-                                .distinct()
-                                .map { rect -> PdfHighlightOverlay(rect, PDF_SEARCH_HIGHLIGHT_COLOR) },
+                        highlights = highlights[pageNumber].orEmpty() + searchHighlights[pageNumber].orEmpty(),
                     )
                 }
             }
@@ -306,7 +298,7 @@ internal fun ColumnScope.PdfPageViewport(
                         },
                     contentScale = ContentScale.Fit,
                 )
-                val currentPageOverlays = pageHighlights + pageSearchHighlights
+                val currentPageOverlays = highlights[pageIndex].orEmpty() + searchHighlights[pageIndex].orEmpty()
                 if (currentPageOverlays.isNotEmpty()) {
                     Canvas(
                         modifier = imageModifier

@@ -35,6 +35,7 @@ Bundled book: "El tesoro de los Incas" by Emilio Salgari (1901).
 Full license texts: https://www.apache.org/licenses/LICENSE-2.0,
 https://opensource.org/license/bsd-3-clause.
 
-The complete runtime transitive-license inventory for the exact release graph
-must be regenerated from Gradle before distribution; it has not been verified
-in this checkout because the Gradle distribution could not be downloaded.
+For each signed GitHub release, bom.json lists the external Maven artifacts
+resolved for the Android release runtime with their hashes and declared
+licenses. See dictionary-notices.txt for attribution and changes to the
+Spanish-English dictionary. Assets and embedded components need separate review.

@@ -381,4 +381,9 @@
     <string name="notebook_uncategorized">Sin colección</string>
     <string name="notebook_daily">Redescubrir · Cita del día</string>
     <string name="notebook_lost">Ubicación no disponible</string>
+    <string name="shelf_almost_done">A punto de terminar</string>
+    <string name="notebook_underlines">Subrayados</string>
+    <string name="stats_month_days">Días de lectura este mes</string>
+    <string name="stats_year_days">Días de lectura este año</string>
+    <string name="stats_best_streak">Mejor racha en días</string>
 </resources>

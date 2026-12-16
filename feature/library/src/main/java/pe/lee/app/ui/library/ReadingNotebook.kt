@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.DateFormat
 import java.time.LocalDate
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -123,6 +125,8 @@ private fun NotebookResults(results: List<Passage>?, failed: Boolean, daily: Boo
                             Text(stringResource(R.string.notebook_daily), style = MaterialTheme.typography.labelLarge)
                         }
                         Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val date = remember(entry.updatedAt) { DateFormat.getDateInstance().format(Date(entry.updatedAt)) }
+                        Text(date, style = MaterialTheme.typography.labelMedium)
                         entry.selectedText?.takeIf { it.isNotBlank() }?.let {
                             Text("«$it»", maxLines = 6, overflow = TextOverflow.Ellipsis)
                         }
