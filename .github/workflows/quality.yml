@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   static-analysis:
+    env:
+      GRADLE_CI_WORKERS: "1"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -29,19 +31,19 @@ jobs:
       - name: Check style and static analysis
         id: initial
         continue-on-error: true
-        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 --continue ktlintCheck detekt
+        run: bash scripts/prepare_instrumentation.sh --continue ktlintCheck detekt
       - name: Correct formatting
         if: steps.initial.outcome == 'failure'
-        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 ktlintFormat
+        run: bash scripts/prepare_instrumentation.sh ktlintFormat
       - name: Record formatting patch
         if: always()
         run: |
           mkdir -p build/reports
           git diff --binary > build/reports/formatting.patch
       - name: Require clean style and static analysis
-        run: ./gradlew --no-daemon --stacktrace --no-parallel --max-workers=1 --continue ktlintCheck detekt
+        run: bash scripts/prepare_instrumentation.sh --continue ktlintCheck detekt
       - name: Generate API documentation
-        run: ./gradlew --no-daemon :core:domain:dokkaGenerate
+        run: bash scripts/prepare_instrumentation.sh :core:domain:dokkaGenerate
       - name: Require formatting changes in source
         if: steps.initial.outcome == 'failure'
         run: git diff --exit-code -- '*.kt' '*.kts'

@@ -19,10 +19,20 @@ class CoverageSummaryTest(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(f'<report><counter type="LINE" covered="{target}" missed="{100-target}"/></report>')
             app = root / "app/build/reports/kover/reportDebug.xml"
-            app.write_text('<report><counter type="LINE" covered="379" missed="3808"/></report>')
+            app.write_text('<report><counter type="LINE" covered="1049" missed="8951"/></report>')
             self.assertEqual([], list(regressions(root)))
-            app.write_text('<report><counter type="LINE" covered="379" missed="3809"/></report>')
+            app.write_text('<report><counter type="LINE" covered="1049" missed="8952"/></report>')
             self.assertTrue(next(regressions(root)).startswith("App:"))
+
+    def test_gap_rounds_up_and_disappears_at_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "feature/library/build/reports/kover/reportDebug.xml"
+            path.parent.mkdir(parents=True)
+            path.write_text('<report><counter type="LINE" covered="40" missed="61"/></report>')
+            self.assertIn("Library** requiere cubrir 1 línea adicional", summarize(root))
+            path.write_text('<report><counter type="LINE" covered="40" missed="60"/></report>')
+            self.assertNotIn("requiere cubrir", summarize(root))
 
     def test_missing_report_is_not_claimed_as_zero_coverage(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Only retry transient download failures before launching the emulator.
+# Retry transient Gradle downloads for Android and static checks.
 set -euo pipefail
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
@@ -7,7 +7,7 @@ if (( $# == 0 )); then set -- assembleDebug assembleDebugAndroidTest; fi
 resolution=()
 for delay in 0 30 90; do
   sleep "$delay"
-  if ./gradlew --no-daemon --stacktrace --max-workers=2 -Dorg.gradle.parallel=false \
+  if ./gradlew --no-daemon --stacktrace --max-workers="${GRADLE_CI_WORKERS:-2}" -Dorg.gradle.parallel=false \
       -Dorg.gradle.jvmargs=-Xmx4g "${resolution[@]}" "$@" 2>&1 | tee "$log"; then
     exit 0
   else
