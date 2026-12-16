@@ -37,9 +37,12 @@ internal fun topics(note: String) = topic.findAll(note).map { it.value.lowercase
 
 @Composable
 internal fun StudyTools(entries: List<Passage>) {
+    var lab by remember { mutableStateOf(false) }
+    if (lab) StudyDesk(entries) { lab = false }
     var review by remember { mutableStateOf(false) }
     var map by remember { mutableStateOf(false) }
     LazyRow {
+        item { TextButton(onClick = { lab = true }) { Text(stringResource(R.string.discover_lab)) } }
         item { TextButton(onClick = { review = true }) { Text(stringResource(R.string.study_review)) } }
         item { TextButton(onClick = { map = true }) { Text(stringResource(R.string.study_topics)) } }
         item { StudyExport(entries, false) }

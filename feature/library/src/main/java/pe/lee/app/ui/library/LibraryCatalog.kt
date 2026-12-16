@@ -110,6 +110,10 @@ internal fun LibraryCatalog(
     var showBookshelfCustomizer by rememberSaveable { mutableStateOf(false) }
     var showHiddenBooks by rememberSaveable { mutableStateOf(false) }
     var showDuplicates by rememberSaveable { mutableStateOf(false) }
+    var discovery by rememberSaveable { mutableStateOf(false) }
+    if (discovery) {
+        DiscoveryShelf(books, bookshelfLayout.hiddenBookIds, viewModel, { discovery = false }, onOpen)
+    }
     val replacementDecorationId = rememberSaveable { mutableStateOf<String?>(null) }
     val screenWidth = LocalConfiguration.current.screenWidthDp
     val colors = MaterialTheme.colorScheme
@@ -230,6 +234,7 @@ internal fun LibraryCatalog(
                 onImport = onImport,
                 onScan = onScan,
                 onNotebook = onNotebook,
+                onDiscover = { discovery = true },
                 onStats = onStats,
                 onBackup = onBackup,
                 onDuplicates = { showDuplicates = true },
