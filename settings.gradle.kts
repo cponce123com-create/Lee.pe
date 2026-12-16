@@ -10,6 +10,17 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Only on a CI retry after Maven Central throttles Kotlin build tools.
+        if (System.getenv("GITHUB_ACTIONS") == "true" && providers.gradleProperty("leeKotlinMirror").orNull == "true") {
+            maven {
+                name = "KotlinToolsCentralMirror"
+                url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                content {
+                    includeModule("org.jetbrains.kotlin", "kotlin-build-tools-compat")
+                    includeModule("org.jetbrains.kotlin", "kotlin-build-tools-impl")
+                }
+            }
+        }
         mavenCentral()
     }
 }

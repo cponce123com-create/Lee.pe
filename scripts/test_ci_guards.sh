@@ -34,20 +34,37 @@ if [[ "$MODE" == plugin ]]; then
   exit 0
 fi
 if [[ "$MODE" == compile ]]; then exit 3; fi
-if [[ "$MODE" == recovered && $(wc -l < calls) == 3 ]]; then exit 0; fi
+if [[ "$MODE" == mirror ]]; then
+  if [[ $(wc -l < calls) == 1 ]]; then
+    echo 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-build-tools-impl/2.4.21/test.pom Received status code 429 from server'
+    exit 4
+  fi
+  [[ " $* " == *" -PleeKotlinMirror=true "* ]] || exit 9
+  exit 0
+fi
+if [[ "$MODE" == recovered && $(wc -l < calls) == 3 ]]; then
+  [[ " $* " != *" -PleeKotlinMirror=true "* ]] || exit 10
+  exit 0
+fi
 echo 'Received status code 429 from server'
 exit 4
 STUB
 chmod +x gradlew
 sleep() { :; }
 export -f sleep
-for MODE in recovered cached offline_compile plugin compile exhausted; do
+for MODE in mirror recovered cached offline_compile plugin compile exhausted; do
   export MODE
   : > calls
   status=0
-  bash "$script" >/dev/null || status=$?
+  : > test-env
+  GITHUB_ENV="$PWD/test-env" bash "$script" >/dev/null || status=$?
+  if [[ $MODE == mirror ]]; then
+    grep -qx 'ORG_GRADLE_PROJECT_leeKotlinMirror=true' test-env
+  else
+    [[ ! -s test-env ]]
+  fi
   case "$MODE" in
-    recovered) [[ "$status:$(wc -l < calls)" == 0:3 ]] ;;
+    mirror|recovered) [[ "$status:$(wc -l < calls)" == 0:3 ]] ;;
     offline_compile) [[ "$status:$(wc -l < calls)" == 7:2 ]] ;;
     cached|plugin) [[ "$status:$(wc -l < calls)" == 0:2 ]] ;;
     compile) [[ "$status:$(wc -l < calls)" == 3:1 ]] ;;

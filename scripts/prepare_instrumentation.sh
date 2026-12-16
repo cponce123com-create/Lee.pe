@@ -19,6 +19,10 @@ for delay in 0 cache 30 90 180; do
   fi
   if ./gradlew --no-daemon --stacktrace --max-workers="${GRADLE_CI_WORKERS:-2}" -Dorg.gradle.parallel=false \
       -Dorg.gradle.jvmargs=-Xmx4g "${mode[@]}" "$@" 2>&1 | tee "$log"; then
+    # Keep repository identity stable for later Gradle steps in this job.
+    if [[ " ${mode[*]} " == *" -PleeKotlinMirror=true "* && -n ${GITHUB_ENV:-} ]]; then
+      echo 'ORG_GRADLE_PROJECT_leeKotlinMirror=true' >> "$GITHUB_ENV"
+    fi
     exit 0
   else
     status=${PIPESTATUS[0]}
@@ -31,7 +35,9 @@ for delay in 0 cache 30 90 180; do
   fi
   if grep -q 'Received status code 429 from server' "$log"; then
     throttled=true
-    resolution=()
+    if grep -Eq 'repo[.]maven[.]apache[.]org/maven2/org/jetbrains/kotlin/kotlin-build-tools-(impl|compat)/.*Received status code 429' "$log"; then
+      resolution=(-PleeKotlinMirror=true)
+    fi
   # Gradle can reuse negative plugin metadata between processes.
   elif grep -q 'could not resolve plugin artifact' "$log"; then
     resolution=(--refresh-dependencies)
