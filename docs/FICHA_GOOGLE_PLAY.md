@@ -16,6 +16,8 @@ Guarda citas, subrayados, notas y marcadores. Busca tus pasajes en el cuaderno y
 
 Escucha audiolibros a tu ritmo o utiliza las voces instaladas en Android para narrar EPUB. Consulta tus días de lectura y establece una meta diaria.
 
+Consulta catálogos públicos OPDS por HTTPS y descarga libros gratuitos de Editorial No Para Todos. El servidor recibe tu dirección IP cuando solicitas el catálogo o una descarga.
+
 No necesitas una cuenta para leer tus archivos locales. Puedes activar respaldos cifrados en una carpeta que elijas. Guarda tu contraseña y conserva los libros originales, que no se incluyen en el respaldo.
 
 ## Evidencias antes de enviar

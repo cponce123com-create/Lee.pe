@@ -1,4 +1,4 @@
-"""Verify offline permissions, component exposure, app backup policy, and quote cards."""
+"""Verify network and storage permissions, component exposure, app backup policy, and quote cards."""
 import os
 import argparse
 from pathlib import Path
