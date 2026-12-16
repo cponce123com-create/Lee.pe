@@ -1,6 +1,7 @@
 package pe.lee.app.ui.library
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,6 +11,7 @@ import pe.lee.app.data.local.LocalBackupSnapshot
 import pe.lee.app.data.local.ReadingSessionEntity
 import pe.lee.app.data.local.backupTargets
 import pe.lee.app.data.local.planSessionRestores
+import pe.lee.app.data.local.shouldRestorePosition
 
 class BackupRestorePlanTest {
     private val book = BookEntity(id = "a", uri = "old", title = "Perú", format = "EPUB", importedAt = 1L)
@@ -83,5 +85,24 @@ class BackupRestorePlanTest {
         val other = session.copy(bookUri = "other")
         val updated = planSessionRestores(listOf(session, next, other), links + ("other" to "second"), emptyList())
         assertEquals(setOf(session.copy(bookUri = "local"), next.copy(bookUri = "local"), other.copy(bookUri = "second")), updated.toSet())
+    }
+
+    @Test
+    fun missingLocatorNeverErasesAUsableLocalPassage() {
+        val local = book.copy(epubLocator = "chapter.xhtml", readProgress = .5f, lastOpenedAt = 10)
+        val saved = book.copy(lastOpenedAt = 11, readProgress = .9f)
+        assertFalse(shouldRestorePosition(saved, local))
+        assertFalse(shouldRestorePosition(saved.copy(epubLocator = "  "), local))
+        assertTrue(shouldRestorePosition(saved.copy(epubLocator = "other.xhtml"), local))
+        assertFalse(shouldRestorePosition(saved.copy(lastOpenedAt = 9, epubLocator = "old.xhtml"), local))
+    }
+
+    @Test
+    fun pdfAndLegacyProgressDoNotRequireAnEpubLocator() {
+        val local = book.copy(format = "PDF", lastOpenedAt = 10, pdfPageIndex = 15)
+        assertTrue(shouldRestorePosition(local.copy(lastOpenedAt = 11, pdfPageIndex = 2), local))
+        assertFalse(shouldRestorePosition(local.copy(lastOpenedAt = 9, pdfPageIndex = 30), local))
+        assertTrue(shouldRestorePosition(book.copy(readProgress = .4f), book))
+        assertFalse(shouldRestorePosition(book, book))
     }
 }
