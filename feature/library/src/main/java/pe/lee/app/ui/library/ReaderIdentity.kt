@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package pe.lee.app.ui.library
 
 import androidx.compose.animation.core.Animatable

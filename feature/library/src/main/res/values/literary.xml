@@ -24,4 +24,5 @@
   <string name="lit_follow">Seguir a %1$s en este dispositivo</string>
   <string name="lit_unfollow">Dejar de seguir a %1$s</string>
   <string name="lit_new">Obra sin revisar · Marcar como vista</string>
+  <string name="lit_notebook">Exportar el cuaderno · %1$d pasajes (sin aplicar esta búsqueda)</string>
 </resources>

@@ -24,4 +24,5 @@
   <string name="lit_follow">Follow %1$s on this device</string>
   <string name="lit_unfollow">Unfollow %1$s</string>
   <string name="lit_new">Unreviewed work · Mark as seen</string>
+  <string name="lit_notebook">Export notebook · %1$d passages (ignoring this search)</string>
 </resources>

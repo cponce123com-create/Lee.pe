@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -39,27 +40,12 @@ internal fun RecordFinishes(books: List<LocalBook>) {
     val context = LocalContext.current.applicationContext
     var completed by remember { mutableStateOf<String?>(null) }
     RavenGreeting(completed)
-    var previous by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(books) {
-        val before = previous
-        val (finished, reading) = withContext(Dispatchers.Default) {
-            books.filter { it.readProgress >= 1f && it.id in before } to
-                books.asSequence().filter { it.readProgress < 1f }.map { it.id }.toSet()
-        }
-        previous = reading
-        if (finished.isNotEmpty()) {
-            completed = finished.first().title
-            withContext(Dispatchers.IO) {
-                val settings = SettingsRepository(context)
-                val today = LocalDate.now().toString()
-                settings.apply(Store.LIBRARY) {
-                    finished.forEach { book ->
-                        val key = "finished.${book.id}"
-                        if (!settings.contains(Store.LIBRARY, key)) putString(key, today)
-                    }
-                }
-            }
-        }
+        val settings = SettingsRepository(context)
+        val id = settings.getString(Store.LIBRARY, "celebrate") ?: return@LaunchedEffect
+        val book = books.find { it.id == id } ?: return@LaunchedEffect
+        completed = book.title
+        settings.apply(Store.LIBRARY) { remove("celebrate") }
     }
 }
 
@@ -76,12 +62,7 @@ internal fun FavoritePhrase(id: String) {
 }
 
 @Composable
-internal fun ReadingMemories(
-    model: LibraryViewModel,
-    books: List<LocalBook>,
-    open: (LocalBook, String) -> Unit,
-    close: () -> Unit,
-) {
+internal fun ReadingMemories(model: LibraryViewModel, books: List<LocalBook>, open: (LocalBook, String) -> Unit, close: () -> Unit) {
     val context = LocalContext.current
     val values = remember { SettingsRepository(context).all(Store.LIBRARY) }
     val today = LocalDate.now()
@@ -137,7 +118,7 @@ private fun ShelfExport(books: List<LocalBook>) {
     var export by remember { mutableStateOf(false) }
     TextButton(onClick = { export = !export }) { Text(stringResource(R.string.lit_portable)) }
     if (export) {
-        val manifest by androidx.compose.runtime.produceState("", books) {
+        val manifest by produceState("", books) {
             value = withContext(Dispatchers.Default) {
                 books.joinToString("\n") { book ->
                     val percent = (book.readProgress.coerceIn(0f, 1f) * 100).toInt()

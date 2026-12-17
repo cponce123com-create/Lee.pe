@@ -35,7 +35,8 @@ internal fun editableText(value: String) = buildString {
 private fun printDraft(text: String, stream: OutputStream) {
     val paint = TextPaint().apply { textSize = 13f }
     val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, 515).build()
-    PdfDocument().use { pdf ->
+    val pdf = PdfDocument()
+    try {
         var line = 0
         var number = 1
         while (line < layout.lineCount) {
@@ -53,6 +54,8 @@ private fun printDraft(text: String, stream: OutputStream) {
             }
         }
         pdf.writeTo(stream)
+    } finally {
+        pdf.close()
     }
 }
 

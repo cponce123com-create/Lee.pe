@@ -61,6 +61,8 @@ internal suspend fun <T : Any> loadEpubCoverAfterCacheCheck(
     }
 }
 
+fun releaseEpubImages() = EpubCoverCache.releaseImages()
+
 internal object EpubCoverCache {
     /**
      * At most two EPUB parses at a time: enough to fill a visible grid row
@@ -74,6 +76,8 @@ internal object EpubCoverCache {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount - 1) / 1024 + 1
     }
     private val failures = object : LruCache<String, Boolean>(256) {}
+
+    fun releaseImages() = images.evictAll()
 
     suspend fun get(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
         val key = uri.toString()

@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package pe.lee.app.ui.library
 
 import androidx.compose.foundation.layout.Column
@@ -10,12 +12,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.withStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.data.repository.SettingsRepository.Store
 import pe.lee.feature.library.R
@@ -28,6 +39,23 @@ internal fun wrapSelection(text: TextFieldValue, marker: String): TextFieldValue
         text.text.replaceRange(start, end, marker + selected + marker),
         TextRange(start + marker.length, end + marker.length),
     )
+}
+
+private val emphasis = Regex("""(\*\*|_|`)(.+?)\1""")
+
+internal fun previewReflection(value: String) = buildAnnotatedString {
+    var cursor = 0
+    for (match in emphasis.findAll(value)) {
+        append(value.substring(cursor, match.range.first))
+        val style = when (match.groupValues[1]) {
+            "**" -> SpanStyle(fontWeight = FontWeight.Bold)
+            "_" -> SpanStyle(fontStyle = FontStyle.Italic)
+            else -> SpanStyle(fontFamily = FontFamily.Monospace)
+        }
+        withStyle(style) { append(match.groupValues[2]) }
+        cursor = match.range.last + 1
+    }
+    append(value.substring(cursor))
 }
 
 private fun Passage.source() = listOfNotNull(book.title, entry.selectedText, entry.noteText).joinToString("\n")
@@ -49,6 +77,7 @@ internal fun Workshop(entries: List<Passage>) {
             Column {
                 OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.lit_find)) })
                 LazyColumn {
+                    item { NotebookDocuments(entries, prefs) }
                     items(entries) { passage ->
                         val id = passage.entry.id
                         val folder = prefs.getString(Store.LIBRARY, "shelf.$id").orEmpty()
@@ -92,6 +121,7 @@ private fun Reflection(active: Passage, entries: List<Passage>, prefs: SettingsR
             }
             OutlinedTextField(body, ::edit, label = { Text(stringResource(R.string.lit_text)) })
             Text(title)
+            Text(remember(body.text) { previewReflection(body.text) })
             WritingHandoff(draft)
             LazyRow {
                 items(listOf("md", "rtf", "pdf")) { format -> ExportDraft(format, draft) }
@@ -104,6 +134,30 @@ private fun Reflection(active: Passage, entries: List<Passage>, prefs: SettingsR
                 links = if (key in links) links - key else links + key
                 prefs.apply(Store.LIBRARY) { putStringSet("links.$id", links) }
             }) { Text((if (key in links) "✓ " else "+ ") + other.source(), maxLines = 4) }
+        }
+    }
+}
+
+@Composable
+private fun NotebookDocuments(entries: List<Passage>, prefs: SettingsRepository) {
+    var show by remember { mutableStateOf(false) }
+    if (entries.isEmpty()) return
+    TextButton(onClick = { show = !show }) { Text(stringResource(R.string.lit_notebook, entries.size)) }
+    if (show) {
+        val content by produceState("", entries) {
+            value = withContext(Dispatchers.Default) {
+                entries.joinToString("\n\n") { passage ->
+                    val id = passage.entry.id
+                    val shelf = prefs.getString(Store.LIBRARY, "shelf.$id")
+                    val note = prefs.getString(Store.LIBRARY, "thought.$id")
+                    listOfNotNull(passage.source(), shelf, note).joinToString("\n")
+                }
+            }
+        }
+        if (content.isNotBlank()) {
+            LazyRow {
+                items(listOf("md", "rtf", "pdf")) { format -> ExportDraft(format, content) }
+            }
         }
     }
 }

@@ -9,7 +9,7 @@ import pe.lee.core.domain.ReaderBookRepository
 import pe.lee.core.domain.ReadingProgress
 import pe.lee.core.domain.library.UpdateBookProgressUseCase
 
-class BookRepository(private val dao: BookDao) : ReaderBookRepository {
+class BookRepository(private val dao: BookDao, private val finished: ((String, Long) -> Unit)? = null) : ReaderBookRepository {
     private val updateProgress = UpdateBookProgressUseCase()
     fun observeBooks(): Flow<List<BookEntity>> = dao.observeAll()
     fun observeCollections(): Flow<List<CollectionEntity>> = dao.observeCollections()
@@ -35,9 +35,21 @@ class BookRepository(private val dao: BookDao) : ReaderBookRepository {
     )
     override suspend fun markOpened(uri: String, at: Long) = dao.markOpened(uri, at)
     override suspend fun saveEpubProgress(uri: String, locator: String, progress: Float, at: Long) =
-        updateProgress(progress) { dao.saveEpubProgress(uri, locator, it, at) }
+        updateProgress(progress) { value ->
+            val id = finishingId(uri, value)
+            dao.saveEpubProgress(uri, locator, value, at)
+            if (id != null) finished?.invoke(id, at)
+        }
     override suspend fun savePdfProgress(uri: String, page: Int, progress: Float, at: Long) =
-        updateProgress(progress) { dao.savePdfProgress(uri, page, it, at) }
+        updateProgress(progress) { value ->
+            val id = finishingId(uri, value)
+            dao.savePdfProgress(uri, page, value, at)
+            if (id != null) finished?.invoke(id, at)
+        }
+    private suspend fun finishingId(uri: String, value: Float): String? {
+        if (finished == null || value < 1f) return null
+        return dao.findByUri(uri)?.takeIf { it.readProgress < 1f }?.id
+    }
     suspend fun updateFavorite(uri: String, value: Boolean) = dao.updateFavorite(uri, value)
     suspend fun updateTitle(uri: String, title: String) = dao.updateTitle(uri, title)
     suspend fun updateCollection(uri: String, name: String?) = dao.updateCollection(uri, name)

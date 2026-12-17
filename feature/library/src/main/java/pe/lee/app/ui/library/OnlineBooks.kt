@@ -94,22 +94,14 @@ internal fun OnlineBooks(editorial: Boolean, viewModel: LibraryViewModel, close:
                     if (failed) Text(stringResource(R.string.remote_error))
                 }
                 results?.let { data ->
-                    val filtered = filterCatalog(data.books, query).filter { !followedOnly || it.author in authors }
-                    if (editorial) {
-                        item {
-                            TextButton(onClick = { followedOnly = !followedOnly }) {
-                                Text(stringResource(if (followedOnly) R.string.lit_all else R.string.lit_only))
-                            }
-                        }
-                    }
+                    val filtered = followedBooks(data, query, followedOnly, authors)
+                    if (editorial) item { AuthorFilter(followedOnly) { followedOnly = !followedOnly } }
                     filters(query, filtered.size, { query = it }, page, editorial, data.more, busy, ::load)
                     items(filtered) { entry ->
                         OnlineEntry(entry, busy, download)
-                        entry.author?.takeIf { it.isNotBlank() }?.let { name ->
-                            AuthorWatch(name, entry.url, name in authors) {
-                                authors = if (name in authors) authors - name else authors + name
-                                prefs.apply(Store.LIBRARY) { putStringSet("authors", authors) }
-                            }
+                        FollowEntry(entry, authors) {
+                            authors = it
+                            prefs.apply(Store.LIBRARY) { putStringSet("authors", authors) }
                         }
                     }
                 }
@@ -179,5 +171,23 @@ private fun AuthorWatch(name: String, url: String, followed: Boolean, toggle: ()
             prefs.apply(Store.LIBRARY) { putBoolean(key, true) }
             seen = true
         }) { Text(stringResource(R.string.lit_new)) }
+    }
+}
+
+private fun followedBooks(data: EditorialPage, query: String, only: Boolean, authors: Set<String>) =
+    filterCatalog(data.books, query).filter { !only || it.author in authors }
+
+@Composable
+private fun AuthorFilter(only: Boolean, toggle: () -> Unit) {
+    TextButton(onClick = toggle) {
+        Text(stringResource(if (only) R.string.lit_all else R.string.lit_only))
+    }
+}
+
+@Composable
+private fun FollowEntry(entry: CatalogLink, authors: Set<String>, update: (Set<String>) -> Unit) {
+    val name = entry.author?.takeIf { it.isNotBlank() } ?: return
+    AuthorWatch(name, entry.url, name in authors) {
+        update(if (name in authors) authors - name else authors + name)
     }
 }

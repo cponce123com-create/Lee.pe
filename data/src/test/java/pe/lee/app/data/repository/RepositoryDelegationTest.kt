@@ -22,6 +22,20 @@ import pe.lee.core.domain.ReaderBook
 
 class RepositoryDelegationTest {
     @Test
+    fun completionIsReportedOnlyOnCrossingTheEnd() = runBlocking {
+        val book = BookEntity(id = "b", uri = "uri", title = "Book", format = "PDF", importedAt = 1)
+        val dao = BookDaoFake().apply { books = listOf(book) }
+        val events = mutableListOf<Pair<String, Long>>()
+        val repo = BookRepository(dao) { id, at -> events.add(id to at) }
+        repo.savePdfProgress(book.uri, 1, 0.5f, 10L)
+        repo.savePdfProgress(book.uri, 2, 1f, 11L)
+        dao.books = listOf(book.copy(readProgress = 1f))
+        repo.savePdfProgress(book.uri, 2, 1f, 12L)
+        repo.saveEpubProgress("missing", "{}", 1f, 13L)
+        assertEquals(listOf("b" to 11L), events)
+    }
+
+    @Test
     fun bookRepositoryMapsLookupsNormalizesWritesAndClampsReaderProgress() = runBlocking {
         val source = BookEntity(
             id = "b1",

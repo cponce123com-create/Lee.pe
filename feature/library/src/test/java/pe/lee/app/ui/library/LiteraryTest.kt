@@ -29,6 +29,7 @@ class LiteraryTest {
     fun formattingKeepsTheSelection() {
         val field = wrapSelection(TextFieldValue("El mar", TextRange(6, 3)), "**")
         assertEquals("El **mar**", field.text)
+        assertEquals("El mar", previewReflection(field.text).text)
         assertEquals(TextRange(5, 8), field.selection)
     }
 
