@@ -2,6 +2,7 @@ package pe.lee.app.ui.library
 
 import android.net.Uri
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -37,7 +38,8 @@ class LibraryEditionTest {
                 sort = LibrarySortMode.LAST_READ,
                 sortBy = {},
                 select = { tab.value = it },
-                notebook = {},
+                notebook = { tab.value = Edition.NOTES },
+                notes = { Text("Notas de prueba") },
                 action = { book, action -> if (action == LibraryBookAction.OPEN) opened = book.id },
                 saving = null,
                 header = {},
@@ -54,5 +56,10 @@ class LibraryEditionTest {
         compose.onNodeWithText(context.getString(R.string.edition_saved)).performClick()
         compose.onNodeWithContentDescription("Mar").performClick()
         compose.runOnIdle { assertEquals("two", opened) }
+        compose.onNodeWithText("0%").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.edition_notes)).performClick()
+        compose.onNodeWithText("Notas de prueba").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.edition_home)).performClick()
+        compose.onNodeWithText(resume).assertIsDisplayed()
     }
 }

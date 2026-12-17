@@ -26,13 +26,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import pe.lee.core.domain.LocalTextLimits
 import pe.lee.core.domain.ReaderAnnotation
 import pe.lee.feature.library.R
 
-internal fun ReaderAnnotation.hasPassage() = locatorJson.isNotBlank() && locatorJson.length <= LocalTextLimits.LOCATOR_JSON
+internal fun ReaderAnnotation.hasPassage(): Boolean {
+    if (locatorJson.length !in 1..LocalTextLimits.LOCATOR_JSON) return false
+    return runCatching {
+        val locator = JSONObject(locatorJson)
+        when (locator.optString("format")) {
+            "pdf-page", "pdf-text" -> locator.optInt("pageIndex", -1) >= 0
+            else -> locator.optString("href").isNotBlank()
+        }
+    }.getOrDefault(false)
+}
 
 internal fun latestThread(entries: List<ReaderAnnotation>): ReaderAnnotation? = entries.asSequence()
     .filter { it.hasPassage() }
@@ -44,7 +56,9 @@ internal fun ReadingThread(viewModel: LibraryViewModel, book: LocalBook, open: (
     if (book.format == "Audio") return
     key(book.uri) {
         val source = remember(viewModel, book.uri) {
-            viewModel.readingThread(book.uri.toString()).map(::latestThread).catch { emit(null) }
+            viewModel.readingThread(book.uri.toString()).map { entries ->
+                withContext(Dispatchers.Default) { latestThread(entries) }
+            }.catch { emit(null) }
         }
         val latest by source.collectAsStateWithLifecycle(initialValue = null)
         latest?.let { entry -> ThreadCard(entry) { open(book, entry.locatorJson) } }

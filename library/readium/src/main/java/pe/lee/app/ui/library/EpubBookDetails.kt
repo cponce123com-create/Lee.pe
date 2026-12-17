@@ -18,5 +18,4 @@ internal fun epubBookDetails(metadata: Metadata): EpubBookDetails {
 }
 
 /** Uses the same local Readium parse and per-URI lock as LocalEpubCover. */
-suspend fun localEpubDetails(context: Context, source: Uri): EpubBookDetails? =
-    EpubCoverCache.details(context.applicationContext, source)
+suspend fun localEpubDetails(context: Context, source: Uri): EpubBookDetails? = EpubCoverCache.details(context.applicationContext, source)

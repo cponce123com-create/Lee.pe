@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -94,6 +95,7 @@ internal fun ReadingNotebook(viewModel: LibraryViewModel, books: List<LocalBook>
             Text(if (tools) "⌄" else "›", fontSize = 22.sp)
         }
         if (tools) {
+            DailyLink(results.orEmpty(), open)
             StudyTools(results.orEmpty())
             ExtraFilters(filter) { filter = it }
         }
@@ -139,6 +141,17 @@ private fun NotebookResults(results: List<Passage>, open: (LocalBook, String) ->
             items(passages, key = { "entry:${it.entry.id}" }) { passage ->
                 TimelineEntry(passage) { open(passage.book, passage.entry.locatorJson) }
             }
+        }
+    }
+}
+
+@Composable
+private fun DailyLink(entries: List<Passage>, open: (LocalBook, String) -> Unit) {
+    val day = LocalDate.now().toEpochDay()
+    val passage = remember(entries, day) { dailyPassage(entries, day, Passage::entry) } ?: return
+    if (passage.entry.hasPassage()) {
+        TextButton(onClick = { open(passage.book, passage.entry.locatorJson) }) {
+            Text(stringResource(R.string.notebook_daily))
         }
     }
 }

@@ -29,11 +29,14 @@ class BookIdentityTest {
 
     @Test
     fun threadIgnoresBlankAndUnreachablePassages() {
-        val note = ReaderAnnotation("1", "uri", "NOTE", "{}", noteText = "Mi idea", createdAt = 10)
+        val locator = """{"href":"chapter.xhtml","type":"application/xhtml+xml"}"""
+        val note = ReaderAnnotation("1", "uri", "NOTE", locator, noteText = "Mi idea", createdAt = 10)
         val quote = note.copy(id = "2", selectedText = "Texto", noteText = null, updatedAt = 20)
         val missing = note.copy(id = "3", locatorJson = "", updatedAt = 30)
         val empty = note.copy(id = "4", noteText = " ", updatedAt = 40)
         assertEquals(quote, latestThread(listOf(note, missing, quote, empty)))
-        assertNull(latestThread(listOf(missing, empty)))
+        assertNull(latestThread(listOf(missing, empty, note.copy(locatorJson = "{}"))))
+        val pdf = note.copy(locatorJson = """{"format":"pdf-page","pageIndex":0}""")
+        assertEquals(pdf, latestThread(listOf(pdf)))
     }
 }

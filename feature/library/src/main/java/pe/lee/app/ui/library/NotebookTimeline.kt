@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,7 +103,7 @@ internal fun TimelineEntry(passage: Passage, open: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val valid = entry.hasPassage()
+            val valid = remember(entry) { entry.hasPassage() }
             TextButton(onClick = open, enabled = valid) {
                 Text(stringResource(if (valid) R.string.edition_return else R.string.notebook_lost))
             }
