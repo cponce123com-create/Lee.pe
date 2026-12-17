@@ -83,3 +83,48 @@ internal fun DownloadPack(done: () -> Unit) {
         }
     }) { Text(words("Descargar / actualizar Perú", "Download / update Peru") + " $state") }
 }
+
+internal fun storeCollection(context: Context, index: Int, data: ByteArray) {
+    val digest = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+    require(digest == collectionHashes[index])
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+    require(bounds.outWidth == TILE * 4 && bounds.outHeight == TILE * 5 && bounds.outMimeType == "image/webp")
+    val temp = File.createTempFile("studio", ".tmp", context.filesDir)
+    try {
+        temp.writeBytes(data)
+        check(temp.renameTo(collectionFile(context, index)))
+    } finally {
+        temp.delete()
+    }
+}
+
+@Composable
+internal fun CollectionButton(indices: List<Int>, label: String, done: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val action = words("Descargar fondos", "Download backgrounds")
+    val retry = words("Reintentar", "Retry")
+    TextButton(enabled = !busy, onClick = {
+        busy = true
+        scope.launch {
+            for ((position, index) in indices.withIndex()) {
+                state = "${position + 1}/${indices.size}"
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        storeCollection(context, index, fetch("v1/$index.webp", 2_000_000))
+                    }.isSuccess
+                }
+                if (!ok) {
+                    state = retry
+                    break
+                }
+                state = ""
+                done()
+            }
+            busy = false
+        }
+    }) { Text("${state.ifEmpty { action }} · $label") }
+}

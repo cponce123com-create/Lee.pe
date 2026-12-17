@@ -55,14 +55,13 @@ private fun categories(): List<String> = words(
 ).split('|')
 
 @Composable
-internal fun Gallery(d: Design, change: (Design) -> Unit) {
+internal fun Gallery(d: Design, bank: Bank, change: (Design) -> Unit, update: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("studio_bank", Context.MODE_PRIVATE) }
     var favorites by remember { mutableStateOf(prefs.getStringSet("stars", emptySet()).orEmpty()) }
     var recent by remember { mutableStateOf(prefs.getString("last", "").orEmpty().split(',').mapNotNull(String::toIntOrNull)) }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(0) }
-    var installed by remember { mutableStateOf(packFile(context).isFile) }
     val labels = words("Todo|Favoritos|Recientes", "All|Favorites|Recent").split('|') + categories()
     val choices = labels.indices.filter { labels[it].contains(query, true) }
     Field(words("Buscar ambiente", "Find a mood"), query) {
@@ -71,11 +70,21 @@ internal fun Gallery(d: Design, change: (Design) -> Unit) {
     }
     if (choices.isEmpty()) return
     Options(choices.joinToString("|") { labels[it] }, choices.indexOf(category)) { category = choices[it] }
+    val index = category - 3
+    Text(words("Fondos disponibles", "Available backgrounds") + " · ${bank.ids.size}/548")
+    if (index >= 0 && index !in bank.packs) {
+        CollectionButton(listOf(index), labels[category], update)
+    }
+    if (category == 0 && bank.packs.size < COLLECTIONS) {
+        val missing = (0 until COLLECTIONS).filterNot { it in bank.packs }
+        CollectionButton(missing, words("Todos · hasta 13 MB", "All · up to 13 MB"), update)
+        Text(words("Elige una categoría para descargar 20 fondos", "Pick a category to download 20 backgrounds"))
+    }
     val ids = when (category) {
-        0 -> (0 until if (installed) 68 else 60).toList()
-        1 -> favorites.mapNotNull(String::toIntOrNull)
-        2 -> recent
-        else -> groups[category - 3]
+        0 -> bank.ids
+        1 -> favorites.mapNotNull(String::toIntOrNull).filter { it in bank.ids }
+        2 -> recent.filter { it in bank.ids }
+        else -> bank.category(category - 3)
     }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(ids.size, key = { ids[it] }) { i ->
@@ -96,7 +105,7 @@ internal fun Gallery(d: Design, change: (Design) -> Unit) {
             }) { Text(if (key in favorites) "★" else "☆") }
         }
         item { PersonalPhoto(d, change) }
-        item { DownloadPack { installed = true } }
+        item { DownloadPack(update) }
     }
 }
 

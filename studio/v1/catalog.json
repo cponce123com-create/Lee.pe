@@ -1,0 +1,201 @@
+{
+  "source": "Ilustraciones generadas para Lee.pe Studio",
+  "version": 1,
+  "columns": 4,
+  "rows": 5,
+  "tile": 272,
+  "collections": [
+    {
+      "sha256": "5d61ef64b51c74455d693ddeba30ce01a8d8c19d92b81e8a0aed25e6b6304f03",
+      "file": "0.webp",
+      "size": 428072,
+      "category": "Filosofía",
+      "first": 68,
+      "count": 20
+    },
+    {
+      "sha256": "558dc0bad448466a4f8d57093fe22dc2e8e37bfe46aaa583f96b4df223ef044b",
+      "file": "1.webp",
+      "size": 304492,
+      "category": "Amor",
+      "first": 88,
+      "count": 20
+    },
+    {
+      "sha256": "a02793ad580ce593ca016d9d72e03c219c60089cb2b32a4196bdff19def20ea2",
+      "file": "2.webp",
+      "size": 453396,
+      "category": "Desamor",
+      "first": 108,
+      "count": 20
+    },
+    {
+      "sha256": "0791e60140bc39f1a4734a9c9060ceb7ea8a3a9d769b6d10f07a85e731678913",
+      "file": "3.webp",
+      "size": 556544,
+      "category": "Melancolía",
+      "first": 128,
+      "count": 20
+    },
+    {
+      "sha256": "53eb105e757b05c868b6785f509db97e93b5962369af2fd1937271e2305597b2",
+      "file": "4.webp",
+      "size": 386644,
+      "category": "Soledad",
+      "first": 148,
+      "count": 20
+    },
+    {
+      "sha256": "3fc35e87745b45bee3cc0163cbdf51237e685e8c7f7ca59b711788ba12a63d2b",
+      "file": "5.webp",
+      "size": 691696,
+      "category": "Clásicos",
+      "first": 168,
+      "count": 20
+    },
+    {
+      "sha256": "82858c0f8dcd89e011370e5f4832e05627cc50e4dd59bc8768ca4e111e30caeb",
+      "file": "6.webp",
+      "size": 464330,
+      "category": "Estoicismo",
+      "first": 188,
+      "count": 20
+    },
+    {
+      "sha256": "dc758363b8e7f0c4950ddbf174d4869bbef1b408a8f61f247e7cf1524bd83ee7",
+      "file": "7.webp",
+      "size": 713544,
+      "category": "Naturaleza",
+      "first": 208,
+      "count": 20
+    },
+    {
+      "sha256": "f5860813154e6b45c2b4615ec3317432d4f915b7c055c711d00bca9c7845edf5",
+      "file": "8.webp",
+      "size": 361710,
+      "category": "Universo",
+      "first": 228,
+      "count": 20
+    },
+    {
+      "sha256": "9767d39739766c75728ccb07f837af5164bb5438971f9b48f3a054a8b94e13b6",
+      "file": "9.webp",
+      "size": 646312,
+      "category": "Renacimiento",
+      "first": 248,
+      "count": 20
+    },
+    {
+      "sha256": "86736e7f2620b260351b1baecd3293bea846ecd4ee6edffa3c9e61ac054f3d59",
+      "file": "10.webp",
+      "size": 745966,
+      "category": "Óleo",
+      "first": 268,
+      "count": 20
+    },
+    {
+      "sha256": "4a2f3c148474b7ab0fdd86608147ae3b436dc05e1c65d57fc19e51cf1a71832a",
+      "file": "11.webp",
+      "size": 494382,
+      "category": "Surrealismo",
+      "first": 288,
+      "count": 20
+    },
+    {
+      "sha256": "9c2bd4355173b4b51e89807da1eef949db066fb7625296a556d6d481be7d88f9",
+      "file": "12.webp",
+      "size": 406766,
+      "category": "Minimalismo",
+      "first": 308,
+      "count": 20
+    },
+    {
+      "sha256": "dd31232d7a93534ce0cc3e7bde39fa8314c1cb30432b1ea9911d673de31ea2f4",
+      "file": "13.webp",
+      "size": 441038,
+      "category": "Academia",
+      "first": 328,
+      "count": 20
+    },
+    {
+      "sha256": "886d9b14fc025acd6bc90d630dffa5540aa866fc8c38e90574a86193769c4750",
+      "file": "14.webp",
+      "size": 378168,
+      "category": "Urbano",
+      "first": 348,
+      "count": 20
+    },
+    {
+      "sha256": "00d34bec3d69350b6c28c8f0280278ffd8d783c484af38fd2f5d4251667269fb",
+      "file": "15.webp",
+      "size": 441946,
+      "category": "Misterio",
+      "first": 368,
+      "count": 20
+    },
+    {
+      "sha256": "9cf3c0e07a5f142ea505441f97b0f770df1b14320061aeb45a6af03037f87f32",
+      "file": "16.webp",
+      "size": 650612,
+      "category": "Fantasía",
+      "first": 388,
+      "count": 20
+    },
+    {
+      "sha256": "03a323e5397dcd6006c40207ea6c4f626d995384f7a6d9243aa057be7933796f",
+      "file": "17.webp",
+      "size": 625718,
+      "category": "Ciencia ficción",
+      "first": 408,
+      "count": 20
+    },
+    {
+      "sha256": "a3fd869a34f8aaf63fb65aa5a83c825963e590da6ac822883e364dc794d04433",
+      "file": "18.webp",
+      "size": 491058,
+      "category": "Espiritualidad",
+      "first": 428,
+      "count": 20
+    },
+    {
+      "sha256": "b86382dafc7d79fcb87080a436a220d01b585753a9e18044a4d3f8b2f807ff13",
+      "file": "19.webp",
+      "size": 506152,
+      "category": "Motivación",
+      "first": 448,
+      "count": 20
+    },
+    {
+      "sha256": "fd7fbb571db6d7c6ad17fa4cce4122595f0c3bebffed9311718040e792b3fa40",
+      "file": "20.webp",
+      "size": 600434,
+      "category": "Psicología",
+      "first": 468,
+      "count": 20
+    },
+    {
+      "sha256": "99c3ea9b46400f85926c526055e20fc573700d1957d94e638d7e845961ff36d9",
+      "file": "21.webp",
+      "size": 709948,
+      "category": "Perú",
+      "first": 488,
+      "count": 20
+    },
+    {
+      "sha256": "eebd1b6da6f0d6730996e7b12971c4de382b70e9a75cf7873b63e2e8bb2ba81e",
+      "file": "22.webp",
+      "size": 679086,
+      "category": "Latinoamérica",
+      "first": 508,
+      "count": 20
+    },
+    {
+      "sha256": "0cadcb6dc545267655ec055fc7c7ba24ef6e8ba0f9dd892a345f4ad8be6b9c8d",
+      "file": "23.webp",
+      "size": 451718,
+      "category": "Abstracto",
+      "first": 528,
+      "count": 20
+    }
+  ]
+}

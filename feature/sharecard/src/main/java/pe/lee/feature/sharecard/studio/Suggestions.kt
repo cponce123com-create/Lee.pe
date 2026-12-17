@@ -37,12 +37,12 @@ internal fun related(quote: String): List<Int> {
 }
 
 @Composable
-internal fun Suggestions(d: Design, change: (Design) -> Unit) {
-    var ideas by remember(d.quote) { mutableStateOf(related(d.quote)) }
+internal fun Suggestions(d: Design, bank: Bank, change: (Design) -> Unit) {
+    var ideas by remember(d.quote, bank) { mutableStateOf(bank.recommend(d.quote)) }
     LazyRow {
         item {
             TextButton(onClick = {
-                ideas = (related(d.quote).shuffled().take(2) + (0..59).shuffled()).distinct().take(6)
+                ideas = (bank.recommend(d.quote).shuffled().take(2) + bank.ids.shuffled()).distinct().take(6)
             }) { Text(words("Sorpréndeme", "Surprise me")) }
         }
         item { CoverTone(d, change) }

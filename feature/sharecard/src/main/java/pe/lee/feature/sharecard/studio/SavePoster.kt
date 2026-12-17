@@ -25,7 +25,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun SavePoster(d: Design, change: (Design) -> Unit) {
+internal fun SavePoster(d: Design, bank: Bank, change: (Design) -> Unit) {
     var output by remember { mutableStateOf(Output.PNG) }
     var width by remember { mutableStateOf(1080) }
     var duration by remember { mutableStateOf(0) }
@@ -44,7 +44,7 @@ internal fun SavePoster(d: Design, change: (Design) -> Unit) {
     if (plan.series) {
         Text(words("Usa --- en una línea para separar frases", "Use --- on its own line to split quotes"))
         Text(words("Elige hasta 20 fondos en orden", "Choose up to 20 backgrounds in order"))
-        FrameChoices(ids) { ids = it }
+        FrameChoices(bank, ids) { ids = it }
     }
     if (plan.moving) {
         val times = listOf(0, 5, 10, 15, 30, 60)
@@ -66,9 +66,10 @@ internal fun SavePoster(d: Design, change: (Design) -> Unit) {
 }
 
 @Composable
-private fun FrameChoices(ids: List<Int>, update: (List<Int>) -> Unit) {
+private fun FrameChoices(bank: Bank, ids: List<Int>, update: (List<Int>) -> Unit) {
     LazyRow {
-        items(60) { id ->
+        items(bank.ids.size, key = { bank.ids[it] }) { index ->
+            val id = bank.ids[index]
             Thumb(id) {
                 if (ids.size < 20) update(ids + id)
             }
