@@ -35,8 +35,13 @@ internal fun restore(data: String): Sequence {
     )
     val ids = row.getJSONArray(23)
     return Sequence(
-        design, Output.valueOf(row.getString(19)), row.getInt(20), row.getInt(21), row.getInt(22),
-        List(ids.length()) { ids.getInt(it) }, Sound(row.getInt(24), row.getBoolean(25), number(26)),
+        design,
+        Output.valueOf(row.getString(19)),
+        row.getInt(20),
+        row.getInt(21),
+        row.getInt(22),
+        List(ids.length()) { ids.getInt(it) },
+        Sound(row.getInt(24), row.getBoolean(25), number(26)),
     )
 }
 
