@@ -40,6 +40,18 @@ class VerifyApkManifestTest(unittest.TestCase):
     def test_accepts_expected_launcher_media_services_and_scoped_providers(self):
         self.assertEqual("pe.lee.app", verify_manifest(BASE_MANIFEST))
 
+    def test_studio_requires_original_classes_and_isolated_provider_authorities(self):
+        studio = BASE_MANIFEST.replace('package="pe.lee.app"', 'package="pe.lee.app.studio"').replace(
+            'android:authorities="pe.lee.app.', 'android:authorities="pe.lee.app.studio.'
+        )
+        self.assertEqual(verify_manifest(studio, variant="debug"), "pe.lee.app.studio")
+        with self.assertRaises(RuntimeError):
+            verify_manifest(studio, variant="release")
+        with self.assertRaises(RuntimeError):
+            verify_manifest(studio.replace("pe.lee.app.studio.bundled", "pe.lee.app.bundled"), variant="debug")
+        with self.assertRaises(RuntimeError):
+            verify_manifest(studio.replace("pe.lee.app.MainActivity", "pe.lee.app.studio.MainActivity"), variant="debug")
+
     def test_rejects_exported_reader_activity(self):
         manifest = BASE_MANIFEST.replace(
             'android:name="pe.lee.feature.sharecard.navigation.ShareCardActivity"\n            android:exported="false"',
