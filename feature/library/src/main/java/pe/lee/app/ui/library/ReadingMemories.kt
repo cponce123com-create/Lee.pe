@@ -89,6 +89,12 @@ internal fun ReadingMemories(model: LibraryViewModel, books: List<LocalBook>, op
                 Text("$date · ${book.title}")
             }
             item { EditionLabel(R.string.lit_favorites) }
+            item {
+                val collection = entries.filter { values["phrase.${it.id}"] == true }.take(MAX_STUDIO_PAGES).joinToString("\n---\n") {
+                    "${it.selectedText ?: it.noteText.orEmpty()} — ${index.getValue(it.bookUri).title}"
+                }
+                StudioPassage(collection, "", "")
+            }
             items(entries.filter { values["phrase.${it.id}"] == true }) {
                 MemoryEntry(it, index.getValue(it.bookUri), open)
             }
@@ -129,3 +135,5 @@ private fun ShelfExport(books: List<LocalBook>) {
         if (manifest.isNotBlank()) ExportDraft("md", manifest)
     }
 }
+
+private const val MAX_STUDIO_PAGES = 20

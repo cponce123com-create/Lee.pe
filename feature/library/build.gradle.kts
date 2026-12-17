@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":core:ui"))
     api(project(":data"))
     implementation(project(":feature:notes"))
+    implementation(project(":feature:sharecard"))
     implementation(project(":library:readium"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)

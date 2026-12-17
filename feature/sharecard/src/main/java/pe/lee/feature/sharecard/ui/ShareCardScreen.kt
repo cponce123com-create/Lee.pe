@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +63,7 @@ import pe.lee.feature.sharecard.ui.components.ThemeSelector
 fun ShareCardScreen(viewModel: ShareCardViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     LeePeTheme {
         val state by viewModel.state.collectAsStateWithLifecycle()
-        var studio by remember { mutableStateOf(false) }
+        var studio by rememberSaveable { mutableStateOf(false) }
         if (studio) {
             Studio(state.card) { studio = false }
             return@LeePeTheme

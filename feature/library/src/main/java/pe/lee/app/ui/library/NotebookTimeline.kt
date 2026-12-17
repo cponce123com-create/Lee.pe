@@ -121,6 +121,7 @@ private fun PassageActions(passage: Passage) {
             context.openExternal(Intent.createChooser(send, null))
         }) { Text(stringResource(R.string.share_passage, passage.book.title)) }
         WritingHandoff(payload)
+        StudioPassage(passage.entry.selectedText ?: passage.entry.noteText.orEmpty(), passage.book.title, passage.book.id)
     }
 }
 

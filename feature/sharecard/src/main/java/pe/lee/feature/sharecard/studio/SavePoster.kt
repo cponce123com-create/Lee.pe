@@ -4,6 +4,8 @@ package pe.lee.feature.sharecard.studio
 
 import android.content.Context
 import android.net.Uri
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.LazyRow
@@ -14,18 +16,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModelProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun SavePoster(d: Design) {
+internal fun SavePoster(d: Design, change: (Design) -> Unit) {
     var output by remember { mutableStateOf(Output.PNG) }
     var width by remember { mutableStateOf(1080) }
     var duration by remember { mutableStateOf(0) }
@@ -54,6 +54,15 @@ internal fun SavePoster(d: Design) {
     }
     if (output == Output.MP4) MixPanel(plan) { sound = it }
     Destination(plan)
+    Projects(plan) { saved ->
+        change(saved.design)
+        output = saved.output
+        width = saved.width
+        sound = saved.sound
+        ids = saved.backgrounds
+        duration = saved.duration
+        effect = saved.effect
+    }
 }
 
 @Composable
@@ -73,39 +82,24 @@ private fun FrameChoices(ids: List<Int>, update: (List<Int>) -> Unit) {
 @Composable
 private fun Destination(plan: Sequence) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var snapshot by remember { mutableStateOf(plan) }
-    var job by remember { mutableStateOf<Job?>(null) }
-    var status by remember { mutableStateOf("") }
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    val task = remember(activity) { ViewModelProvider(activity)[ExportTask::class.java] }
     val error = words("No se pudo exportar. Revisa la extensión y el espacio.", "Export failed. Check length and storage.")
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(plan.output.mime)) { uri ->
-        if (uri != null) {
-            job = scope.launch {
-                try {
-                    val result = runCatching { writeDesign(context, snapshot, uri) { status = "$it%" } }
-                    ensureActive()
-                    status = if (result.isSuccess) "✓" else error
-                } finally {
-                    job = null
-                }
-            }
-        }
+        if (uri != null) task.start(context.applicationContext, uri, error)
     }
-    if (job == null) {
+    if (!task.active) {
         Button(enabled = plan.pages.isNotEmpty() && (!plan.series || plan.scenes <= 20), onClick = {
-            snapshot = plan
+            task.snapshot = plan
             save.launch("Lee.pe.${plan.output.ext}")
         }) { Text(words("Exportar", "Export")) }
     } else {
-        TextButton(onClick = {
-            job?.cancel()
-            status = ""
-        }) { Text(words("Cancelar", "Cancel")) }
+        TextButton(onClick = task::cancel) { Text(words("Cancelar", "Cancel")) }
     }
-    Text(status)
+    Text(task.status)
 }
 
-private suspend fun writeDesign(context: Context, plan: Sequence, uri: Uri, progress: (Int) -> Unit) = withContext(Dispatchers.IO) {
+internal suspend fun writeDesign(context: Context, plan: Sequence, uri: Uri, progress: (Int) -> Unit) = withContext(Dispatchers.IO) {
     val file = File.createTempFile("studio-", ".${plan.output.ext}", context.cacheDir)
     try {
         encode(context, file, plan) {
@@ -116,6 +110,7 @@ private suspend fun writeDesign(context: Context, plan: Sequence, uri: Uri, prog
         checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { output ->
             file.inputStream().use { it.copyTo(output) }
         }
+        record(context, plan, plan.output.name)
         Unit
     } finally {
         file.delete()
