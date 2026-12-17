@@ -13,6 +13,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("studio"))
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

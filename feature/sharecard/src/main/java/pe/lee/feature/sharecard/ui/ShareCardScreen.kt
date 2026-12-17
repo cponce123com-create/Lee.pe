@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,7 +54,11 @@ import pe.lee.app.ui.theme.LeePeTheme
 import pe.lee.feature.sharecard.R
 import pe.lee.feature.sharecard.domain.model.QuoteCardFont
 import pe.lee.feature.sharecard.domain.model.QuoteCardFormat
+import pe.lee.feature.sharecard.studio.COLLECTIONS
 import pe.lee.feature.sharecard.studio.Studio
+import pe.lee.feature.sharecard.studio.Thumb
+import pe.lee.feature.sharecard.studio.prints
+import pe.lee.feature.sharecard.studio.words
 import pe.lee.feature.sharecard.ui.components.QuoteCardCanvas
 import pe.lee.feature.sharecard.ui.components.ShareCardTopBar
 import pe.lee.feature.sharecard.ui.components.ThemeSelector
@@ -64,8 +69,9 @@ fun ShareCardScreen(viewModel: ShareCardViewModel, onBack: () -> Unit, modifier:
     LeePeTheme {
         val state by viewModel.state.collectAsStateWithLifecycle()
         var studio by rememberSaveable { mutableStateOf(false) }
+        var selected by rememberSaveable { mutableStateOf<Int?>(null) }
         if (studio) {
-            Studio(state.card) { studio = false }
+            Studio(state.card, selected) { studio = false }
             return@LeePeTheme
         }
         val layer = rememberGraphicsLayer()
@@ -165,7 +171,24 @@ fun ShareCardScreen(viewModel: ShareCardViewModel, onBack: () -> Unit, modifier:
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Button(onClick = { studio = true }) { Text("Lee.pe Studio") }
+                Button(
+                    onClick = {
+                        selected = null
+                        studio = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(words("Lee.pe Studio · 548 fondos", "Lee.pe Studio · 548 backgrounds"))
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(COLLECTIONS) { group ->
+                        val style = prints(group).first()
+                        Thumb(style) {
+                            selected = style
+                            studio = true
+                        }
+                    }
+                }
                 QuoteCardCanvas(
                     card = state.card,
                     modifier = Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(if (storyFormat) .64f else .85f),

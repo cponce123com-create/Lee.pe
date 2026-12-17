@@ -81,7 +81,7 @@ internal fun Gallery(d: Design, bank: Bank, change: (Design) -> Unit, update: ()
         Text(words("Elige una categoría para descargar 20 fondos", "Pick a category to download 20 backgrounds"))
     }
     val ids = when (category) {
-        0 -> bank.ids
+        0 -> bank.gallery
         1 -> favorites.mapNotNull(String::toIntOrNull).filter { it in bank.ids }
         2 -> recent.filter { it in bank.ids }
         else -> bank.category(category - 3)
@@ -105,7 +105,7 @@ internal fun Gallery(d: Design, bank: Bank, change: (Design) -> Unit, update: ()
             }) { Text(if (key in favorites) "★" else "☆") }
         }
         item { PersonalPhoto(d, change) }
-        item { DownloadPack(update) }
+        if (!bank.peru) item { DownloadPack(update) }
     }
 }
 

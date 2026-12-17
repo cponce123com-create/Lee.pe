@@ -14,6 +14,16 @@ class StudioDeviceTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
+    fun allCollectionsAreAvailableWithoutNetwork() {
+        val bank = offlineBank(context)
+        assertEquals((0..547).toList(), bank.ids)
+        assertEquals((68..547).toList(), bank.gallery.take(480))
+        repeat(COLLECTIONS) { index ->
+            context.assets.open("v1/$index.webp").use { assertTrue(it.read() >= 0) }
+        }
+    }
+
+    @Test
     fun allBuiltInDesignsFit180CharactersAndIndependentCredits() {
         val poster = Poster(context)
         val quote = "Cuando el cielo guarda silencio, la ciudad escucha a los libros. ".repeat(3).take(180)

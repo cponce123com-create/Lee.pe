@@ -15,6 +15,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.net.Uri
 import android.util.LruCache
+import java.io.FileNotFoundException
 import pe.lee.feature.sharecard.R
 import pe.lee.feature.sharecard.ui.theme.PremiumCrop
 import pe.lee.feature.sharecard.ui.theme.editorialCrop
@@ -65,12 +66,14 @@ internal object Artwork {
         }
         val rect = Rect(crop.left, crop.top, crop.left + crop.width, crop.top + crop.height)
         val source = if (res == 0) {
-            val file = if (id >= FIRST_PRINT) {
-                collectionFile(context, (id - FIRST_PRINT) / PRINT_COUNT)
-            } else {
-                packFile(context)
+            val group = (id - FIRST_PRINT) / PRINT_COUNT
+            val asset = if (id >= FIRST_PRINT) "v1/$group.webp" else "peru.webp"
+            try {
+                context.assets.open(asset)
+            } catch (_: FileNotFoundException) {
+                val file = if (id >= FIRST_PRINT) collectionFile(context, group) else packFile(context)
+                file.takeIf { it.isFile }?.inputStream()
             }
-            file.takeIf { it.isFile }?.inputStream()
         } else {
             context.resources.openRawResource(res)
         }
