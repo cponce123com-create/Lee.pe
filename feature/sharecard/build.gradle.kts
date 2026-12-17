@@ -27,6 +27,12 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addStaticSourceDirectory(rootProject.file("studio").absolutePath)
+    }
+}
+
 dependencies {
     api(project(":core:domain"))
     implementation(project(":core:ui"))

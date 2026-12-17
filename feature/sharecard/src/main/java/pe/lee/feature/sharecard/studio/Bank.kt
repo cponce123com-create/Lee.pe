@@ -18,10 +18,20 @@ internal fun prints(group: Int): List<Int> {
 
 internal fun collectionFile(context: Context, group: Int) = File(context.filesDir, "leepe-v1-$group.webp")
 
-internal fun installedGroups(context: Context) = (0 until COLLECTIONS).filter { collectionFile(context, it).isFile }.toSet()
+internal fun installedGroups(context: Context): Set<Int> {
+    val bundled = context.assets.list("v1").orEmpty().toSet()
+    return (0 until COLLECTIONS).filter { "$it.webp" in bundled || collectionFile(context, it).isFile }.toSet()
+}
+
+internal fun offlineBank(context: Context) = Bank(
+    installedGroups(context),
+    packFile(context).isFile || "peru.webp" in context.assets.list("").orEmpty(),
+)
 
 internal data class Bank(val packs: Set<Int>, val peru: Boolean) {
     val ids = (0 until if (peru) FIRST_PRINT else 60).toList() + packs.sorted().flatMap(::prints)
+
+    val gallery = ids.filter { it >= FIRST_PRINT } + ids.filter { it < FIRST_PRINT }
 
     fun category(index: Int): List<Int> {
         val originals = if (index in packs) prints(index) else emptyList()

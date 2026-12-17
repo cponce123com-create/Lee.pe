@@ -47,6 +47,8 @@ android {
     buildTypes {
         // Keep x86 test emulators working while limiting distributed APKs to ARM.
         debug {
+            // Keep test builds separate from readers' existing libraries and release signatures.
+            applicationIdSuffix = ".studio"
             if (providers.gradleProperty("distributionArmOnly").orNull == "true") {
                 ndk.abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
             }

@@ -47,12 +47,15 @@ import pe.lee.feature.sharecard.domain.model.QuoteCard
 internal fun words(es: String, en: String) = if (LocalConfiguration.current.locales[0].language == "en") en else es
 
 @Composable
-internal fun Studio(card: QuoteCard, close: () -> Unit) {
+internal fun Studio(card: QuoteCard, initialStyle: Int? = null, close: () -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current
-    var bank by remember { mutableStateOf(Bank(installedGroups(context), packFile(context).isFile)) }
+    var bank by remember { mutableStateOf(offlineBank(context)) }
     val changes = remember { Changes(card) }
-    var d by remember { mutableStateOf(changes.current) }
+    var d by remember {
+        val selected = initialStyle?.takeIf { it in bank.ids }
+        mutableStateOf(if (selected == null) changes.current else changes.add(preset(changes.original, selected)))
+    }
     val change: (Design) -> Unit = { d = changes.add(it) }
     Surface(Modifier.fillMaxSize()) {
         Column(
@@ -67,7 +70,7 @@ internal fun Studio(card: QuoteCard, close: () -> Unit) {
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Proof(d, bank, change) }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Gallery(d, bank, change) { bank = Bank(installedGroups(context), packFile(context).isFile) }
+                Gallery(d, bank, change) { bank = offlineBank(context) }
                 Suggestions(d, bank, change)
                 Typography(d, change)
                 SavePoster(d, bank, change)
