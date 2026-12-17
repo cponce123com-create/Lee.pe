@@ -63,24 +63,23 @@ internal fun OpeningBook(book: LocalBook, bounds: Rect?, open: () -> Unit) {
             val sheet = Modifier.fillMaxWidth(.46f).aspectRatio(.68f)
             Box(
                 sheet.graphicsLayer {
-                    val t = progress.value
-                    val start = source?.width?.div(size.width) ?: .8f
-                    scaleX = start + (1f - start) * t
-                    scaleY = scaleX
-                    translationX = ((source?.center?.x ?: frame.center.x) - frame.center.x) * (1f - t) + size.width * .46f * t
-                    translationY = ((source?.center?.y ?: frame.center.y) - frame.center.y) * (1f - t)
-                    alpha = (t * 12f).coerceAtMost(1f)
-                    shadowElevation = 12.dp.toPx() * t
+                    val pose = openingPose(source, frame, size.width, progress.value)
+                    scaleX = pose.scale
+                    scaleY = pose.scale
+                    translationX = pose.x
+                    translationY = pose.y
+                    alpha = pose.opacity
+                    shadowElevation = pose.shadow.dp.toPx()
                 },
             ) {
                 PaperLeaves(progress)
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
-                        val degrees = 158f * progress.value
+                        val degrees = leafAngle(progress.value, 0)
                         transformOrigin = TransformOrigin(0f, .5f)
                         cameraDistance = size.width * 5f
                         rotationY = -degrees
-                        alpha = ((90f - degrees) / 6f).coerceIn(0f, 1f)
+                        alpha = frontOpacity(degrees)
                     }.clip(RoundedCornerShape(5.dp)).background(Color(0xFF414B49)),
                 ) { JacketImage(book) }
             }
@@ -95,7 +94,7 @@ private fun PaperLeaves(progress: Animatable<Float, *>) {
     repeat(3) { index ->
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                val degrees = (progress.value * 158f - index * 17f).coerceAtLeast(0f)
+                val degrees = leafAngle(progress.value, index)
                 transformOrigin = TransformOrigin(0f, .5f)
                 cameraDistance = size.width * 5f
                 rotationY = -degrees
