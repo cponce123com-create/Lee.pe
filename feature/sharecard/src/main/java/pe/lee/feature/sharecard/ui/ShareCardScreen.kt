@@ -52,6 +52,7 @@ import pe.lee.app.ui.theme.LeePeTheme
 import pe.lee.feature.sharecard.R
 import pe.lee.feature.sharecard.domain.model.QuoteCardFont
 import pe.lee.feature.sharecard.domain.model.QuoteCardFormat
+import pe.lee.feature.sharecard.studio.Studio
 import pe.lee.feature.sharecard.ui.components.QuoteCardCanvas
 import pe.lee.feature.sharecard.ui.components.ShareCardTopBar
 import pe.lee.feature.sharecard.ui.components.ThemeSelector
@@ -61,6 +62,11 @@ import pe.lee.feature.sharecard.ui.components.ThemeSelector
 fun ShareCardScreen(viewModel: ShareCardViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     LeePeTheme {
         val state by viewModel.state.collectAsStateWithLifecycle()
+        var studio by remember { mutableStateOf(false) }
+        if (studio) {
+            Studio(state.card) { studio = false }
+            return@LeePeTheme
+        }
         val layer = rememberGraphicsLayer()
         val scope = rememberCoroutineScope()
         var editingQuote by remember { mutableStateOf(false) }
@@ -158,6 +164,7 @@ fun ShareCardScreen(viewModel: ShareCardViewModel, onBack: () -> Unit, modifier:
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                Button(onClick = { studio = true }) { Text("Lee.pe Studio") }
                 QuoteCardCanvas(
                     card = state.card,
                     modifier = Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(if (storyFormat) .64f else .85f),

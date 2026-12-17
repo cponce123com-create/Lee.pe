@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -107,9 +106,9 @@ fun QuoteCardPreview(
                 onFitsChanged = { authorFits = it },
             )
         }
-        val brandMarkSize = (minOf(maxWidth, maxHeight) * .22f).coerceIn(60.dp, 88.dp)
+        val brandMarkSize = (minOf(maxWidth, maxHeight) * .052f).coerceIn(14.dp, 26.dp)
         QuoteCardBrandWatermark(
-            Modifier.align(Alignment.BottomEnd).padding(14.dp).size(brandMarkSize),
+            Modifier.align(Alignment.BottomEnd).padding(14.dp).height(brandMarkSize),
         )
     }
 }
