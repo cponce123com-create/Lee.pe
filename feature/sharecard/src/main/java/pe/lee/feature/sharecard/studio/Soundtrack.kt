@@ -14,7 +14,7 @@ import kotlin.random.Random
 
 internal data class Sound(val bed: Int = 0, val voice: Boolean = false, val volume: Float = .4f)
 
-private class Mixer(private val plan: Sequence, private val speech: ShortArray?) {
+internal class Mixer(private val plan: Sequence, private val speech: ShortArray?) {
     private val random = Random(43)
     private val tones = doubleArrayOf(220.0, 329.63, 440.0, 493.88, 392.0, 329.63, 293.66, 246.94)
     private var low = 0.0
