@@ -55,3 +55,11 @@ Las vistas de lectura excluyen audio. Una copia local registrada puede haber per
 - BN–BP. En Biblioteca inteligente → Club de lectura se puede elegir obra, guardar una meta de días activos de los últimos siete días y consultar la racha global.
 - BQ–BV. Preparar invitaciones, recomendaciones, votaciones entre dos obras, debates, reseñas y retos. Las respuestas y el recuento de votos se gestionan fuera de Lee.pe. Los borradores son temporales.
 - BW–BZ. Seudónimo y sello opcionales, envío voluntario del texto a Escribiendo y acceso al catálogo web de Editorial No Para Todos. Revisa la vista previa. No se añaden notas del cuaderno ni direcciones de archivos al mensaje.
+
+## Inicio, Biblioteca y Cuaderno
+
+- Tinta es el inicio. Continúa con la última lectura sin terminar o abre una obra pendiente. Ver todo muestra la biblioteca.
+- Papel muestra las portadas. Usa el botón de lista para pasar a Niebla y alternar entre Leyendo y Guardados (favoritos). El botón de cuadrícula vuelve a Papel.
+- El menú superior conserva el librero 3D, las colecciones y las herramientas avanzadas. Cuaderno abre las notas existentes. El texto secundario de cada ficha procede de la colección o del formato.
+- En EPUB paginado, arrastra una hoja y retrocede sin soltarla para deshacer el giro. La vista previa depende de las páginas disponibles en Readium. La animación respeta los ajustes de Android.
+- El tamaño de letra va de 75 % a 250 %. La barra entre A− y A+ controla la letra y la cifra se actualiza al arrastrar. El libro se redistribuye al soltar. Avance del libro cambia la ubicación. En PDF paginado la lupa controla el zoom de la página entera.

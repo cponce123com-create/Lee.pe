@@ -355,6 +355,10 @@ internal fun PdfReaderScreen(
                 },
                 onSliderChange = { sliderPage = it },
                 onSliderFinished = { moveToPage(sliderPage.roundToInt()) },
+                onZoomChange = {
+                    zoomScale = it.coerceIn(1f, 3f)
+                    panOffset = Offset.Zero
+                },
                 onZoomOut = {
                     zoomScale = (zoomScale - 0.25f).coerceAtLeast(1f)
                     panOffset = Offset.Zero

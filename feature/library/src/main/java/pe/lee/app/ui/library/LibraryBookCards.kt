@@ -81,7 +81,7 @@ internal fun LibraryStatisticRow(label: String, value: Int) {
 
 @Composable
 internal fun EmptyLibraryCard(hasBooks: Boolean, onImport: () -> Unit) {
-    val cardSurface = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surface else Color(0xFFFFFBF6)
+    val cardSurface = MaterialTheme.colorScheme.surface
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),

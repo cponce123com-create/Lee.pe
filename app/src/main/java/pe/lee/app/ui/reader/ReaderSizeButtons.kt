@@ -2,13 +2,19 @@
 
 package pe.lee.app.ui.reader
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -21,34 +27,48 @@ import org.readium.r2.navigator.epub.EpubPreferences
 import pe.lee.app.R
 
 @Composable
-internal fun ReaderSizeButtons(preferences: EpubPreferences, apply: (EpubPreferences) -> Unit) {
-    val size = (preferences.fontSize ?: 1.0).toFloat().coerceIn(MIN_READER_SIZE, MAX_READER_SIZE)
+internal fun ReaderSizeButtons(preferences: EpubPreferences, apply: (EpubPreferences) -> Unit, ink: Color = Color.White) {
+    val saved = (preferences.fontSize ?: 1.0).toFloat().coerceIn(MIN_READER_SIZE, MAX_READER_SIZE)
+    var size by remember(saved) { mutableFloatStateOf(saved) }
     fun change(next: Float) {
-        apply(preferences.copy(fontSize = next.toDouble(), publisherStyles = false))
+        size = next
+        apply(preferences.copy(fontSize = (next * 100).roundToInt() / 100.0, publisherStyles = false))
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        SizeAction("A−", stringResource(R.string.reader_smaller), size > MIN_READER_SIZE) {
-            change(adjustedTextSize(size, false))
+    val current = stringResource(R.string.reader_font_size, (size * 100).roundToInt())
+    val large = size >= LARGE_READER_SIZE
+    val label = stringResource(if (large) R.string.reader_default_size else R.string.reader_large_size)
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(current, modifier = Modifier.weight(1f), color = ink)
+            TextButton(onClick = { change(if (large) 1f else LARGE_READER_SIZE) }) {
+                Text(label, color = ink)
+            }
         }
-        val large = size >= LARGE_READER_SIZE
-        val label = stringResource(if (large) R.string.reader_default_size else R.string.reader_large_size)
-        val current = stringResource(R.string.reader_font_size, (size * 100).roundToInt())
-        SizeAction(if (large) "100%" else "150%", "$current. $label", true) {
-            change(if (large) 1f else LARGE_READER_SIZE)
-        }
-        SizeAction("A+", stringResource(R.string.reader_larger), size < MAX_READER_SIZE) {
-            change(adjustedTextSize(size, true))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SizeAction("A−", stringResource(R.string.reader_smaller), size > MIN_READER_SIZE, ink) {
+                change(adjustedTextSize(size, false))
+            }
+            Slider(
+                value = size,
+                onValueChange = { size = it },
+                onValueChangeFinished = { change(size) },
+                valueRange = MIN_READER_SIZE..MAX_READER_SIZE,
+                modifier = Modifier.weight(1f).semantics { contentDescription = current },
+            )
+            SizeAction("A+", stringResource(R.string.reader_larger), size < MAX_READER_SIZE, ink) {
+                change(adjustedTextSize(size, true))
+            }
         }
     }
 }
 
 @Composable
-private fun SizeAction(text: String, label: String, enabled: Boolean, click: () -> Unit) {
+private fun SizeAction(text: String, label: String, enabled: Boolean, ink: Color, click: () -> Unit) {
     TextButton(
         onClick = click,
         enabled = enabled,
         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = label },
     ) {
-        Text(text, color = if (enabled) Color.White else Color.Gray, fontSize = 18.sp)
+        Text(text, color = if (enabled) ink else ink.copy(alpha = .5f), fontSize = 18.sp)
     }
 }

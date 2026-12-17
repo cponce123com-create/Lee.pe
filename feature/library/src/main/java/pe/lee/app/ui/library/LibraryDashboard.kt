@@ -2,7 +2,6 @@ package pe.lee.app.ui.library
 
 import android.content.Intent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +60,8 @@ internal fun LibraryDashboardHeader(
     onStats: () -> Unit,
     onBackup: () -> Unit,
     onDuplicates: () -> Unit,
+    classic: Boolean,
+    onSwitch: () -> Unit,
     onSearch: () -> Unit = {},
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -87,16 +88,19 @@ internal fun LibraryDashboardHeader(
             Text(
                 "Lee.pe",
                 fontSize = 23.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                stringResource(R.string.shelf_book_count, totalBooks),
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (classic) {
+                Text(
+                    stringResource(R.string.shelf_book_count, totalBooks),
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
             Icon(Icons.Default.Search, stringResource(R.string.accessibility_search), tint = MaterialTheme.colorScheme.primary)
@@ -110,6 +114,13 @@ internal fun LibraryDashboardHeader(
                 )
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (classic) R.string.edition_home else R.string.edition_classic)) },
+                    onClick = {
+                        menuExpanded = false
+                        onSwitch()
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.discover_shelf)) },
                     onClick = {
@@ -196,12 +207,12 @@ internal fun LibraryDashboardHeader(
             }
         }
         Box(
-            Modifier.size(44.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(13.dp))
+            Modifier.size(48.dp)
                 .clickable(onClickLabel = stringResource(R.string.accessibility_library_add_book), onClick = onImport)
                 .semantics { role = Role.Button },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Add, stringResource(R.string.accessibility_library_add_book), tint = MaterialTheme.colorScheme.onPrimary)
+            Icon(Icons.Default.Add, stringResource(R.string.accessibility_library_add_book), tint = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

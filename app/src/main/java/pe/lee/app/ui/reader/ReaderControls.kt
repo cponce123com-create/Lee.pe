@@ -295,9 +295,6 @@ internal fun EpubAppearanceSheet(
     onBrightnessChange: (Float) -> Unit,
     onPreferencesChange: (EpubPreferences) -> Unit,
 ) {
-    var fontSize by remember(preferences.fontSize) {
-        mutableFloatStateOf((preferences.fontSize ?: 1.0).toFloat().coerceIn(MIN_READER_SIZE, MAX_READER_SIZE))
-    }
     var lineHeight by remember(preferences.lineHeight) {
         mutableFloatStateOf((preferences.lineHeight ?: 1.2).toFloat().coerceIn(1f, 2f))
     }
@@ -361,20 +358,7 @@ internal fun EpubAppearanceSheet(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(R.string.reader_font_size, (fontSize * 100).toInt()),
-                fontWeight = FontWeight.SemiBold,
-            )
-            Slider(
-                value = fontSize,
-                onValueChange = { fontSize = it },
-                onValueChangeFinished = {
-                    onPreferencesChange(preferences.copy(fontSize = fontSize.toDouble(), publisherStyles = false))
-                },
-                valueRange = MIN_READER_SIZE..MAX_READER_SIZE,
-            )
-        }
+        ReaderSizeButtons(preferences, onPreferencesChange, MaterialTheme.colorScheme.onSurface)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.reader_text_style_title), fontWeight = FontWeight.SemiBold)

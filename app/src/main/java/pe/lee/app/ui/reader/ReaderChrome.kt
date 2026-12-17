@@ -393,6 +393,7 @@ internal fun ReaderChrome(
                 if (reflowable) ReaderSizeButtons(preferences, onPreferencesChange)
                 if (!simple) {
                     val progressLabel = stringResource(R.string.reader_progress_label)
+                    Text(progressLabel, color = Color.White, fontSize = 13.sp)
                     Slider(
                         value = progress,
                         onValueChange = onProgressChange,

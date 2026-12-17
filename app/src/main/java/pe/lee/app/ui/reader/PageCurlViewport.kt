@@ -84,11 +84,9 @@ internal class PageCurlViewport(context: Context, private val controller: EpubPa
     private fun handleDrag(event: MotionEvent) {
         velocity?.addMovement(event)
         when (event.actionMasked) {
-            MotionEvent.ACTION_MOVE -> {
-                progress = (inwardDistance(event.x) / width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                controller.updateDrag(progress)
-            }
+            MotionEvent.ACTION_MOVE -> updatePosition(event.x)
             MotionEvent.ACTION_UP -> {
+                updatePosition(event.x)
                 velocity?.computeCurrentVelocity(1000)
                 val speed = (velocity?.xVelocity ?: 0f) * if (forward) -1 else 1
                 finish(shouldCommitPageCurl(progress, speed, width))
@@ -108,6 +106,11 @@ internal class PageCurlViewport(context: Context, private val controller: EpubPa
     override fun onDetachedFromWindow() {
         if (dragging) finish(false)
         super.onDetachedFromWindow()
+    }
+
+    private fun updatePosition(x: Float) {
+        progress = dragDisplayProgress(inwardDistance(x) / width.coerceAtLeast(1))
+        controller.updateDrag(progress)
     }
 
     private fun inwardDistance(x: Float): Float = if (forward) startX - x else x - startX

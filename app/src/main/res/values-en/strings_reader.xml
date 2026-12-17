@@ -21,7 +21,7 @@
     <!-- ReaderChrome -->
     <string name="reader_go_to_position">Go to a position</string>
     <string name="reader_go_to_description">Enter the book percentage. EPUB pagination can change with the font and the screen size.</string>
-    <string name="reader_progress_label">Progress</string>
+    <string name="reader_progress_label">Book progress</string>
     <string name="reader_go">Go</string>
     <string name="reader_cancel">Cancel</string>
     <string name="reader_contents_title">Book contents</string>

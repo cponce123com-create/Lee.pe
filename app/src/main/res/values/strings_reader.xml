@@ -21,7 +21,7 @@
     <!-- ReaderChrome -->
     <string name="reader_go_to_position">Ir a una posición</string>
     <string name="reader_go_to_description">Indica el porcentaje del libro. La paginación EPUB puede cambiar con la letra y la pantalla.</string>
-    <string name="reader_progress_label">Progreso</string>
+    <string name="reader_progress_label">Avance del libro</string>
     <string name="reader_go">Ir</string>
     <string name="reader_cancel">Cancelar</string>
     <string name="reader_contents_title">Contenido del libro</string>

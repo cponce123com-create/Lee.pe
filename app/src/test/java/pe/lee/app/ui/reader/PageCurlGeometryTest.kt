@@ -37,10 +37,10 @@ class PageCurlGeometryTest {
     }
 
     @Test
-    fun draggingRevealsOnlyReadyPagesWithoutAffectingCommitDistance() {
-        assertEquals(.5f, dragDisplayProgress(.5f, true, true), .001f)
-        assertEquals(.5f, dragDisplayProgress(.5f, false, false), .001f)
-        assertEquals(.06f, dragDisplayProgress(.5f, true, false), .001f)
+    fun dragTracksFingerIndependentlyOfPreviewAvailability() {
+        assertEquals(.5f, dragDisplayProgress(.5f), .001f)
+        assertEquals(0f, dragDisplayProgress(-.2f), .001f)
+        assertEquals(1f, dragDisplayProgress(1.2f), .001f)
         assertTrue(shouldCommitPageCurl(.5f, 0f, 400))
     }
 

@@ -30,7 +30,7 @@ class BenchmarkFixtureActivity : Activity() {
                     uri = FileProvider.getUriForFile(this@BenchmarkFixtureActivity, "$packageName.bundled", file).toString(),
                     title = "Benchmark %02d".format(index),
                     format = "EPUB",
-                    importedAt = index.toLong(),
+                    importedAt = 60L - index,
                 )
             }
             intent.getStringExtra("pageTurnStyle")?.let { requested ->
