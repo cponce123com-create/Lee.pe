@@ -60,13 +60,11 @@ internal object Artwork {
         }
         val rect = Rect(crop.left, crop.top, crop.left + crop.width, crop.top + crop.height)
         val source = if (res == 0) {
-            val pack = packFile(context)
-            if (!pack.isFile) return null
-            pack.inputStream()
+            packFile(context).takeIf { it.isFile }?.inputStream()
         } else {
             context.resources.openRawResource(res)
         }
-        return source.use {
+        return source?.use {
             val decoder = checkNotNull(BitmapRegionDecoder.newInstance(it, false))
             try {
                 decoder.decodeRegion(rect, BitmapFactory.Options())
