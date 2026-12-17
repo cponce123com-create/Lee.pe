@@ -14,4 +14,5 @@ internal data class LocalBook(
     val collectionId: String?,
     val offlineCopyUri: Uri?,
     val collectionNames: List<String> = listOfNotNull(collectionId),
+    val locator: String? = null,
 )

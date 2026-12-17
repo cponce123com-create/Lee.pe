@@ -1,0 +1,28 @@
+<resources>
+  <string name="lit_memory">Memoria literaria</string>
+  <string name="lit_finished">Libros terminados</string>
+  <string name="lit_earlier">Fecha sin registrar</string>
+  <string name="lit_month">Este mes · %1$d días de lectura · %2$d libros añadidos · %3$d apuntes</string>
+  <string name="lit_anniversary">Un día como hoy</string>
+  <string name="lit_favorites">Mis frases favoritas</string>
+  <string name="lit_star">Destacar frase</string>
+  <string name="lit_unstar">Quitar de favoritas</string>
+  <string name="lit_share">Compartir</string>
+  <string name="lit_lab">Taller de reseñas</string>
+  <string name="lit_find">Buscar por carpeta, etiqueta o pasaje</string>
+  <string name="lit_folder">Carpeta y #etiquetas</string>
+  <string name="lit_review">Reseña de %1$s</string>
+  <string name="lit_text">Reflexión en Markdown · guardado local</string>
+  <string name="lit_link">Vincular pasajes de otros libros</string>
+  <string name="lit_back">Volver a los pasajes</string>
+  <string name="lit_failed">No se pudo guardar el documento</string>
+  <string name="lit_hi">Bienvenido a Lee.pe. Abre un libro para empezar.</string>
+  <string name="lit_done">¡Terminaste %1$s!</string>
+  <string name="lit_portable">Exportar títulos, formatos y avance</string>
+  <string name="lit_only">Solo autores seguidos de esta página</string>
+  <string name="lit_all">Mostrar toda la página</string>
+  <string name="lit_follow">Seguir a %1$s en este dispositivo</string>
+  <string name="lit_unfollow">Dejar de seguir a %1$s</string>
+  <string name="lit_new">Obra sin revisar · Marcar como vista</string>
+  <string name="lit_notebook">Exportar el cuaderno · %1$d pasajes (sin aplicar esta búsqueda)</string>
+</resources>

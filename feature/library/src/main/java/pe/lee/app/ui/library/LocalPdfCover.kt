@@ -60,6 +60,11 @@ internal suspend fun <T : Any> loadPdfCoverAfterCacheCheck(
     }
 }
 
+fun releaseLibraryCovers() {
+    PdfThumbnailCache.releaseImages()
+    releaseEpubImages()
+}
+
 private object PdfThumbnailCache {
     private const val MAX_WIDTH = 160
     private const val MAX_HEIGHT = 220
@@ -77,6 +82,8 @@ private object PdfThumbnailCache {
      */
     private val permits = Semaphore(2)
     private val gate = CoverLoadGate()
+
+    fun releaseImages() = thumbnails.evictAll()
 
     suspend fun load(context: Context, uri: Uri): Bitmap? {
         coroutineContext.ensureActive()

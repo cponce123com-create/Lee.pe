@@ -1,0 +1,28 @@
+<resources>
+  <string name="lit_memory">Reading memories</string>
+  <string name="lit_finished">Finished books</string>
+  <string name="lit_earlier">Date unknown</string>
+  <string name="lit_month">This month · %1$d reading days · %2$d books added · %3$d entries</string>
+  <string name="lit_anniversary">On this day</string>
+  <string name="lit_favorites">Favorite quotes</string>
+  <string name="lit_star">Star quote</string>
+  <string name="lit_unstar">Remove star</string>
+  <string name="lit_share">Share</string>
+  <string name="lit_lab">Review workshop</string>
+  <string name="lit_find">Search by folder, tag or passage</string>
+  <string name="lit_folder">Folder and #tags</string>
+  <string name="lit_review">Review of %1$s</string>
+  <string name="lit_text">Markdown reflection · saved locally</string>
+  <string name="lit_link">Link passages from other books</string>
+  <string name="lit_back">Back to passages</string>
+  <string name="lit_failed">Could not save document</string>
+  <string name="lit_hi">Welcome to Lee.pe. Open a book to begin.</string>
+  <string name="lit_done">You finished %1$s!</string>
+  <string name="lit_portable">Export titles, formats and progress</string>
+  <string name="lit_only">Followed authors on this page</string>
+  <string name="lit_all">Show entire page</string>
+  <string name="lit_follow">Follow %1$s on this device</string>
+  <string name="lit_unfollow">Unfollow %1$s</string>
+  <string name="lit_new">Unreviewed work · Mark as seen</string>
+  <string name="lit_notebook">Export notebook · %1$d passages (ignoring this search)</string>
+</resources>

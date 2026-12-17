@@ -20,7 +20,7 @@ internal fun editorialPage(raw: String, page: Int): EditorialPage {
                 val author = work.optJSONObject("author")?.opt("name") as? String
                 val label = listOfNotNull(title, author).joinToString(" · ")
                 val free = (work.opt("cents") as? Number)?.toDouble() == 0.0
-                add(CatalogLink(label, "$EDITORIAL/obra/$id", if (free) id else null))
+                add(CatalogLink(label, "$EDITORIAL/obra/$id", if (free) id else null, author))
             }
         }
     }

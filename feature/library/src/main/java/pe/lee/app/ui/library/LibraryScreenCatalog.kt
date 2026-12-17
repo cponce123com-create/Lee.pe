@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import pe.lee.app.data.repository.SettingsRepository
 
@@ -32,6 +33,7 @@ internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, S
     val customLayout = bookshelfLayout.takeIf { sortMode == LibrarySortMode.CUSTOM }
     LaunchedEffect(books, indexedBooks, query, selectedFilter, selectedCollection, sortMode, customLayout) {
         val index = indexedBooks?.takeIf { it.books == books } ?: return@LaunchedEffect
+        if (query.isNotBlank()) delay(SEARCH_DELAY_MS)
         catalog = withContext(Dispatchers.Default) {
             val result = computeCatalog(books, query, selectedFilter, selectedCollection, sortMode, libraryTitleComparator(), index)
             if (customLayout == null) result else result.copy(ordered = customLayout.orderVisible(result.visible) { it.id })
@@ -84,3 +86,5 @@ internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, S
         onExportAnnotationsFile = documentActions.exportAnnotationsFile,
     )
 }
+
+private const val SEARCH_DELAY_MS = 110L

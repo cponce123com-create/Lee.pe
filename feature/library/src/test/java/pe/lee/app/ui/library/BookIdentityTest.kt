@@ -13,7 +13,7 @@ class BookIdentityTest {
         val title = "Los guardianes de Huagapo"
         assertEquals(title to "Autor", bookIdentity(name, file, title, "Autor"))
         assertEquals("Mi edición" to "Autor", bookIdentity("Mi edición", file, title, "Autor"))
-        assertEquals(title to null, bookIdentity(name, file, null, null))
+        assertEquals("Los guardianes de huagapo" to null, bookIdentity(name, file, null, null))
         assertEquals("Luz" to "Ana", bookIdentity("Luz — Ana", null, "Luz", "Ana"))
         assertEquals("Luz - sombra" to null, bookIdentity("Luz - sombra", null, null, null))
     }

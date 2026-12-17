@@ -1,8 +1,8 @@
 package pe.lee.app.ui.library
 
 import android.net.Uri
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,6 +18,16 @@ import pe.lee.feature.library.R
 class LibraryEditionTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun largeShelfPreservesActiveBookAndStableTies() {
+        val seed = LocalBook("0", Uri.EMPTY, "Libro", "TXT", false, 0L, null, 0f, null, null)
+        val shelf = List(10_000) { index -> seed.copy(id = index.toString(), importedAt = index / 2L) }
+        val active = seed.copy(id = "reading", lastOpenedAt = 1L, readProgress = .75f)
+        val recent = homeSelection(shelf.drop(1) + active)
+        assertEquals(listOf("reading", "9998", "9999", "9996"), recent.map { it.id })
+        assertEquals("9998", homeSelection(shelf).first().id)
+    }
 
     @Test
     fun resumeGridAndSavedBooksUseTheExpectedSelection() {

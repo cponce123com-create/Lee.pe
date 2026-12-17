@@ -42,6 +42,7 @@ internal fun StudyTools(entries: List<Passage>) {
     var review by remember { mutableStateOf(false) }
     var map by remember { mutableStateOf(false) }
     LazyRow {
+        item { Workshop(entries) }
         item { TextButton(onClick = { lab = true }) { Text(stringResource(R.string.discover_lab)) } }
         item { TextButton(onClick = { review = true }) { Text(stringResource(R.string.study_review)) } }
         item { TextButton(onClick = { map = true }) { Text(stringResource(R.string.study_topics)) } }
