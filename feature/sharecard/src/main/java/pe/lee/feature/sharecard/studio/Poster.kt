@@ -19,18 +19,19 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import pe.lee.feature.sharecard.R
 
-internal class Poster(context: Context) {
-    private val logo = BitmapFactory.decodeResource(context.resources, R.drawable.leepe_brand_logo)
+internal class Poster(private val context: Context) {
+    private val logo by lazy { BitmapFactory.decodeResource(context.resources, R.drawable.leepe_brand_logo) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-    fun draw(target: Bitmap, d: Design): Boolean {
+    fun draw(target: Bitmap, d: Design, zoom: Float = 1f): Boolean {
         val canvas = Canvas(target)
         val width = 1080f
         val height = width / d.ratio
         canvas.scale(target.width / width, target.height / height)
-        canvas.drawColor(listOf(0xff142429, 0xff462f59, 0xff773024)[d.style % 3].toInt())
+        Artwork.paint(context, canvas, d, height, zoom)
         val color = listOf(Color.WHITE, Color.BLACK, 0xffffe399.toInt())[d.ink]
-        canvas.drawColor(Color.argb((255 * d.shade).toInt(), 0, 0, 0))
+        val tint = if (color == Color.BLACK) 255 else 0
+        canvas.drawColor(Color.argb((255 * d.shade).toInt(), tint, tint, tint))
         val align = if (d.style % 2 == 0) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER
         val space = height * .81f
         val credit = fit(d.credits, 912, space * .23f, textPaint(color, 1, d.shadow), 38, 22, align)

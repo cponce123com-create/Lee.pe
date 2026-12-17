@@ -10,6 +10,7 @@ internal data class Design(
     val book: String,
     val highlight: String = "",
     val style: Int = 0,
+    val photo: String = "",
     val face: Int = 0,
     val shape: Int = 0,
     val ink: Int = 0,

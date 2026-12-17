@@ -65,6 +65,7 @@ internal fun Studio(card: QuoteCard, close: () -> Unit) {
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Proof(d, change) }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Gallery(d, change)
                 Typography(d, change)
                 SavePoster(d)
             }
@@ -80,7 +81,7 @@ private fun Proof(d: Design, change: (Design) -> Unit) {
     LaunchedEffect(d) {
         proof = withContext(Dispatchers.Default) {
             val bitmap = Bitmap.createBitmap(540, (540 / d.ratio).toInt(), Bitmap.Config.ARGB_8888)
-            bitmap to Poster(context).draw(bitmap, d)
+            bitmap to runCatching { Poster(context).draw(bitmap, d) }.getOrDefault(false)
         }
     }
     proof?.let { (image, fits) ->
