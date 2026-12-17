@@ -147,7 +147,9 @@ def verify_manifest(manifest: str, variant: str = "release") -> str:
         tag: application.findall(tag)
         for tag in ("activity", "activity-alias", "service", "receiver", "provider")
     }
-    main_activity = package + ".MainActivity"
+    # Debug may have an application ID suffix. JVM class names retain the app namespace.
+    namespace = "pe.lee.app" if variant == "debug" and package == "pe.lee.app.studio" else package
+    main_activity = namespace + ".MainActivity"
     activities = app_components["activity"] + app_components["activity-alias"]
     launchers = [
         node for node in activities
@@ -189,7 +191,7 @@ def verify_manifest(manifest: str, variant: str = "release") -> str:
         for node in services
         if node.get(ANDROID + "exported") == "true"
     }
-    expected_names = {package + "." + suffix for suffix in (
+    expected_names = {namespace + "." + suffix for suffix in (
         "ui.audio.AudioPlaybackService",
         "ui.audio.TtsPlaybackService",
     )}
