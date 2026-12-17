@@ -65,7 +65,8 @@ internal class Poster(context: Context) {
 
 private fun textPaint(ink: Int, face: Int, shadow: Boolean) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
     color = ink
-    typeface = Typeface.create(listOf("serif", "sans-serif", "sans-serif-black", "monospace", "serif")[face], if (face == 4) 2 else 0)
+    val name = listOf("serif", "sans-serif", "sans-serif-black", "monospace", "serif")[face]
+    typeface = Typeface.create(name, if (face == 4) Typeface.ITALIC else Typeface.NORMAL)
     if (shadow) setShadowLayer(5f, 0f, 2f, 0x77000000)
 }
 
