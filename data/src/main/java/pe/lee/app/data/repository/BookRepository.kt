@@ -34,18 +34,20 @@ class BookRepository(private val dao: BookDao, private val finished: ((String, L
         },
     )
     override suspend fun markOpened(uri: String, at: Long) = dao.markOpened(uri, at)
-    override suspend fun saveEpubProgress(uri: String, locator: String, progress: Float, at: Long) =
+    override suspend fun saveEpubProgress(uri: String, locator: String, progress: Float, at: Long) {
         updateProgress(progress) { value ->
             val id = finishingId(uri, value)
             dao.saveEpubProgress(uri, locator, value, at)
             if (id != null) finished?.invoke(id, at)
         }
-    override suspend fun savePdfProgress(uri: String, page: Int, progress: Float, at: Long) =
+    }
+    override suspend fun savePdfProgress(uri: String, page: Int, progress: Float, at: Long) {
         updateProgress(progress) { value ->
             val id = finishingId(uri, value)
             dao.savePdfProgress(uri, page, value, at)
             if (id != null) finished?.invoke(id, at)
         }
+    }
     private suspend fun finishingId(uri: String, value: Float): String? {
         if (finished == null || value < 1f) return null
         return dao.findByUri(uri)?.takeIf { it.readProgress < 1f }?.id
