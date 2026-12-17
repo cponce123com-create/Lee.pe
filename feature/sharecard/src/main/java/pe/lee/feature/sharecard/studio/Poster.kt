@@ -95,7 +95,9 @@ private fun fit(
         val copy = TextPaint(paint).apply { textSize = size.toFloat() }
         return StaticLayout.Builder.obtain(text, 0, text.length, copy, width)
             .setAlignment(align)
-            .setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)
+            .apply {
+                if (android.os.Build.VERSION.SDK_INT >= 29) setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED)
+            }
             .setLineSpacing(0f, 1.08f)
             .build()
     }

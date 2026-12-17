@@ -47,7 +47,10 @@ internal object Artwork {
 
     private fun load(context: Context, d: Design): Bitmap? {
         if (d.photo.isNotBlank()) return personal(context, Uri.parse(d.photo))
-        val id = d.style
+        return local(context, d.style)
+    }
+
+    private fun local(context: Context, id: Int): Bitmap? {
         val (res, crop) = when (id) {
             in 60..67 -> 0 to PremiumCrop(id % 4 * 384 + 2, (id - 60) / 4 * 512 + 2, 380, 508)
             in 0..7 -> R.drawable.studio_art to PremiumCrop(id % 4 * 384 + 2, id / 4 * 512 + 2, 380, 508)

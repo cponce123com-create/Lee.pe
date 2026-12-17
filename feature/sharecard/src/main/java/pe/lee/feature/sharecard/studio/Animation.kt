@@ -27,9 +27,11 @@ internal fun animation(file: File, plan: Sequence, frames: Frames, report: (Int)
         }
         if (gif) stream.write(59)
     }
-    if (!gif) RandomAccessFile(file, "rw").use {
-        it.seek(4)
-        it.writeInt(Integer.reverseBytes((it.length() - 8).toInt()))
+    if (!gif) {
+        RandomAccessFile(file, "rw").use {
+            it.seek(4)
+            it.writeInt(Integer.reverseBytes((it.length() - 8).toInt()))
+        }
     }
 }
 
