@@ -63,7 +63,7 @@ internal object Artwork {
         return source.use {
             val decoder = checkNotNull(BitmapRegionDecoder.newInstance(it, false))
             try {
-                decoder.decodeRegion(rect, null)
+                decoder.decodeRegion(rect, BitmapFactory.Options())
             } finally {
                 decoder.recycle()
             }
