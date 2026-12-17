@@ -21,6 +21,7 @@ internal data class Design(
     val size: Float = 1f,
     val shade: Float = .38f,
     val shadow: Boolean = true,
+    val centered: Boolean = false,
 ) {
     val ratio get() = listOf(9f / 16, .8f, 1f, 16f / 9, 2f / 3)[shape]
     val count get() = quote.codePointCount(0, quote.length)

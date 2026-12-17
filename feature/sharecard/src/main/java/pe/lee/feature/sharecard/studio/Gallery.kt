@@ -32,7 +32,8 @@ internal fun preset(d: Design, id: Int): Design {
     val face = listOf(0, 2, 0, 0, 2, 0, 1, 4)[id % 8]
     val tone = if (bright) 1 else 0
     val shade = if (id < 8 && d.count < 90) .21f else .51f
-    return d.copy(style = id, photo = "", face = face, ink = tone, shade = shade, y = if (id < 8) .23f else .5f)
+    val y = if (id < 8) .23f else .5f
+    return d.copy(style = id, photo = "", face = face, ink = tone, shade = shade, y = y, centered = id % 2 == 1)
 }
 
 internal val groups = listOf(
@@ -100,7 +101,7 @@ internal fun Gallery(d: Design, change: (Design) -> Unit) {
 }
 
 @Composable
-private fun Thumb(id: Int, select: () -> Unit) {
+internal fun Thumb(id: Int, select: () -> Unit) {
     val context = LocalContext.current
     val image by produceState<Bitmap?>(null, id) {
         value = withContext(Dispatchers.IO) {

@@ -121,6 +121,7 @@ private fun Typography(d: Design, change: (Design) -> Unit) {
     Field(words("Autor", "Author"), d.author) { change(d.copy(author = it)) }
     Field(words("Obra", "Book"), d.book) { change(d.copy(book = it)) }
     Field(words("Resaltar", "Highlight"), d.highlight) { change(d.copy(highlight = it)) }
+    Options(words("Margen|Centrado", "Start|Centered"), if (d.centered) 1 else 0) { change(d.copy(centered = it == 1)) }
     Options("Serif|Sans|Black|Mono|Italic", d.face) { change(d.copy(face = it)) }
     Text(words("Tamaño máximo", "Maximum size"))
     Slider(d.size, { change(d.copy(size = it)) }, valueRange = .35f..1.6f)
