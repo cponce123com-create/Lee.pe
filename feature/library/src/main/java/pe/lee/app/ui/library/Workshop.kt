@@ -74,20 +74,7 @@ internal fun Workshop(entries: List<Passage>) {
         if (active != null) {
             Reflection(active, entries, prefs) { selected = null }
         } else {
-            Column {
-                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.lit_find)) })
-                LazyColumn {
-                    item { NotebookDocuments(entries, prefs) }
-                    items(entries) { passage ->
-                        val id = passage.entry.id
-                        val folder = prefs.getString(Store.LIBRARY, "shelf.$id").orEmpty()
-                        val label = folder + "\n" + passage.source()
-                        if (label.contains(query, true)) {
-                            TextButton(onClick = { selected = id }) { Text(label, maxLines = 4) }
-                        }
-                    }
-                }
-            }
+            WorkshopList(entries, prefs, query, { query = it }) { selected = it }
         }
     }
 }
@@ -157,6 +144,45 @@ private fun NotebookDocuments(entries: List<Passage>, prefs: SettingsRepository)
         if (content.isNotBlank()) {
             LazyRow {
                 items(listOf("md", "rtf", "pdf")) { format -> ExportDraft(format, content) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkshopList(
+    entries: List<Passage>,
+    prefs: SettingsRepository,
+    query: String,
+    search: (String) -> Unit,
+    select: (String) -> Unit,
+) {
+    val folders by produceState(emptyMap<String, String>(), entries) {
+        value = withContext(Dispatchers.Default) {
+            entries.associate { it.entry.id to prefs.getString(Store.LIBRARY, "shelf.${it.entry.id}").orEmpty() }
+        }
+    }
+    val choices = remember(folders) {
+        folders.values.flatMap { listOf(it.substringBefore('#').trim()) + topics(it) }.filter { it.isNotEmpty() }.distinct().sorted()
+    }
+    val visible by produceState(entries, entries, folders, query) {
+        value = withContext(Dispatchers.Default) {
+            entries.filter { folders[it.entry.id].orEmpty().contains(query, true) || it.source().contains(query, true) }
+        }
+    }
+    Column {
+        OutlinedTextField(query, search, label = { Text(stringResource(R.string.lit_find)) })
+        LazyRow {
+            items(choices) { name ->
+                TextButton(onClick = { search(if (query == name) "" else name) }) { Text(name) }
+            }
+        }
+        LazyColumn {
+            item { NotebookDocuments(entries, prefs) }
+            items(visible, key = { it.entry.id }) { passage ->
+                val id = passage.entry.id
+                val label = folders[id].orEmpty() + "\n" + passage.source()
+                TextButton(onClick = { select(id) }) { Text(label, maxLines = 4) }
             }
         }
     }

@@ -58,11 +58,15 @@ internal fun RavenGreeting(title: String?) {
 }
 
 @Composable
-internal fun BookmarkBadge(id: String) {
+internal fun BookmarkBadge(id: String, expanded: Boolean) {
     val context = LocalContext.current
     val prefs = remember { SettingsRepository(context) }
     val key = "badge.$id"
     var badge by remember(id) { mutableStateOf(prefs.getString(Store.LIBRARY, key)) }
+    if (!expanded) {
+        badge?.let { Text(it) }
+        return
+    }
     Row {
         for (symbol in listOf("★", "♥", "⚑", "✎")) {
             TextButton(onClick = {

@@ -19,6 +19,9 @@ class BenchmarkFixtureActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Synchronous setup is outside all measured blocks; finish only after durable writes.
         runBlocking(Dispatchers.IO) {
+            check(SettingsRepository(this@BenchmarkFixtureActivity).update(SettingsRepository.Store.LIBRARY) {
+                putBoolean("raven.welcome", true)
+            })
             val directory = File(filesDir, "bundled_books").apply { mkdirs() }
             val books = (0 until 60).map { index ->
                 val file = File(directory, "benchmark-$index.epub")

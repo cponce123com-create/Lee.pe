@@ -107,7 +107,7 @@ internal fun TimelineEntry(passage: Passage, open: () -> Unit) {
             TextButton(onClick = open, enabled = valid) {
                 Text(stringResource(if (valid) R.string.edition_return else R.string.notebook_lost))
             }
-            if (expanded) ExpandedActions(passage, quote)
+            EntryExtras(passage, quote, expanded)
         }
     }
 }
@@ -125,9 +125,9 @@ private fun PassageActions(passage: Passage) {
 }
 
 @Composable
-private fun ExpandedActions(passage: Passage, quote: String?) {
+private fun EntryExtras(passage: Passage, quote: String?, expanded: Boolean) {
     val entry = passage.entry
-    if (quote != null) FavoritePhrase(entry.id)
-    if (entry.kind == "BOOKMARK") BookmarkBadge(entry.id)
-    PassageActions(passage)
+    if (expanded && quote != null) FavoritePhrase(entry.id)
+    if (entry.kind == "BOOKMARK") BookmarkBadge(entry.id, expanded)
+    if (expanded) PassageActions(passage)
 }

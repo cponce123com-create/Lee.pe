@@ -20,6 +20,16 @@ class LibraryEditionTest {
     val compose = createComposeRule()
 
     @Test
+    fun largeShelfPreservesActiveBookAndStableTies() {
+        val seed = LocalBook("0", Uri.EMPTY, "Libro", "TXT", false, 0L, null, 0f, null, null)
+        val shelf = List(10_000) { index -> seed.copy(id = index.toString(), importedAt = index / 2L) }
+        val active = seed.copy(id = "reading", lastOpenedAt = 1L, readProgress = .75f)
+        val recent = homeSelection(shelf.drop(1) + active)
+        assertEquals(listOf("reading", "9998", "9999", "9996"), recent.map { it.id })
+        assertEquals("9998", homeSelection(shelf).first().id)
+    }
+
+    @Test
     fun resumeGridAndSavedBooksUseTheExpectedSelection() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val first = LocalBook("one", Uri.EMPTY, "Andes", "TXT", false, 10L, 20L, .42f, null, null)
