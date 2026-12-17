@@ -32,7 +32,7 @@ internal class Poster(private val context: Context) {
         val color = listOf(Color.WHITE, Color.BLACK, 0xffffe399.toInt())[d.ink]
         val tint = if (color == Color.BLACK) 255 else 0
         canvas.drawColor(Color.argb((255 * d.shade).toInt(), tint, tint, tint))
-        val align = if (d.style % 2 == 0) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER
+        val align = if (d.centered.not()) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_CENTER
         val space = height * .81f
         val credit = fit(d.credits, 912, space * .23f, textPaint(color, 1, d.shadow), 38, 22, align)
         val reserved = if (d.credits.isBlank()) 0 else credit.height + 26
