@@ -45,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -58,9 +59,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -76,7 +82,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pe.lee.feature.library.R
 
-private class ReadingActions(val saving: String?, val dispatch: (LocalBook, LibraryBookAction) -> Unit) {
+private class ReadingActions(
+    val saving: String?,
+    val covers: MutableMap<LocalBook, Rect>,
+    val dispatch: (LocalBook, LibraryBookAction) -> Unit,
+) {
     fun open(book: LocalBook) = dispatch(book, LibraryBookAction.OPEN)
 }
 
@@ -113,7 +123,8 @@ internal fun LibraryEdition(
     val current = recent.firstOrNull()
     var opening by remember { mutableStateOf<LocalBook?>(null) }
     val haptic = LocalHapticFeedback.current
-    val actions = ReadingActions(saving) { book, type ->
+    val covers = remember { mutableMapOf<LocalBook, Rect>() }
+    val actions = ReadingActions(saving, covers) { book, type ->
         if (type != LibraryBookAction.OPEN) {
             action(book, type)
         } else if (opening == null) {
@@ -148,18 +159,10 @@ internal fun LibraryEdition(
                         else -> MistList(catalog, actions, select)
                     }
                     opening?.let { target ->
-                        val progress = remember(target) { Animatable(0f) }
-                        LaunchedEffect(target) {
-                            progress.animateTo(1f, tween(145))
+                        OpeningBook(target, actions) {
                             opening = null
                             action(target, LibraryBookAction.OPEN)
                         }
-                        val cover = Modifier.align(Alignment.Center).width(160.dp).graphicsLayer {
-                            scaleX = 1f + progress.value
-                            scaleY = scaleX
-                            rotationY = -60f * progress.value
-                        }
-                        Jacket(target, cover, actions, interactive = false)
                     }
                 }
                 EditionNavigation(page, select, notebook)
@@ -173,12 +176,91 @@ private fun Jacket(book: LocalBook, modifier: Modifier, actions: ReadingActions,
     val shape = RoundedCornerShape(6.dp)
     val cover = modifier.aspectRatio(.68f).shadow(5.dp, shape).clip(shape).background(Color(0xFF414B49))
     val tap = if (interactive) Modifier.semantics { contentDescription = book.title }.clickable { actions.open(book) } else Modifier
-    Box(cover.then(tap), contentAlignment = Alignment.Center) {
+    DisposableEffect(book, actions.covers) {
+        onDispose { actions.covers.remove(book) }
+    }
+    Box(
+        cover.then(tap).onGloballyPositioned {
+            val origin = it.positionInRoot()
+            actions.covers[book] = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        JacketImage(book)
+    }
+}
+
+@Composable
+private fun JacketImage(book: LocalBook) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (book.format) {
             "EPUB" -> LocalEpubCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize())
             "PDF" -> LocalPdfCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize())
             else -> Text(book.title, Modifier.padding(6.dp), color = Color.White, fontFamily = FontFamily.Serif, maxLines = 3)
         }
+    }
+}
+
+@Composable
+private fun OpeningBook(book: LocalBook, actions: ReadingActions, open: () -> Unit) {
+    val source = remember(book) { actions.covers[book] }
+    val progress = remember(book) { Animatable(0f) }
+    var frame by remember(book) { mutableStateOf(Rect.Zero) }
+    LaunchedEffect(book) {
+        progress.animateTo(1f, tween(420))
+        open()
+    }
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            val origin = it.positionInRoot()
+            frame = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress.value * .38f }.background(Color.Black))
+        if (frame.width > 0f) {
+            val sheet = Modifier.fillMaxWidth(.46f).aspectRatio(.68f)
+            Box(
+                sheet.graphicsLayer {
+                    val t = progress.value
+                    val start = source?.width?.div(size.width) ?: .8f
+                    scaleX = start + (1f - start) * t
+                    scaleY = scaleX
+                    translationX = ((source?.center?.x ?: frame.center.x) - frame.center.x) * (1f - t) + size.width * .46f * t
+                    translationY = ((source?.center?.y ?: frame.center.y) - frame.center.y) * (1f - t)
+                    alpha = (t * 12f).coerceAtMost(1f)
+                    shadowElevation = 12.dp.toPx() * t
+                },
+            ) {
+                PaperLeaves(progress)
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val degrees = 158f * progress.value
+                        transformOrigin = TransformOrigin(0f, .5f)
+                        cameraDistance = size.width * 5f
+                        rotationY = -degrees
+                        alpha = ((90f - degrees) / 6f).coerceIn(0f, 1f)
+                    }.clip(RoundedCornerShape(5.dp)).background(Color(0xFF414B49)),
+                ) { JacketImage(book) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaperLeaves(progress: Animatable<Float, *>) {
+    val paper = Brush.horizontalGradient(listOf(Color(0xFFAD9778), Color(0xFFFFF9EA), Color(0xFFEADDC6)))
+    Box(Modifier.fillMaxSize().background(paper))
+    repeat(3) { index ->
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val degrees = (progress.value * 158f - index * 17f).coerceAtLeast(0f)
+                transformOrigin = TransformOrigin(0f, .5f)
+                cameraDistance = size.width * 5f
+                rotationY = -degrees
+                shadowElevation = 3.dp.toPx()
+            }.background(paper),
+        )
     }
 }
 
