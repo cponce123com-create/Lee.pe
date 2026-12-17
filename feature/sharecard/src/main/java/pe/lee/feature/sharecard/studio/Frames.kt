@@ -31,11 +31,16 @@ internal class Frames(context: Context, private val plan: Sequence) {
     }
 }
 
-internal fun encode(context: Context, file: File, plan: Sequence, report: (Int) -> Unit) {
+internal suspend fun encode(context: Context, file: File, plan: Sequence, report: (Int) -> Unit) {
     require(plan.pages.isNotEmpty() && plan.scenes <= 20)
     val frames = Frames(context, plan)
     when (plan.output) {
-        Output.MP4 -> Video(file, plan).write(frames, report)
+        Output.MP4 -> {
+            val speech = if (plan.sound.voice) narrate(context, plan) else null
+            val audio = if (speech == null && plan.sound.bed == 0) null else Soundtrack(plan, speech)
+            audio?.prepare(report)
+            Video(file, plan, audio).write(frames, report)
+        }
         Output.GIF, Output.ANIMATED -> animation(file, plan, frames, report)
         Output.ZIP -> ZipOutputStream(file.outputStream().buffered()).use { zip ->
             repeat(plan.scenes) { i ->

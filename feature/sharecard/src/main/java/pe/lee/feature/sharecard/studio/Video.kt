@@ -13,7 +13,7 @@ import java.io.File
 private const val FPS = 10
 private const val AVC = "video/avc"
 
-internal class Video(private val file: File, private val plan: Sequence) {
+internal class Video(private val file: File, private val plan: Sequence, private val audio: Soundtrack?) {
     private val info = MediaCodec.BufferInfo()
     private val pixels = IntArray(plan.width)
     private var track = -1
@@ -33,6 +33,7 @@ internal class Video(private val file: File, private val plan: Sequence) {
             val muxer = MediaMuxer(file.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             try {
                 pump(codec, muxer, frames, report)
+                audio?.writeUntil(muxer, Long.MAX_VALUE)
                 muxer.stop()
             } finally {
                 muxer.release()
@@ -70,9 +71,11 @@ internal class Video(private val file: File, private val plan: Sequence) {
         val index = codec.dequeueOutputBuffer(info, 10000)
         if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
             track = muxer.addTrack(codec.outputFormat)
+            audio?.attach(muxer)
             muxer.start()
         } else if (index >= 0) {
             if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                audio?.writeUntil(muxer, info.presentationTimeUs)
                 muxer.writeSampleData(track, checkNotNull(codec.getOutputBuffer(index)), info)
             }
             codec.releaseOutputBuffer(index, false)

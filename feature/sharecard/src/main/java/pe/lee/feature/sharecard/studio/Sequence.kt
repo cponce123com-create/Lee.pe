@@ -35,6 +35,7 @@ internal data class Sequence(
     val duration: Int = 0,
     val effect: Int = 0,
     val backgrounds: List<Int> = emptyList(),
+    val sound: Sound = Sound(),
 ) {
     val pages = slides(design.quote)
     val height = (width / design.ratio / 2).toInt() * 2
