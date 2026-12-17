@@ -13,8 +13,6 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    sourceSets.getByName("main").assets.srcDir(rootProject.file("studio"))
-
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
@@ -26,6 +24,12 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addStaticSourceDirectory(rootProject.file("studio").absolutePath)
     }
 }
 
