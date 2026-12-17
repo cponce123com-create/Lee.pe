@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -61,6 +63,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontFamily
@@ -70,9 +73,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import pe.lee.feature.library.R
-
-internal enum class Edition { HOME, PAPER, MIST, CLASSIC }
 
 private val ink = darkColorScheme(
     surface = Color(0xFF141F24),
@@ -97,6 +100,17 @@ private class ReadingActions(val saving: String?, val dispatch: (LocalBook, Libr
     fun open(book: LocalBook) = dispatch(book, LibraryBookAction.OPEN)
 }
 
+private fun editionPalette(page: Edition) = when (page) {
+    Edition.PAPER -> paper
+    Edition.MIST -> mist
+    else -> ink
+}
+
+private fun resumeBook(recent: List<LocalBook>): LocalBook? {
+    val reading = recent.firstOrNull { it.lastOpenedAt != null && it.readProgress < 1f }
+    return reading ?: recent.firstOrNull { it.lastOpenedAt == null } ?: recent.firstOrNull()
+}
+
 @Composable
 internal fun LibraryEdition(
     page: Edition,
@@ -113,15 +127,12 @@ internal fun LibraryEdition(
     header: @Composable () -> Unit,
     addBook: () -> Unit,
 ) {
-    val palette = when (page) {
-        Edition.PAPER -> paper
-        Edition.MIST -> mist
-        else -> ink
+    val recent by produceState(emptyList<LocalBook>(), books) {
+        value = withContext(Dispatchers.Default) { books.sortedByDescending { it.lastOpenedAt ?: it.importedAt } }
     }
-    val recent = remember(books) { books.sortedByDescending { it.lastOpenedAt ?: it.importedAt } }
-    val current = remember(recent) { recent.firstOrNull { it.lastOpenedAt != null && it.readProgress < 1f } ?: recent.firstOrNull() }
+    val current = remember(recent) { resumeBook(recent) }
     val actions = ReadingActions(saving, action)
-    MaterialTheme(colorScheme = palette) {
+    MaterialTheme(colorScheme = editionPalette(page)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 18.dp)) {
                 header()
@@ -136,15 +147,14 @@ internal fun LibraryEdition(
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().semantics { testTagsAsResourceId = true }) {
                     when {
-                        current == null -> EmptyLibraryCard(false, addBook)
+                        books.isEmpty() -> EmptyLibraryCard(false, addBook)
+                        current == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                         page == Edition.HOME -> InkHome(current, recent, actions, select)
                         page == Edition.PAPER -> PaperGrid(catalog, actions, sort, sortBy, select)
                         else -> MistList(catalog, actions, select)
                     }
                 }
-                if (page == Edition.PAPER && current != null && !search) {
-                    ReadingRow(current, actions, compact = true)
-                }
+                ResumeStrip(page, current, actions, search)
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     Destination(R.string.edition_home, Icons.Outlined.Home, page == Edition.HOME) { select(Edition.HOME) }
@@ -159,9 +169,19 @@ internal fun LibraryEdition(
 }
 
 @Composable
+private fun ResumeStrip(page: Edition, current: LocalBook?, actions: ReadingActions, search: Boolean) {
+    if (page == Edition.PAPER && current != null && !search) {
+        ReadingRow(current, actions, compact = true)
+    }
+}
+
+@Composable
 private fun Destination(label: Int, icon: ImageVector, active: Boolean, click: () -> Unit) {
     val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    Column(Modifier.clickable(onClick = click).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.semantics { selected = active }.clickable(onClick = click).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Icon(icon, null, tint = color)
         Text(stringResource(label), fontSize = 12.sp, color = color)
     }
@@ -214,7 +234,8 @@ private fun InkHome(current: LocalBook, recent: List<LocalBook>, actions: Readin
         item {
             HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.edition_recent), Modifier.weight(1f), fontFamily = FontFamily.Serif, fontSize = 22.sp)
+                val title = if (rest.isEmpty()) R.string.edition_shelf else R.string.edition_recent
+                Text(stringResource(title), Modifier.weight(1f), fontFamily = FontFamily.Serif, fontSize = 22.sp)
                 TextButton(onClick = { select(Edition.PAPER) }) { Text(stringResource(R.string.edition_view)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -176,11 +176,8 @@ internal fun PdfReaderBottomControls(
                         valueRange = 1f..3f,
                         modifier = Modifier.weight(1f).semantics { contentDescription = zoomLabel },
                     )
-                    TextButton(onClick = onZoomReset) {
-                        Text(
-                            zoomLabel,
-                            color = Color.White,
-                        )
+                    TextButton(onClick = onZoomReset, modifier = Modifier.semantics { contentDescription = zoomLabel }) {
+                        Text("${(zoomScale * 100).roundToInt()}%", color = Color.White)
                     }
                     IconButton(onClick = onZoomIn, enabled = zoomScale < 3f) {
                         Icon(Icons.Default.ZoomIn, contentDescription = stringResource(R.string.pdf_zoom_in), tint = Color.White)
