@@ -12,7 +12,12 @@ class BookOpeningTest {
     @Test
     fun startsAtVisibleCoverAndFinishesWithSpaceForBothPages() {
         assertEquals(OpeningPose(.5f, -140f, -305f, 0f, 0f), openingPose(cover, frame, 200f, 0f))
-        assertEquals(OpeningPose(1f, 92f, 0f, 1f, 12f), openingPose(cover, frame, 200f, 1f))
+        val end = openingPose(cover, frame, 200f, 1f)
+        assertEquals(1f, end.scale, .001f)
+        assertEquals(92f, end.x, .001f)
+        assertEquals(0f, end.y, .001f)
+        assertEquals(1f, end.opacity, .001f)
+        assertEquals(12f, end.shadow, .001f)
         val middle = openingPose(cover, frame, 200f, .5f)
         assertEquals(.75f, middle.scale, .001f)
         assertEquals(-24f, middle.x, .001f)
