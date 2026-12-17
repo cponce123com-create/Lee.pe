@@ -4,13 +4,7 @@ package pe.lee.app.ui.library
 
 import androidx.compose.ui.geometry.Rect
 
-internal data class OpeningPose(
-    val scale: Float,
-    val x: Float,
-    val y: Float,
-    val opacity: Float,
-    val shadow: Float,
-)
+internal data class OpeningPose(val scale: Float, val x: Float, val y: Float, val opacity: Float, val shadow: Float)
 
 internal fun openingPose(source: Rect?, frame: Rect, width: Float, progress: Float): OpeningPose {
     val t = progress.coerceIn(0f, 1f)
