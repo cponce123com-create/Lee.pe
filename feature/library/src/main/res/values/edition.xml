@@ -15,4 +15,21 @@
     <string name="edition_more">Más libros</string>
     <string name="edition_empty">Sin lecturas en esta vista</string>
     <string name="edition_grid">Ver portadas</string>
+    <string name="edition_reading_now">TU LECTURA</string>
+    <string name="edition_thread">HILO DE LECTURA</string>
+    <string name="edition_last_note">Tu última nota</string>
+    <string name="edition_last_quote">Tu última cita</string>
+    <string name="edition_return">Volver al pasaje →</string>
+    <string name="edition_group">POR LIBRO</string>
+    <string name="edition_tools">Herramientas de estudio</string>
+    <string name="edition_all">Todo</string>
+    <string name="edition_note">Nota</string>
+    <string name="edition_quote">Cita</string>
+    <string name="edition_marker">Marcador</string>
+    <string name="edition_entries">%1$d apuntes</string>
+    <string name="edition_entry">1 apunte</string>
+    <string name="edition_notes_count">%1$d notas</string>
+    <string name="edition_single_note">1 nota</string>
+    <string name="edition_first_note">Selecciona un fragmento mientras lees y guarda tu primera cita o nota.</string>
+    <string name="edition_cover_menu">Más opciones de %1$s</string>
 </resources>

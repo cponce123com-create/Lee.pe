@@ -99,7 +99,7 @@ internal fun LibraryCatalog(
     coroutineScope: CoroutineScope,
     onImport: () -> Unit,
     onScan: () -> Unit,
-    onNotebook: () -> Unit,
+    openPassage: (LocalBook, String) -> Unit,
     onStats: () -> Unit,
     onBackup: () -> Unit,
     onOpen: (LocalBook) -> Unit,
@@ -217,6 +217,11 @@ internal fun LibraryCatalog(
     val mixedShelfHeight = minOf(naturalCabinetHeight / 1.5f / MIXED_CABINET_ASPECT, availableCabinetHeight)
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(Edition.HOME) }
+    val onNotebook = {
+        query.value = ""
+        searchExpanded = false
+        page = Edition.NOTES
+    }
     val dashboard: @Composable () -> Unit = {
         LibraryDashboardHeader(
             viewModel = viewModel,
@@ -239,6 +244,7 @@ internal fun LibraryCatalog(
                 }
             },
             classic = page == Edition.CLASSIC,
+            notes = page == Edition.NOTES,
             onSwitch = { page = if (page == Edition.CLASSIC) Edition.HOME else Edition.CLASSIC },
         )
     }
@@ -270,6 +276,8 @@ internal fun LibraryCatalog(
                 page = it
             },
             notebook = onNotebook,
+            notes = { ReadingNotebook(viewModel, available, query.value, openPassage) },
+            thread = { book -> ReadingThread(viewModel, book, openPassage) },
             action = ::handleBookAction,
             saving = savingBookUri.value,
             header = dashboard,

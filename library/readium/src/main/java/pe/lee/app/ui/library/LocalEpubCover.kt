@@ -61,7 +61,7 @@ internal suspend fun <T : Any> loadEpubCoverAfterCacheCheck(
     }
 }
 
-private object EpubCoverCache {
+internal object EpubCoverCache {
     /**
      * At most two EPUB parses at a time: enough to fill a visible grid row
      * without opening dozens of archives while the user scrolls (P-03). A global
@@ -69,7 +69,8 @@ private object EpubCoverCache {
      */
     private val permits = Semaphore(2)
     private val gate = CoverLoadGate()
-    private val images = object : LruCache<String, Bitmap>(6 * 1024) {
+    private val details = LruCache<String, EpubBookDetails>(512)
+    private val images = object : LruCache<String, Bitmap>(12 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.allocationByteCount - 1) / 1024 + 1
     }
     private val failures = object : LruCache<String, Boolean>(256) {}
@@ -77,6 +78,13 @@ private object EpubCoverCache {
     suspend fun get(context: Context, uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
         val key = uri.toString()
         gate.withKey(key) { loadCached(context, uri, key) }
+    }
+
+    suspend fun details(context: Context, uri: Uri): EpubBookDetails? {
+        val key = uri.toString()
+        details.get(key)?.let { return it }
+        get(context, uri)
+        return details.get(key)
     }
 
     private suspend fun loadCached(context: Context, uri: Uri, key: String): Bitmap? {
@@ -112,7 +120,8 @@ private object EpubCoverCache {
                         return@loadEpubCoverAfterCacheCheck null
                     }
                 try {
-                    publication.coverFitting(Size(160, 220))
+                    details.put(key, epubBookDetails(publication.metadata))
+                    publication.coverFitting(Size(360, 540))
                 } finally {
                     publication.close()
                 }

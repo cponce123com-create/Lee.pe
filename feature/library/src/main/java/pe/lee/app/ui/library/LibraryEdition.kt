@@ -5,6 +5,7 @@ package pe.lee.app.ui.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,10 +27,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,8 +42,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -59,17 +55,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -77,33 +69,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pe.lee.feature.library.R
 
-private val ink = darkColorScheme(
-    surface = Color(0xFF141F24),
-    onSurface = Color(0xFFF6ECDC),
-    primary = Color(0xFFB9CF97),
-    onPrimary = Color(0xFF152316),
-    surfaceVariant = Color(0xFF404B4B),
-    onSurfaceVariant = Color(0xFFCBCBC0),
-    outlineVariant = Color(0xFF465052),
-)
-private val paper = lightColorScheme(
-    surface = Color(0xFFECE2D3),
-    onSurface = Color(0xFF282420),
-    primary = Color(0xFF435A33),
-    surfaceVariant = Color(0xFFD9CEBE),
-    onSurfaceVariant = Color(0xFF524C43),
-    outlineVariant = Color(0xFFC7BBAA),
-)
-private val mist = ink.copy(surface = Color(0xFF303536), surfaceVariant = Color(0xFF505657))
-
 private class ReadingActions(val saving: String?, val dispatch: (LocalBook, LibraryBookAction) -> Unit) {
     fun open(book: LocalBook) = dispatch(book, LibraryBookAction.OPEN)
-}
-
-private fun editionPalette(page: Edition) = when (page) {
-    Edition.PAPER -> paper
-    Edition.MIST -> mist
-    else -> ink
 }
 
 private fun resumeBook(recent: List<LocalBook>): LocalBook? {
@@ -126,12 +93,15 @@ internal fun LibraryEdition(
     saving: String?,
     header: @Composable () -> Unit,
     addBook: () -> Unit,
+    notes: @Composable () -> Unit = {},
+    thread: @Composable (LocalBook) -> Unit = {},
 ) {
     val recent by produceState(emptyList<LocalBook>(), books) {
         value = withContext(Dispatchers.Default) { books.sortedByDescending { it.lastOpenedAt ?: it.importedAt } }
     }
     val current = remember(recent) { resumeBook(recent) }
     val actions = ReadingActions(saving, action)
+    EditionBars(page)
     MaterialTheme(colorScheme = editionPalette(page)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 18.dp)) {
@@ -141,58 +111,35 @@ internal fun LibraryEdition(
                         value = query.value,
                         onValueChange = { query.value = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.library_search_placeholder)) },
+                        label = {
+                            val hint = if (page == Edition.NOTES) R.string.notebook_search else R.string.library_search_placeholder
+                            Text(stringResource(hint))
+                        },
                         singleLine = true,
                     )
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().semantics { testTagsAsResourceId = true }) {
                     when {
+                        page == Edition.NOTES -> notes()
                         books.isEmpty() -> EmptyLibraryCard(false, addBook)
                         current == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                        page == Edition.HOME -> InkHome(current, recent, actions, select)
+                        page == Edition.HOME -> InkHome(current, recent, actions, select, thread)
                         page == Edition.PAPER -> PaperGrid(catalog, actions, sort, sortBy, select)
                         else -> MistList(catalog, actions, select)
                     }
                 }
-                ResumeStrip(page, current, actions, search)
-                HorizontalDivider()
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                    Destination(R.string.edition_home, Icons.Outlined.Home, page == Edition.HOME) { select(Edition.HOME) }
-                    Destination(R.string.edition_shelf, Icons.AutoMirrored.Outlined.MenuBook, page != Edition.HOME) {
-                        select(Edition.PAPER)
-                    }
-                    Destination(R.string.edition_notes, Icons.Outlined.EditNote, false, notebook)
-                }
+                EditionNavigation(page, select, notebook)
             }
         }
     }
 }
 
 @Composable
-private fun ResumeStrip(page: Edition, current: LocalBook?, actions: ReadingActions, search: Boolean) {
-    if (page == Edition.PAPER && current != null && !search) {
-        ReadingRow(current, actions, compact = true)
-    }
-}
-
-@Composable
-private fun Destination(label: Int, icon: ImageVector, active: Boolean, click: () -> Unit) {
-    val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-    Column(
-        Modifier.semantics { selected = active }.clickable(onClick = click).padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, tint = color)
-        Text(stringResource(label), fontSize = 12.sp, color = color)
-    }
-}
-
-@Composable
-private fun Jacket(book: LocalBook, modifier: Modifier, actions: ReadingActions) {
+private fun Jacket(book: LocalBook, modifier: Modifier, actions: ReadingActions, interactive: Boolean = true) {
     val shape = RoundedCornerShape(6.dp)
     val cover = modifier.aspectRatio(.68f).shadow(5.dp, shape).clip(shape).background(Color(0xFF414B49))
-        .semantics { contentDescription = book.title }.clickable { actions.open(book) }
-    Box(cover, contentAlignment = Alignment.Center) {
+    val tap = if (interactive) Modifier.semantics { contentDescription = book.title }.clickable { actions.open(book) } else Modifier
+    Box(cover.then(tap), contentAlignment = Alignment.Center) {
         when (book.format) {
             "EPUB" -> LocalEpubCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize())
             "PDF" -> LocalPdfCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize())
@@ -204,6 +151,7 @@ private fun Jacket(book: LocalBook, modifier: Modifier, actions: ReadingActions)
 @Composable
 private fun ReadingMeter(book: LocalBook) {
     val progress = book.readProgress.coerceIn(0f, 1f)
+    if (!progress.isFinite() || (progress * 100).roundToInt() == 0) return
     Text("${(progress * 100).roundToInt()}%", fontSize = 14.sp)
     LinearProgressIndicator(
         progress = { progress },
@@ -213,23 +161,28 @@ private fun ReadingMeter(book: LocalBook) {
 }
 
 @Composable
-private fun InkHome(current: LocalBook, recent: List<LocalBook>, actions: ReadingActions, select: (Edition) -> Unit) {
+private fun InkHome(
+    current: LocalBook,
+    recent: List<LocalBook>,
+    actions: ReadingActions,
+    select: (Edition) -> Unit,
+    thread: @Composable (LocalBook) -> Unit,
+) {
     val rest = remember(recent, current) { recent.filterNot { it.id == current.id } }
     LazyColumn(Modifier.fillMaxSize().testTag("library_catalog"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            Row(Modifier.padding(vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            EditionLabel(R.string.edition_reading_now)
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val heading = if (current.lastOpenedAt == null) R.string.edition_start else R.string.edition_continue
-                    Text(stringResource(heading), fontFamily = FontFamily.Serif, fontSize = 26.sp, lineHeight = 30.sp)
-                    Spacer(Modifier.width(32.dp).height(3.dp).background(MaterialTheme.colorScheme.primary))
-                    BookTitle(current)
+                    BookTitle(current, featured = true)
                     ReadingMeter(current)
-                    Button(onClick = { actions.open(current) }, shape = RoundedCornerShape(9.dp)) {
+                    Button(onClick = { actions.open(current) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(if (current.lastOpenedAt == null) R.string.edition_open else R.string.edition_resume))
                     }
                 }
                 Jacket(current, Modifier.weight(1f), actions)
             }
+            thread(current)
         }
         item {
             HorizontalDivider()
@@ -245,44 +198,39 @@ private fun InkHome(current: LocalBook, recent: List<LocalBook>, actions: Readin
                 }
             }
         }
-        item {
-            TextButton(onClick = { select(Edition.MIST) }) { Text(stringResource(R.string.edition_list)) }
-        }
-        items((rest.size - 3).coerceAtLeast(0), key = { rest[it + 3].id }) { ReadingRow(rest[it + 3], actions) }
     }
 }
 
 @Composable
-private fun BookTitle(book: LocalBook) {
-    Text(book.title, fontFamily = FontFamily.Serif, fontSize = 19.sp, lineHeight = 23.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-    Text(
-        book.collectionNames.firstOrNull() ?: book.format,
-        fontStyle = FontStyle.Italic,
-        fontFamily = FontFamily.Serif,
-        fontSize = 14.sp,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
-private fun ReadingRow(book: LocalBook, actions: ReadingActions, compact: Boolean = false) {
-    val background = if (compact) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+private fun ReadingRow(book: LocalBook, actions: ReadingActions) {
     Row(
-        Modifier.fillMaxWidth().background(background, RoundedCornerShape(10.dp)).clickable { actions.open(book) }.padding(8.dp),
+        Modifier.fillMaxWidth().clickable { actions.open(book) }.padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Jacket(book, Modifier.width(if (compact) 38.dp else 58.dp), actions)
+        Jacket(book, Modifier.width(58.dp), actions)
         Column(Modifier.weight(1f)) {
             BookTitle(book)
-            if (!compact) ReadingMeter(book)
+            ReadingMeter(book)
         }
-        if (compact) {
-            Text("${(book.readProgress * 100).roundToInt()}%  ›")
-        } else {
-            BookActions(book, actions.saving) { actions.dispatch(book, it) }
-        }
+        BookActions(book, actions.saving) { actions.dispatch(book, it) }
+    }
+}
+
+@Composable
+private fun GridBook(book: LocalBook, actions: ReadingActions, showActions: () -> Unit) {
+    val title = displayDetails(book).first
+    val menu = stringResource(R.string.edition_cover_menu, title)
+    Column(
+        Modifier.fillMaxWidth().combinedClickable(
+            onClick = { actions.open(book) },
+            onLongClickLabel = menu,
+            onLongClick = showActions,
+        ),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Jacket(book, Modifier.fillMaxWidth(), actions, interactive = false)
+        GridTitle(title, Modifier.fillMaxWidth())
     }
 }
 
@@ -324,13 +272,12 @@ private fun PaperGrid(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(books, key = { it.id }) { book ->
-                Column {
-                    Jacket(book, Modifier.fillMaxWidth(), actions)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(book.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontFamily = FontFamily.Serif)
-                        BookActions(book, actions.saving) { actions.dispatch(book, it) }
-                    }
-                }
+                BookActions(
+                    book = book,
+                    savingBookUri = actions.saving,
+                    trigger = { showActions -> GridBook(book, actions, showActions) },
+                    onAction = { actions.dispatch(book, it) },
+                )
             }
         }
     }

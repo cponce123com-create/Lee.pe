@@ -40,14 +40,8 @@ internal fun LibraryScreenCatalog(state: LibraryScreenState, onOpenBook: (Uri, S
     val visibleBooks = catalog.visible
     val orderedBooks = catalog.ordered
 
-    var notebook by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    if (notebook) {
-        ReadingNotebook(viewModel, books, onClose = { notebook = false }) { book, locator ->
-            onOpenBook(book.uri, book.format, book.title, book.offlineCopyUri, locator)
-        }
-    }
     LibraryCatalog(
-        onNotebook = { notebook = true },
+        openPassage = { book, locator -> onOpenBook(book.uri, book.format, book.title, book.offlineCopyUri, locator) },
         books = books,
         visibleBooks = visibleBooks,
         orderedBooks = orderedBooks,

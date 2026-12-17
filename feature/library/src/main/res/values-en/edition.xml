@@ -15,4 +15,21 @@
     <string name="edition_more">More books</string>
     <string name="edition_empty">No books in this view</string>
     <string name="edition_grid">Show covers</string>
+    <string name="edition_reading_now">YOUR READING</string>
+    <string name="edition_thread">READING THREAD</string>
+    <string name="edition_last_note">Your latest note</string>
+    <string name="edition_last_quote">Your latest quote</string>
+    <string name="edition_return">Back to passage →</string>
+    <string name="edition_group">BY BOOK</string>
+    <string name="edition_tools">Study tools</string>
+    <string name="edition_all">All</string>
+    <string name="edition_note">Note</string>
+    <string name="edition_quote">Quote</string>
+    <string name="edition_marker">Bookmark</string>
+    <string name="edition_entries">%1$d entries</string>
+    <string name="edition_entry">1 entry</string>
+    <string name="edition_notes_count">%1$d notes</string>
+    <string name="edition_single_note">1 note</string>
+    <string name="edition_first_note">Select text as you read to save your first quote or note.</string>
+    <string name="edition_cover_menu">More options for %1$s</string>
 </resources>
