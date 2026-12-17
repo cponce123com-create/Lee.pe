@@ -66,6 +66,7 @@ internal fun Studio(card: QuoteCard, close: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Proof(d, change) }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Gallery(d, change)
+                Suggestions(d, change)
                 Typography(d, change)
                 SavePoster(d)
             }

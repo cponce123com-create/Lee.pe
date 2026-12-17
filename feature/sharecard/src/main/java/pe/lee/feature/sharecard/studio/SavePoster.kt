@@ -30,6 +30,7 @@ internal fun SavePoster(d: Design) {
     var width by remember { mutableStateOf(1080) }
     var duration by remember { mutableStateOf(0) }
     var effect by remember { mutableStateOf(0) }
+    var sound by remember { mutableStateOf(Sound()) }
     var ids by remember { mutableStateOf(emptyList<Int>()) }
     Options("PNG|JPEG|WebP|ZIP|MP4|GIF|WebP ↻", output.ordinal) { output = Output.values()[it] }
     val widths = when (output) {
@@ -39,7 +40,7 @@ internal fun SavePoster(d: Design) {
     }
     val pixels = width.coerceAtMost(widths.last()).coerceAtLeast(widths.first())
     Options(widths.joinToString("|") { "$it px" }, widths.indexOf(pixels)) { width = widths[it] }
-    val plan = Sequence(d, output, pixels, duration, effect, ids)
+    val plan = Sequence(d, output, pixels, duration, effect, ids, sound)
     if (plan.series) {
         Text(words("Usa --- en una línea para separar frases", "Use --- on its own line to split quotes"))
         Text(words("Elige hasta 20 fondos en orden", "Choose up to 20 backgrounds in order"))
@@ -51,6 +52,7 @@ internal fun SavePoster(d: Design) {
         Options(words("Corte|Fundido|Zoom", "Cut|Fade|Zoom"), effect) { effect = it }
         Text("${plan.scenes} × ${plan.seconds.toFloat() / plan.scenes} s")
     }
+    if (output == Output.MP4) MixPanel(plan) { sound = it }
     Destination(plan)
 }
 

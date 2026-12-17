@@ -29,6 +29,7 @@ internal class Poster(private val context: Context) {
         val height = width / d.ratio
         canvas.scale(target.width / width, target.height / height)
         Artwork.paint(context, canvas, d, height, zoom)
+        canvas.drawColor(d.tint)
         val color = listOf(Color.WHITE, Color.BLACK, 0xffffe399.toInt())[d.ink]
         val tint = if (color == Color.BLACK) 255 else 0
         canvas.drawColor(Color.argb((255 * d.shade).toInt(), tint, tint, tint))
