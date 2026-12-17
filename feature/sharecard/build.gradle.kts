@@ -65,3 +65,10 @@ kover {
         }
     }
 }
+
+tasks.withType<Test>().configureEach {
+    if (providers.environmentVariable("GITHUB_ACTIONS").orNull == "true") {
+        // Robolectric downloads its Android image outside Gradle's dependency resolver.
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    }
+}

@@ -48,7 +48,7 @@ class StudioCollectionsTest {
     @Test
     fun verifyAllPackagesAndRejectCorruptionBeforeReplacingLocalFiles() {
         val context = RuntimeEnvironment.getApplication()
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val root = generateSequence(File(".").canonicalFile) { it.parentFile }
             .map { File(it, "studio/v1") }.first { it.isDirectory }
         val poster = Poster(context)
         val design = Design("La luna y el mar. ".repeat(10).take(180), "Eva", "Noche")
@@ -57,8 +57,9 @@ class StudioCollectionsTest {
             storeCollection(context, index, data)
             assertTrue(runCatching { storeCollection(context, index, byteArrayOf(1)) }.isFailure)
             assertTrue(collectionFile(context, index).readBytes().contentEquals(data))
-            repeat(5) { shape ->
-                val card = preset(design, prints(index)[shape]).copy(shape = shape)
+            prints(index).forEachIndexed { position, id ->
+                val shape = position % 5
+                val card = preset(design, id).copy(shape = shape)
                 val bitmap = Bitmap.createBitmap(162, (162 / card.ratio).toInt(), Bitmap.Config.ARGB_8888)
                 assertTrue("group=$index shape=$shape", poster.draw(bitmap, card))
                 bitmap.recycle()
