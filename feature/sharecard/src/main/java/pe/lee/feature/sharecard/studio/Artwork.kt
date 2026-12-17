@@ -40,7 +40,7 @@ internal object Artwork {
         }
         val scale = maxOf(1080f / bitmap.width, height / bitmap.height) * zoom
         val x = (1080 - bitmap.width * scale) * if (d.style == 0) .75f else .5f
-        val y = (height - bitmap.height * scale) * .6f
+        val y = (height - bitmap.height * scale) * if (d.style >= FIRST_PRINT) .5f else .6f
         val area = RectF(x, y, x + bitmap.width * scale, y + bitmap.height * scale)
         canvas.drawBitmap(bitmap, null, area, Paint(Paint.FILTER_BITMAP_FLAG))
     }
@@ -52,6 +52,11 @@ internal object Artwork {
 
     private fun local(context: Context, id: Int): Bitmap? {
         val (res, crop) = when (id) {
+            in FIRST_PRINT until FIRST_PRINT + COLLECTIONS * PRINT_COUNT -> {
+                val tile = (id - FIRST_PRINT) % PRINT_COUNT
+                0 to PremiumCrop(tile % 4 * TILE + 1, tile / 4 * TILE + 1, TILE - 2, TILE - 2)
+            }
+
             in 60..67 -> 0 to PremiumCrop(id % 4 * 384 + 2, (id - 60) / 4 * 512 + 2, 380, 508)
             in 0..7 -> R.drawable.studio_art to PremiumCrop(id % 4 * 384 + 2, id / 4 * 512 + 2, 380, 508)
             in 8..47 -> R.drawable.quote_premium_atlas to premiumCrop(premiumThemes[id - 8])
@@ -60,7 +65,12 @@ internal object Artwork {
         }
         val rect = Rect(crop.left, crop.top, crop.left + crop.width, crop.top + crop.height)
         val source = if (res == 0) {
-            packFile(context).takeIf { it.isFile }?.inputStream()
+            val file = if (id >= FIRST_PRINT) {
+                collectionFile(context, (id - FIRST_PRINT) / PRINT_COUNT)
+            } else {
+                packFile(context)
+            }
+            file.takeIf { it.isFile }?.inputStream()
         } else {
             context.resources.openRawResource(res)
         }
