@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +52,7 @@ internal fun EditorialQuoteCard(
         // Give longer selections more room while keeping the artwork's corner details clear.
         val longQuote = card.text.length > 280
         val horizontalMargin = maxWidth * if (longQuote) .09f else .13f
-        val brandMarkSize = (minOf(maxWidth, maxHeight) * .22f).coerceIn(60.dp, 88.dp)
+        val brandMarkSize = (minOf(maxWidth, maxHeight) * .052f).coerceIn(14.dp, 26.dp)
         val topMargin = maxHeight * if (longQuote) .10f else .18f
         val bottomMargin = maxOf(
             maxHeight * if (longQuote) .18f else .23f,
@@ -104,7 +103,7 @@ internal fun EditorialQuoteCard(
         QuoteCardBrandWatermark(
             Modifier.align(Alignment.BottomEnd)
                 .padding(end = horizontalMargin, bottom = 16.dp)
-                .size(brandMarkSize),
+                .height(brandMarkSize),
         )
     }
 }
