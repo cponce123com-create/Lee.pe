@@ -36,10 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import pe.lee.app.R
 
 @Composable
@@ -109,6 +112,7 @@ internal fun PdfReaderBottomControls(
     onContinuousScrollChange: (Boolean) -> Unit,
     onSliderChange: (Float) -> Unit,
     onSliderFinished: () -> Unit,
+    onZoomChange: (Float) -> Unit,
     onZoomOut: () -> Unit,
     onZoomReset: () -> Unit,
     onZoomIn: () -> Unit,
@@ -142,6 +146,7 @@ internal fun PdfReaderBottomControls(
                 Switch(checked = continuousScroll, onCheckedChange = onContinuousScrollChange)
             }
             if (pageCount > 1) {
+                Text(stringResource(R.string.reader_progress_label), color = Color.White)
                 Slider(
                     value = sliderPage,
                     onValueChange = onSliderChange,
@@ -164,9 +169,16 @@ internal fun PdfReaderBottomControls(
                     IconButton(onClick = onZoomOut, enabled = zoomScale > 1f) {
                         Icon(Icons.Default.ZoomOut, contentDescription = stringResource(R.string.pdf_zoom_out), tint = Color.White)
                     }
+                    val zoomLabel = stringResource(R.string.pdf_zoom_reset, (zoomScale * 100).roundToInt())
+                    Slider(
+                        value = zoomScale,
+                        onValueChange = onZoomChange,
+                        valueRange = 1f..3f,
+                        modifier = Modifier.weight(1f).semantics { contentDescription = zoomLabel },
+                    )
                     TextButton(onClick = onZoomReset) {
                         Text(
-                            stringResource(R.string.pdf_zoom_reset, (zoomScale * 100).toInt()),
+                            zoomLabel,
                             color = Color.White,
                         )
                     }

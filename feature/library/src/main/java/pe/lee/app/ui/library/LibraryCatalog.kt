@@ -216,255 +216,309 @@ internal fun LibraryCatalog(
     val shelfHeight = minOf(naturalCabinetHeight, availableCabinetHeight)
     val mixedShelfHeight = minOf(naturalCabinetHeight / 1.5f / MIXED_CABINET_ASPECT, availableCabinetHeight)
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize()
-            .semantics { testTagsAsResourceId = true }
-            .testTag("library_catalog")
-            .background(if (darkTheme) colors.background else ShelfPage)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 6.dp),
-        contentPadding = PaddingValues(bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        item(key = "dashboard") {
-            LibraryDashboardHeader(
-                viewModel = viewModel,
-                totalBooks = books.size,
-                busy = scannerBusy || scannerImporting,
-                onImport = onImport,
-                onScan = onScan,
-                onNotebook = onNotebook,
-                onDiscover = { discovery = true },
-                onStats = onStats,
-                onBackup = onBackup,
-                onDuplicates = { showDuplicates = true },
-                onSearch = { searchExpanded = !searchExpanded },
-            )
+    var page by rememberSaveable { mutableStateOf(Edition.HOME) }
+    val dashboard: @Composable () -> Unit = {
+        LibraryDashboardHeader(
+            viewModel = viewModel,
+            totalBooks = books.size,
+            busy = scannerBusy || scannerImporting,
+            onImport = onImport,
+            onScan = onScan,
+            onNotebook = onNotebook,
+            onDiscover = { discovery = true },
+            onStats = onStats,
+            onBackup = onBackup,
+            onDuplicates = { showDuplicates = true },
+            onSearch = {
+                searchExpanded = !searchExpanded
+                if (!searchExpanded) query.value = ""
+                if (page == Edition.HOME) {
+                    selectedFilter.value = LibraryFilter.ALL
+                    selectedCollection.value = null
+                    page = Edition.PAPER
+                }
+            },
+            classic = page == Edition.CLASSIC,
+            onSwitch = { page = if (page == Edition.CLASSIC) Edition.HOME else Edition.CLASSIC },
+        )
+    }
+    androidx.activity.compose.BackHandler(enabled = page != Edition.HOME || searchExpanded) {
+        if (searchExpanded) {
+            searchExpanded = false
+            query.value = ""
+        } else {
+            page = Edition.HOME
         }
-        if (searchExpanded || query.value.isNotBlank()) {
-            item(key = "search") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(
-                            if (darkTheme) colors.surfaceVariant else colors.surfaceVariant,
-                        ).padding(horizontal = 13.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Default.Search, contentDescription = context.getString(R.string.accessibility_search), tint = colors.primary)
-                    Spacer(Modifier.width(9.dp))
-                    BasicTextField(
-                        value = query.value,
-                        onValueChange = { query.value = it },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f).semantics {
-                            contentDescription = context.getString(R.string.accessibility_search_books)
-                        },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-                        decorationBox = { inner ->
-                            if (query.value.isEmpty()) {
-                                Text(
-                                    stringResource(R.string.library_search_placeholder),
-                                    color = colors.onSurfaceVariant,
+    }
+    if (page != Edition.CLASSIC) {
+        val hidden = bookshelfLayout.hiddenBookIds
+        val available = remember(books, hidden) { books.filterNot { it.id in hidden } }
+        val displayed = remember(orderedBooks, hidden) { orderedBooks.filterNot { it.id in hidden } }
+        LibraryEdition(
+            page = page,
+            books = available,
+            catalog = displayed,
+            search = searchExpanded,
+            query = query,
+            sort = sortMode.value,
+            sortBy = onSortModeChange,
+            select = {
+                query.value = ""
+                searchExpanded = false
+                selectedFilter.value = LibraryFilter.ALL
+                selectedCollection.value = null
+                page = it
+            },
+            notebook = onNotebook,
+            action = ::handleBookAction,
+            saving = savingBookUri.value,
+            header = dashboard,
+            addBook = onImport,
+        )
+    }
+    if (page == Edition.CLASSIC) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize()
+                .semantics { testTagsAsResourceId = true }
+                .testTag("library_catalog")
+                .background(if (darkTheme) colors.background else ShelfPage)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 6.dp),
+            contentPadding = PaddingValues(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            item(key = "dashboard") {
+                dashboard()
+            }
+            if (searchExpanded || query.value.isNotBlank()) {
+                item(key = "search") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (darkTheme) colors.surfaceVariant else colors.surfaceVariant,
+                            ).padding(horizontal = 13.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Default.Search, context.getString(R.string.accessibility_search), tint = colors.primary)
+                        Spacer(Modifier.width(9.dp))
+                        BasicTextField(
+                            value = query.value,
+                            onValueChange = { query.value = it },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).semantics {
+                                contentDescription = context.getString(R.string.accessibility_search_books)
+                            },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+                            decorationBox = { inner ->
+                                if (query.value.isEmpty()) {
+                                    Text(
+                                        stringResource(R.string.library_search_placeholder),
+                                        color = colors.onSurfaceVariant,
+                                    )
+                                }
+                                inner()
+                            },
+                        )
+                        if (query.value.isNotBlank()) {
+                            IconButton(onClick = { query.value = "" }, modifier = Modifier.size(36.dp)) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = context.getString(R.string.accessibility_clear_search),
+                                    tint = colors.primary,
                                 )
                             }
-                            inner()
-                        },
-                    )
-                    if (query.value.isNotBlank()) {
-                        IconButton(onClick = { query.value = "" }, modifier = Modifier.size(36.dp)) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = context.getString(R.string.accessibility_clear_search),
-                                tint = colors.primary,
-                            )
                         }
                     }
                 }
             }
-        }
-        item(key = "filters") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf(LibraryFilter.ALL, LibraryFilter.TO_READ, LibraryFilter.IN_PROGRESS, LibraryFilter.COMPLETED).forEach { filter ->
-                    FilterChip(
-                        selected = selectedFilter.value == filter,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFFF6CD73),
-                            selectedLabelColor = Color(0xFF392614),
-                            labelColor = Color(0xFFFFEBD0),
-                            containerColor = Color(0x44271D17),
-                        ),
-                        onClick = { selectedFilter.value = filter },
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (filter ==
-                                        LibraryFilter.COMPLETED
-                                    ) {
-                                        R.string.library_filter_completed_short
-                                    } else {
-                                        filter.labelRes
-                                    },
-                                ),
-                                fontSize = if (screenWidth < 360) 10.sp else 12.sp,
-                                maxLines = 1,
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(18.dp),
-                    )
-                }
-            }
-        }
-        item(key = "toolbar") {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                LibraryViewModeSelector(
-                    viewMode = viewMode.value,
-                    onModeChange = onViewModeChange,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(Modifier.weight(1f)) {
-                    TextButton(onClick = { sortMenuExpanded.value = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Text(
-                            stringResource(R.string.library_sort_order, stringResource(sortMode.value.labelRes)),
-                            color = colors.primary,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+            item(key = "filters") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(LibraryFilter.ALL, LibraryFilter.TO_READ, LibraryFilter.IN_PROGRESS, LibraryFilter.COMPLETED).forEach { filter ->
+                        FilterChip(
+                            selected = selectedFilter.value == filter,
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFFF6CD73),
+                                selectedLabelColor = Color(0xFF392614),
+                                labelColor = Color(0xFFFFEBD0),
+                                containerColor = Color(0x44271D17),
+                            ),
+                            onClick = { selectedFilter.value = filter },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (filter ==
+                                            LibraryFilter.COMPLETED
+                                        ) {
+                                            R.string.library_filter_completed_short
+                                        } else {
+                                            filter.labelRes
+                                        },
+                                    ),
+                                    fontSize = if (screenWidth < 360) 10.sp else 12.sp,
+                                    maxLines = 1,
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(18.dp),
                         )
                     }
-                    DropdownMenu(expanded = sortMenuExpanded.value, onDismissRequest = { sortMenuExpanded.value = false }) {
-                        LibrarySortMode.entries.forEach { option ->
-                            DropdownMenuItem(text = { Text(stringResource(option.labelRes)) }, onClick = {
-                                onSortModeChange(option)
-                                sortMenuExpanded.value = false
-                            })
-                        }
-                        androidx.compose.material3.HorizontalDivider()
-                        LibraryFilter.entries.filterNot {
-                            it in listOf(LibraryFilter.ALL, LibraryFilter.TO_READ, LibraryFilter.IN_PROGRESS, LibraryFilter.COMPLETED)
-                        }.forEach { filter ->
-                            DropdownMenuItem(text = { Text(stringResource(filter.labelRes)) }, onClick = {
-                                selectedFilter.value = filter
-                                sortMenuExpanded.value = false
-                            })
-                        }
-                    }
                 }
-                if (collections.isNotEmpty()) {
-                    Box {
-                        TextButton(onClick = { collectionMenuExpanded.value = true }, contentPadding = PaddingValues(horizontal = 5.dp)) {
+            }
+            item(key = "toolbar") {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    LibraryViewModeSelector(
+                        viewMode = viewMode.value,
+                        onModeChange = onViewModeChange,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(Modifier.weight(1f)) {
+                        TextButton(onClick = { sortMenuExpanded.value = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text(
-                                selectedCollection.value ?: stringResource(R.string.library_collection),
+                                stringResource(R.string.library_sort_order, stringResource(sortMode.value.labelRes)),
                                 color = colors.primary,
+                                fontSize = 12.sp,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        DropdownMenu(expanded = collectionMenuExpanded.value, onDismissRequest = { collectionMenuExpanded.value = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.library_all_collections)) }, onClick = {
-                                selectedCollection.value = null
-                                collectionMenuExpanded.value = false
-                            })
-                            collections.forEach { collection ->
-                                DropdownMenuItem(text = { Text(collection) }, onClick = {
-                                    selectedCollection.value = collection
+                        DropdownMenu(expanded = sortMenuExpanded.value, onDismissRequest = { sortMenuExpanded.value = false }) {
+                            LibrarySortMode.entries.forEach { option ->
+                                DropdownMenuItem(text = { Text(stringResource(option.labelRes)) }, onClick = {
+                                    onSortModeChange(option)
+                                    sortMenuExpanded.value = false
+                                })
+                            }
+                            androidx.compose.material3.HorizontalDivider()
+                            LibraryFilter.entries.filterNot {
+                                it in listOf(LibraryFilter.ALL, LibraryFilter.TO_READ, LibraryFilter.IN_PROGRESS, LibraryFilter.COMPLETED)
+                            }.forEach { filter ->
+                                DropdownMenuItem(text = { Text(stringResource(filter.labelRes)) }, onClick = {
+                                    selectedFilter.value = filter
+                                    sortMenuExpanded.value = false
+                                })
+                            }
+                        }
+                    }
+                    if (collections.isNotEmpty()) {
+                        Box {
+                            TextButton(
+                                onClick = { collectionMenuExpanded.value = true },
+                                contentPadding = PaddingValues(horizontal = 5.dp),
+                            ) {
+                                Text(
+                                    selectedCollection.value ?: stringResource(R.string.library_collection),
+                                    color = colors.primary,
+                                    maxLines = 1,
+                                )
+                            }
+                            DropdownMenu(collectionMenuExpanded.value, { collectionMenuExpanded.value = false }) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.library_all_collections)) }, onClick = {
+                                    selectedCollection.value = null
+                                    collectionMenuExpanded.value = false
+                                })
+                                collections.forEach { collection ->
+                                    DropdownMenuItem(text = { Text(collection) }, onClick = {
+                                        selectedCollection.value = collection
+                                        collectionMenuExpanded.value = false
+                                    })
+                                }
+                                DropdownMenuItem(text = { Text(stringResource(R.string.library_manage_collections)) }, onClick = {
+                                    showCollectionsManager.value = true
                                     collectionMenuExpanded.value = false
                                 })
                             }
-                            DropdownMenuItem(text = { Text(stringResource(R.string.library_manage_collections)) }, onClick = {
-                                showCollectionsManager.value = true
-                                collectionMenuExpanded.value = false
-                            })
                         }
                     }
                 }
             }
-        }
-        if (visibleBooks.isEmpty()) {
-            item(key = "empty") {
-                Box(Modifier.fillMaxWidth()) {
-                    CoverShelfPager(emptyList(), shelfHeight, null, { _, _ -> }, {})
-                    TextButton(
-                        onClick = {
-                            if (books.isEmpty()) {
-                                onImport()
+            if (visibleBooks.isEmpty()) {
+                item(key = "empty") {
+                    Box(Modifier.fillMaxWidth()) {
+                        CoverShelfPager(emptyList(), shelfHeight, null, { _, _ -> }, {})
+                        TextButton(
+                            onClick = {
+                                if (books.isEmpty()) {
+                                    onImport()
+                                } else {
+                                    query.value = ""
+                                    selectedFilter.value = LibraryFilter.ALL
+                                    selectedCollection.value = null
+                                }
+                            },
+                            modifier = Modifier.align(Alignment.Center)
+                                .background(Color(0xDD2C1E18), RoundedCornerShape(12.dp)),
+                        ) {
+                            val label = if (books.isEmpty()) R.string.library_choose_files else R.string.library_try_another_search
+                            Text(stringResource(label))
+                        }
+                    }
+                }
+            } else if (viewMode.value == LibraryViewMode.COVERS) {
+                item(key = "cover-pages") {
+                    CoverShelfPager(
+                        books = orderedBooks,
+                        height = shelfHeight,
+                        savingBookUri = savingBookUri.value,
+                        onBookAction = ::handleBookAction,
+                        onReorder = { ids ->
+                            onBookshelfLayoutChange(bookshelfLayout.reorderBooks(ids))
+                            onCustomLayoutSelected()
+                        },
+                    )
+                }
+            } else {
+                item(key = "interactive-shelves") {
+                    val customOrder = sortMode.value == LibrarySortMode.CUSTOM
+                    val shelfBooks = remember(orderedBooks, bookshelfLayout.hiddenBookIds, customOrder) {
+                        if (customOrder) orderedBooks.filterNot { it.id in bookshelfLayout.hiddenBookIds } else orderedBooks
+                    }
+                    val booksById = remember(books) { books.associateBy(LocalBook::id) }
+                    val shelves = remember(shelfBooks, bookshelfLayout, customOrder) {
+                        buildShelfDisplay(shelfBooks, bookshelfLayout, customOrder)
+                    }
+                    InteractiveMixedShelf(
+                        layout = bookshelfLayout,
+                        shelves = shelves,
+                        booksById = booksById,
+                        height = mixedShelfHeight,
+                        onOpen = { handleBookAction(it, LibraryBookAction.OPEN) },
+                        onCommit = {
+                            onBookshelfLayoutChange(it)
+                            onCustomLayoutSelected()
+                        },
+                        onDecorationClick = {
+                            replacementDecorationId.value = it
+                            showBookshelfCustomizer = true
+                        },
+                    )
+                }
+            }
+            if (viewMode.value == LibraryViewMode.MIXED_BOOKSHELF) {
+                item(key = "available-shelf-decorations") {
+                    ShelfDecorationRail(
+                        decorationCount = bookshelfLayout.decorations.size,
+                        onOpenCustomizer = { showBookshelfCustomizer = true },
+                        onAddDecoration = { type ->
+                            if (bookshelfLayout.decorations.size >= MAX_SHELF_DECORATIONS) {
+                                Toast.makeText(context, R.string.shelf_decoration_limit, Toast.LENGTH_SHORT).show()
                             } else {
-                                query.value = ""
-                                selectedFilter.value = LibraryFilter.ALL
-                                selectedCollection.value = null
+                                val shelf = 0
+                                val nextOrder = (bookshelfLayout.objectsOnShelf(shelf).maxOfOrNull(ShelfObject::order) ?: -1) + 1
+                                onBookshelfLayoutChange(bookshelfLayout.addDecoration(type, shelf, nextOrder))
+                                onCustomLayoutSelected()
                             }
                         },
-                        modifier = Modifier.align(Alignment.Center)
-                            .background(Color(0xDD2C1E18), RoundedCornerShape(12.dp)),
-                    ) {
-                        Text(stringResource(if (books.isEmpty()) R.string.library_choose_files else R.string.library_try_another_search))
-                    }
+                    )
                 }
             }
-        } else if (viewMode.value == LibraryViewMode.COVERS) {
-            item(key = "cover-pages") {
-                CoverShelfPager(
-                    books = orderedBooks,
-                    height = shelfHeight,
-                    savingBookUri = savingBookUri.value,
-                    onBookAction = ::handleBookAction,
-                    onReorder = { ids ->
-                        onBookshelfLayoutChange(bookshelfLayout.reorderBooks(ids))
-                        onCustomLayoutSelected()
-                    },
+            item(key = "privacy") {
+                Text(
+                    stringResource(R.string.library_local_privacy_note),
+                    color = colors.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 10.dp),
                 )
             }
-        } else {
-            item(key = "interactive-shelves") {
-                val customOrder = sortMode.value == LibrarySortMode.CUSTOM
-                val shelfBooks = remember(orderedBooks, bookshelfLayout.hiddenBookIds, customOrder) {
-                    if (customOrder) orderedBooks.filterNot { it.id in bookshelfLayout.hiddenBookIds } else orderedBooks
-                }
-                val booksById = remember(books) { books.associateBy(LocalBook::id) }
-                val shelves = remember(shelfBooks, bookshelfLayout, customOrder) {
-                    buildShelfDisplay(shelfBooks, bookshelfLayout, customOrder)
-                }
-                InteractiveMixedShelf(
-                    layout = bookshelfLayout,
-                    shelves = shelves,
-                    booksById = booksById,
-                    height = mixedShelfHeight,
-                    onOpen = { handleBookAction(it, LibraryBookAction.OPEN) },
-                    onCommit = {
-                        onBookshelfLayoutChange(it)
-                        onCustomLayoutSelected()
-                    },
-                    onDecorationClick = {
-                        replacementDecorationId.value = it
-                        showBookshelfCustomizer = true
-                    },
-                )
-            }
-        }
-        if (viewMode.value == LibraryViewMode.MIXED_BOOKSHELF) {
-            item(key = "available-shelf-decorations") {
-                ShelfDecorationRail(
-                    decorationCount = bookshelfLayout.decorations.size,
-                    onOpenCustomizer = { showBookshelfCustomizer = true },
-                    onAddDecoration = { type ->
-                        if (bookshelfLayout.decorations.size >= MAX_SHELF_DECORATIONS) {
-                            Toast.makeText(context, R.string.shelf_decoration_limit, Toast.LENGTH_SHORT).show()
-                        } else {
-                            val shelf = 0
-                            val nextOrder = (bookshelfLayout.objectsOnShelf(shelf).maxOfOrNull(ShelfObject::order) ?: -1) + 1
-                            onBookshelfLayoutChange(bookshelfLayout.addDecoration(type, shelf, nextOrder))
-                            onCustomLayoutSelected()
-                        }
-                    },
-                )
-            }
-        }
-        item(key = "privacy") {
-            Text(
-                stringResource(R.string.library_local_privacy_note),
-                color = colors.onSurfaceVariant,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 10.dp),
-            )
         }
     }
 

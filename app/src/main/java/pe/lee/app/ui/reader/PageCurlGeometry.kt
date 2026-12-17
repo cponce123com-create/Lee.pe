@@ -37,10 +37,8 @@ internal fun fillPageCurlMesh(vertices: FloatArray, back: BooleanArray, width: F
 internal fun shouldCommitPageCurl(progress: Float, towardDestinationVelocity: Float, width: Int): Boolean =
     progress >= .35f || (progress >= .12f && towardDestinationVelocity >= width * 1.4f)
 
-// Keep the fold near the edge at chapter boundaries until Readium confirms the destination.
-// Gesture commitment always uses the original distance, independent of this visual resistance.
-internal fun dragDisplayProgress(progress: Float, curl: Boolean, hasPreview: Boolean): Float =
-    if (curl && !hasPreview) progress * .12f else progress
+// The adjacent texture can arrive later. It must never change the distance under the finger.
+internal fun dragDisplayProgress(progress: Float): Float = progress.coerceIn(0f, 1f)
 
 /** Reverse the texture coordinates on the folded surface. Collapse the front so it cannot overpaint the back. */
 internal fun reversePageMesh(vertices: FloatArray, back: BooleanArray, reverse: FloatArray, forward: Boolean) {

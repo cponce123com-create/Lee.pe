@@ -1,0 +1,18 @@
+<resources>
+    <string name="edition_home">Home</string>
+    <string name="edition_shelf">Library</string>
+    <string name="edition_notes">Notebook</string>
+    <string name="edition_continue">Continue reading</string>
+    <string name="edition_resume">Resume</string>
+    <string name="edition_open">Open</string>
+    <string name="edition_recent">Recent</string>
+    <string name="edition_view">See all →</string>
+    <string name="edition_reading">Reading</string>
+    <string name="edition_saved">Saved</string>
+    <string name="edition_classic">3D shelf and collections</string>
+    <string name="edition_list">Reading list</string>
+    <string name="edition_start">Start reading</string>
+    <string name="edition_more">More books</string>
+    <string name="edition_empty">No books in this view</string>
+    <string name="edition_grid">Show covers</string>
+</resources>

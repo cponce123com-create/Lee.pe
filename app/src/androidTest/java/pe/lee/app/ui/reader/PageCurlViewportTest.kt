@@ -131,6 +131,22 @@ class PageCurlViewportTest {
         assertTrue(committed)
     }
 
+    @Test
+    fun dragMovesAndReversesBeforeRelease() = withViewport { viewport, controller ->
+        val positions = mutableListOf<Float>()
+        controller.onBeginDrag = { true }
+        controller.onUpdateDrag = { positions += it }
+        controller.onEndDrag = { _, _ -> error("The finger has not lifted") }
+        val start = SystemClock.uptimeMillis()
+        send(start, 0, MotionEvent.ACTION_DOWN, 380f, 100f, viewport::onInterceptTouchEvent)
+        send(start, 60, MotionEvent.ACTION_MOVE, 280f, 100f, viewport::onInterceptTouchEvent)
+        send(start, 120, MotionEvent.ACTION_MOVE, 180f, 100f, viewport::onTouchEvent)
+        send(start, 180, MotionEvent.ACTION_MOVE, 280f, 100f, viewport::onTouchEvent)
+        assertEquals(listOf(.25f, .5f, .25f), positions)
+        controller.onEndDrag = null
+        send(start, 190, MotionEvent.ACTION_CANCEL, 280f, 100f, viewport::onTouchEvent)
+    }
+
     private fun withViewport(block: (PageCurlViewport, EpubPageTurnController) -> Unit) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

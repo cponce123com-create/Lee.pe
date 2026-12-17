@@ -44,6 +44,7 @@ internal fun rememberEpubPageTurnFrame(
     val frame = remember { mutableStateOf<EpubPageTurnFrame?>(null) }
     val scope = rememberCoroutineScope()
     val active = style != PageTurnStyle.NONE && enabled && !autoFollowingNarration
+    val readyPage = remember(navigator, pageView, active, preferences, style) { PageSnapshot() }
     val paper = when (preferences.theme) {
         Theme.DARK -> 0xFF242323.toInt()
         Theme.SEPIA -> 0xFFF0E1C5.toInt()
@@ -99,18 +100,17 @@ internal fun rememberEpubPageTurnFrame(
                 }
             }
             controller.onBeginDrag = { forward ->
-                val snapshot = if (frame.value == null) capturePage(pageView) else null
+                val snapshot = if (frame.value == null) readyPage.get(pageView) ?: capturePage(pageView) else null
                 if (snapshot == null) {
                     false
                 } else {
-                    val preview = if (style.curls) captureCurlPreview(pageView, forward != reversePreview, paper) else null
-                    frame.value = EpubPageTurnFrame(snapshot, forward, paper, style, interactive = true, preview = preview)
+                    frame.value = EpubPageTurnFrame(snapshot, forward, paper, style, interactive = true)
                     true
                 }
             }
             controller.onUpdateDrag = { progress ->
                 frame.value?.takeIf { it.phase.value == PageTurnPhase.DRAGGING }?.let { turn ->
-                    turn.progress.floatValue = dragDisplayProgress(progress, turn.style.curls, turn.preview != null)
+                    turn.progress.floatValue = dragDisplayProgress(progress)
                 }
             }
             controller.onEndDrag = { commit, navigate ->
@@ -145,15 +145,13 @@ internal fun rememberEpubPageTurnFrame(
         if (!active) return@LaunchedEffect
         var prior = reader.currentLocator.value
         repeat(3) { withFrameNanos { } }
-        var cached = capturePage(view)
-        var cachedWidth = view.width
-        var cachedHeight = view.height
+        readyPage.refresh(view)
         reader.currentLocator.collectLatest { locator ->
             val previous = prior
             prior = locator
             if (locator == previous) return@collectLatest
-            val outgoing = cached.takeIf { cachedWidth == view.width && cachedHeight == view.height }
-            cached = null
+            val outgoing = readyPage.get(view)
+            readyPage.clear()
             val skip = skipNextTurn.value
             if (skip) skipNextTurn.value = false
             if (frame.value == null && !skip && outgoing != null) {
@@ -170,13 +168,20 @@ internal fun rememberEpubPageTurnFrame(
                 }
             }
             repeat(2) { withFrameNanos { } }
-            cachedWidth = view.width
-            cachedHeight = view.height
-            cached = capturePage(view)
+            readyPage.refresh(view)
         }
     }
 
-    return frame.value
+    val current = frame.value
+    LaunchedEffect(current, pageView, reversePreview) {
+        if (current != null && current.style.curls && pageView != null) {
+            withFrameNanos { }
+            if (current.phase.value == PageTurnPhase.DRAGGING) {
+                current.preview = captureCurlPreview(pageView, current.isForward != reversePreview, paper)
+            }
+        }
+    }
+    return current
 }
 
 private suspend fun animatePageCurl(frame: EpubPageTurnFrame, target: Float, duration: Int) {
