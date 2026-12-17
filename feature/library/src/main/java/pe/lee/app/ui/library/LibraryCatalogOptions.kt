@@ -35,4 +35,4 @@ internal enum class LibraryViewMode {
 
 /** Optional ornaments drawn between books on the mixed bookshelf. */
 
-internal enum class Edition { HOME, PAPER, MIST, CLASSIC }
+internal enum class Edition { HOME, PAPER, MIST, NOTES, CLASSIC }

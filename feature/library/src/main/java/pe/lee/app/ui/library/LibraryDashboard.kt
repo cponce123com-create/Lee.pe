@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -61,6 +60,7 @@ internal fun LibraryDashboardHeader(
     onBackup: () -> Unit,
     onDuplicates: () -> Unit,
     classic: Boolean,
+    notes: Boolean,
     onSwitch: () -> Unit,
     onSearch: () -> Unit = {},
 ) {
@@ -77,40 +77,13 @@ internal fun LibraryDashboardHeader(
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painterResource(R.drawable.leepe_logo),
-            contentDescription = stringResource(R.string.accessibility_leepe_logo),
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
-            contentScale = ContentScale.Fit,
-        )
-        Spacer(Modifier.size(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                "Lee.pe",
-                fontSize = 23.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (classic) {
-                Text(
-                    stringResource(R.string.shelf_book_count, totalBooks),
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Default.Search, stringResource(R.string.accessibility_search), tint = MaterialTheme.colorScheme.primary)
-        }
         Box {
-            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
-                Icon(
-                    Icons.Default.MoreVert,
-                    stringResource(R.string.accessibility_library_more_options),
-                    tint = MaterialTheme.colorScheme.primary,
+            IconButton(onClick = { menuExpanded = true }) {
+                Image(
+                    painterResource(R.drawable.leepe_logo),
+                    contentDescription = stringResource(R.string.accessibility_library_more_options),
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
+                    contentScale = ContentScale.Fit,
                 )
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -206,13 +179,32 @@ internal fun LibraryDashboardHeader(
                 )
             }
         }
-        Box(
-            Modifier.size(48.dp)
-                .clickable(onClickLabel = stringResource(R.string.accessibility_library_add_book), onClick = onImport)
-                .semantics { role = Role.Button },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Default.Add, stringResource(R.string.accessibility_library_add_book), tint = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.size(6.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Lee.pe",
+                fontSize = 23.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (classic) {
+                Text(
+                    stringResource(R.string.shelf_book_count, totalBooks),
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        IconButton(onClick = onSearch, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Default.Search, stringResource(R.string.accessibility_search), tint = MaterialTheme.colorScheme.primary)
+        }
+        if (!notes) {
+            IconButton(onClick = onImport) {
+                Icon(Icons.Default.Add, stringResource(R.string.accessibility_library_add_book), tint = MaterialTheme.colorScheme.onSurface)
+            }
         }
     }
 }

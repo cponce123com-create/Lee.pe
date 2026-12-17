@@ -335,17 +335,22 @@ internal fun BookActions(
     modifier: Modifier = Modifier,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconSize: androidx.compose.ui.unit.Dp = 24.dp,
+    trigger: (@Composable (() -> Unit) -> Unit)? = null,
     onAction: (LibraryBookAction) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.accessibility_book_options, book.title),
-                tint = iconTint,
-                modifier = Modifier.size(iconSize),
-            )
+        if (trigger != null) {
+            trigger { expanded = true }
+        } else {
+            IconButton(onClick = { expanded = true }) {
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = stringResource(R.string.accessibility_book_options, book.title),
+                    tint = iconTint,
+                    modifier = Modifier.size(iconSize),
+                )
+            }
         }
         DropdownMenu(
             expanded = expanded,

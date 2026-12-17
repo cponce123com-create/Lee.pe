@@ -19,20 +19,22 @@ import pe.lee.app.ui.reader.PdfReaderActivity
 import pe.lee.app.ui.reader.ReaderActivity
 import pe.lee.app.ui.theme.LeePeTheme
 
+private val InkBackground = Color(0xFF141F24)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val paper = 0xFF2C1E18.toInt()
+        val transparent = android.graphics.Color.TRANSPARENT
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(paper),
-            navigationBarStyle = SystemBarStyle.dark(paper),
+            statusBarStyle = SystemBarStyle.dark(transparent),
+            navigationBarStyle = SystemBarStyle.dark(transparent),
         )
         val container = (application as LeePeApplication).container
         val libraryViewModel = ViewModelProvider(this, container.viewModelFactory)
             .get(LibraryViewModel::class.java)
         setContent {
             LeePeTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF2C1E18)) {
+                Surface(modifier = Modifier.fillMaxSize(), color = InkBackground) {
                     LibraryScreen(
                         viewModel = libraryViewModel,
                         settings = container.settings,

@@ -63,3 +63,13 @@ Las vistas de lectura excluyen audio. Una copia local registrada puede haber per
 - El menú superior conserva el librero 3D, las colecciones y las herramientas avanzadas. Cuaderno abre las notas existentes. El texto secundario de cada ficha procede de la colección o del formato.
 - En EPUB paginado, arrastra una hoja y retrocede sin soltarla para deshacer el giro. La vista previa depende de las páginas disponibles en Readium. La animación respeta los ajustes de Android.
 - El tamaño de letra va de 75 % a 250 %. La barra entre A− y A+ controla la letra y la cifra se actualiza al arrastrar. El libro se redistribuye al soltar. Avance del libro cambia la ubicación. En PDF paginado la lupa controla el zoom de la página entera.
+
+## Inicio y Cuaderno renovados (CA–CJ)
+
+En Inicio, el Hilo de lectura muestra el último apunte o cita del libro destacado si su ubicación está disponible. El texto del apunte se ve al abrir Inicio. Toca la tarjeta para volver al pasaje. Los libros sin avance no muestran una barra vacía.
+
+Toca el logo de Lee.pe para ver el menú general. En Biblioteca, una pulsación breve abre el libro y una prolongada muestra sus opciones. La cuadrícula usa todo el espacio disponible sin una franja de lectura fija.
+
+En Cuaderno, los apuntes se agrupan por libro. Toca el texto para expandirlo y acceder a Compartir o Escribiendo. El porcentaje corresponde a la ubicación global guardada y, si falta, se muestra la fecha. Herramientas de estudio reúne los filtros adicionales y la cita del día.
+
+Las fichas de EPUB utilizan el título y los autores locales de Readium cuando están disponibles. La presentación distingue los nombres de archivo de los títulos personalizados sin actualizar la base de datos. La búsqueda y la ordenación siguen usando los datos almacenados. Las portadas conservan su proporción original.
