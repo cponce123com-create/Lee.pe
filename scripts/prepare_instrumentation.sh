@@ -35,7 +35,7 @@ for delay in 0 cache 30 90 180; do
   fi
   if grep -q 'Received status code 429 from server' "$log"; then
     throttled=true
-    if grep -Eq 'repo[.]maven[.]apache[.]org/maven2/org/jetbrains/kotlin/kotlin-build-tools-(impl|compat)/.*Received status code 429' "$log"; then
+    if grep -Eq 'repo[.]maven[.]apache[.]org/maven2/org/jetbrains/kotlin/[^/]+/.*Received status code 429' "$log"; then
       resolution=(-PleeKotlinMirror=true)
     fi
   # Gradle can reuse negative plugin metadata between processes.

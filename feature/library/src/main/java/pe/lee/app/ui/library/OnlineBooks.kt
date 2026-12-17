@@ -28,11 +28,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import pe.lee.app.data.repository.SettingsRepository
+import pe.lee.app.data.repository.SettingsRepository.Store
 import pe.lee.feature.library.R
 
 @Composable
 internal fun OnlineBooks(editorial: Boolean, viewModel: LibraryViewModel, close: () -> Unit) {
     val scope = rememberCoroutineScope()
+    var followedOnly by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val prefs = remember { SettingsRepository(context) }
+    var authors by remember { mutableStateOf(prefs.getStringSet(Store.LIBRARY, "authors")) }
     var address by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<EditorialPage?>(null) }
@@ -88,9 +94,24 @@ internal fun OnlineBooks(editorial: Boolean, viewModel: LibraryViewModel, close:
                     if (failed) Text(stringResource(R.string.remote_error))
                 }
                 results?.let { data ->
-                    val filtered = filterCatalog(data.books, query)
+                    val filtered = filterCatalog(data.books, query).filter { !followedOnly || it.author in authors }
+                    if (editorial) {
+                        item {
+                            TextButton(onClick = { followedOnly = !followedOnly }) {
+                                Text(stringResource(if (followedOnly) R.string.lit_all else R.string.lit_only))
+                            }
+                        }
+                    }
                     filters(query, filtered.size, { query = it }, page, editorial, data.more, busy, ::load)
-                    items(filtered) { entry -> OnlineEntry(entry, busy, download) }
+                    items(filtered) { entry ->
+                        OnlineEntry(entry, busy, download)
+                        entry.author?.takeIf { it.isNotBlank() }?.let { name ->
+                            AuthorWatch(name, entry.url, name in authors) {
+                                authors = if (name in authors) authors - name else authors + name
+                                prefs.apply(Store.LIBRARY) { putStringSet("authors", authors) }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -143,3 +164,20 @@ private fun LazyListScope.filters(
 
 private fun loadBooks(editorial: Boolean, page: Int, url: String) =
     if (editorial) fetchEditorial(page) else EditorialPage(remoteFeed(url), false)
+
+@Composable
+private fun AuthorWatch(name: String, url: String, followed: Boolean, toggle: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { SettingsRepository(context) }
+    val key = "seen.$url"
+    var seen by remember(url) { mutableStateOf(prefs.contains(Store.LIBRARY, key)) }
+    TextButton(onClick = toggle) {
+        Text(stringResource(if (followed) R.string.lit_unfollow else R.string.lit_follow, name))
+    }
+    if (followed && !seen) {
+        TextButton(onClick = {
+            prefs.apply(Store.LIBRARY) { putBoolean(key, true) }
+            seen = true
+        }) { Text(stringResource(R.string.lit_new)) }
+    }
+}

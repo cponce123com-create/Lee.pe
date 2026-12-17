@@ -61,6 +61,8 @@ internal fun ReadingThread(viewModel: LibraryViewModel, book: LocalBook, open: (
             }.catch { emit(null) }
         }
         val latest by source.collectAsStateWithLifecycle(initialValue = null)
+        val chapter = remember(book.locator) { chapterName(book.locator) }
+        if (chapter != null) Text(chapter, style = MaterialTheme.typography.labelLarge)
         latest?.let { entry -> ThreadCard(entry) { open(book, entry.locatorJson) } }
     }
 }

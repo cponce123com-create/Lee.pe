@@ -1,0 +1,109 @@
+package pe.lee.app.ui.library
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import pe.lee.app.data.repository.SettingsRepository
+import pe.lee.app.data.repository.SettingsRepository.Store
+import pe.lee.feature.library.R
+
+internal fun wrapSelection(text: TextFieldValue, marker: String): TextFieldValue {
+    val start = text.selection.min
+    val end = text.selection.max
+    val selected = text.text.substring(start, end)
+    return TextFieldValue(
+        text.text.replaceRange(start, end, marker + selected + marker),
+        TextRange(start + marker.length, end + marker.length),
+    )
+}
+
+private fun Passage.source() = listOfNotNull(book.title, entry.selectedText, entry.noteText).joinToString("\n")
+
+@Composable
+internal fun Workshop(entries: List<Passage>) {
+    var open by remember { mutableStateOf(false) }
+    TextButton(onClick = { open = true }) { Text(stringResource(R.string.lit_lab)) }
+    if (!open) return
+    val context = LocalContext.current
+    val prefs = remember { SettingsRepository(context) }
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val active = entries.find { it.entry.id == selected }
+    DiscoveryPanel(R.string.lit_lab, { open = false }) {
+        if (active != null) {
+            Reflection(active, entries, prefs) { selected = null }
+        } else {
+            Column {
+                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.lit_find)) })
+                LazyColumn {
+                    items(entries) { passage ->
+                        val id = passage.entry.id
+                        val folder = prefs.getString(Store.LIBRARY, "shelf.$id").orEmpty()
+                        val label = folder + "\n" + passage.source()
+                        if (label.contains(query, true)) {
+                            TextButton(onClick = { selected = id }) { Text(label, maxLines = 4) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Reflection(active: Passage, entries: List<Passage>, prefs: SettingsRepository, back: () -> Unit) {
+    val id = active.entry.id
+    var folder by remember(id) { mutableStateOf(prefs.getString(Store.LIBRARY, "shelf.$id").orEmpty()) }
+    var body by remember(id) {
+        mutableStateOf(TextFieldValue(prefs.getString(Store.LIBRARY, "thought.$id").orEmpty()))
+    }
+    var links by remember(id) { mutableStateOf(prefs.getStringSet(Store.LIBRARY, "links.$id")) }
+    fun edit(value: TextFieldValue) {
+        body = value
+        prefs.apply(Store.LIBRARY) { putString("thought.$id", value.text) }
+    }
+    val others = remember(entries, active) { entries.filter { it.book.id != active.book.id } }
+    val sources = remember(others, links) { others.filter { it.entry.id in links } }
+    val title = stringResource(R.string.lit_review, active.book.title)
+    val draft = "# $title\n\n$folder\n\n${body.text}\n\n" + (listOf(active) + sources).joinToString("\n\n") { it.source() }
+    LazyColumn {
+        item {
+            TextButton(onClick = back) { Text(stringResource(R.string.lit_back)) }
+            Text(active.source())
+            OutlinedTextField(folder, {
+                folder = it
+                prefs.apply(Store.LIBRARY) { putString("shelf.$id", it) }
+            }, label = { Text(stringResource(R.string.lit_folder)) })
+            LazyRow {
+                items(listOf("**", "_", "`")) { mark -> TextButton(onClick = { edit(wrapSelection(body, mark)) }) { Text(mark) } }
+            }
+            OutlinedTextField(body, ::edit, label = { Text(stringResource(R.string.lit_text)) })
+            Text(title)
+            WritingHandoff(draft)
+            LazyRow {
+                items(listOf("md", "rtf", "pdf")) { format -> ExportDraft(format, draft) }
+            }
+            Text(stringResource(R.string.lit_link))
+        }
+        items(others) { other ->
+            val key = other.entry.id
+            TextButton(onClick = {
+                links = if (key in links) links - key else links + key
+                prefs.apply(Store.LIBRARY) { putStringSet("links.$id", links) }
+            }) { Text((if (key in links) "✓ " else "+ ") + other.source(), maxLines = 4) }
+        }
+    }
+}

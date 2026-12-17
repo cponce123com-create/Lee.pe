@@ -107,6 +107,8 @@ internal fun TimelineEntry(passage: Passage, open: () -> Unit) {
             TextButton(onClick = open, enabled = valid) {
                 Text(stringResource(if (valid) R.string.edition_return else R.string.notebook_lost))
             }
+            if (expanded && quote != null) FavoritePhrase(entry.id)
+            if (expanded && entry.kind == "BOOKMARK") BookmarkBadge(entry.id)
             if (expanded) PassageActions(passage)
         }
     }

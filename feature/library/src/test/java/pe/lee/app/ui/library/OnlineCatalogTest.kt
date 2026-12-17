@@ -24,7 +24,7 @@ class OnlineCatalogTest {
         val unknown = free.replace(":0", ":null").replace("A-1", "unknown")
         val result = editorialPage(page("$free,$paid,$unknown", 13), 1)
         assertTrue(result.more)
-        assertEquals(CatalogLink("Luz · Ana", "$EDITORIAL/obra/A-1", "A-1"), result.books.first())
+        assertEquals(CatalogLink("Luz · Ana", "$EDITORIAL/obra/A-1", "A-1", "Ana"), result.books.first())
         assertNull(result.books[1].freeEdition)
         assertNull(result.books[2].freeEdition)
         assertEquals("$EDITORIAL/api/epub/A-1", editionUrl("A-1", "epub"))

@@ -123,6 +123,7 @@ internal fun rememberLibraryScreenState(
                 book.id, bookUris[index], book.title, book.format, book.isFavorite, book.importedAt, book.lastOpenedAt,
                 book.readProgress, book.collectionId, offlineCopyUris[book.uri],
                 libraryState.bookCollectionNames[book.id].orEmpty(),
+                book.epubLocator,
             )
         }
     }

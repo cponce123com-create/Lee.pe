@@ -3,6 +3,8 @@
 
 package pe.lee.app.ui.library
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -43,8 +45,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -55,6 +59,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -73,9 +80,13 @@ private class ReadingActions(val saving: String?, val dispatch: (LocalBook, Libr
     fun open(book: LocalBook) = dispatch(book, LibraryBookAction.OPEN)
 }
 
-private fun resumeBook(recent: List<LocalBook>): LocalBook? {
-    val reading = recent.firstOrNull { it.lastOpenedAt != null && it.readProgress < 1f }
-    return reading ?: recent.firstOrNull { it.lastOpenedAt == null } ?: recent.firstOrNull()
+internal fun homeSelection(books: List<LocalBook>): List<LocalBook> {
+    val newest = compareByDescending<LocalBook> { it.lastOpenedAt ?: it.importedAt }
+    val current = books.asSequence().filter { it.lastOpenedAt != null && it.readProgress < 1f }.minWithOrNull(newest)
+        ?: books.asSequence().filter { it.lastOpenedAt == null }.minWithOrNull(newest)
+        ?: books.minWithOrNull(newest) ?: return emptyList()
+    val rest = recentItems(books) { if (it.id == current.id) null else it.lastOpenedAt ?: it.importedAt }
+    return listOf(current) + rest.take(3)
 }
 
 @Composable
@@ -97,10 +108,19 @@ internal fun LibraryEdition(
     thread: @Composable (LocalBook) -> Unit = {},
 ) {
     val recent by produceState(emptyList<LocalBook>(), books) {
-        value = withContext(Dispatchers.Default) { books.sortedByDescending { it.lastOpenedAt ?: it.importedAt } }
+        value = withContext(Dispatchers.Default) { homeSelection(books) }
     }
-    val current = remember(recent) { resumeBook(recent) }
-    val actions = ReadingActions(saving, action)
+    val current = recent.firstOrNull()
+    var opening by remember { mutableStateOf<LocalBook?>(null) }
+    val haptic = LocalHapticFeedback.current
+    val actions = ReadingActions(saving) { book, type ->
+        if (type != LibraryBookAction.OPEN) {
+            action(book, type)
+        } else if (opening == null) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            opening = book
+        }
+    }
     EditionBars(page)
     MaterialTheme(colorScheme = editionPalette(page)) {
         Surface(Modifier.fillMaxSize()) {
@@ -126,6 +146,20 @@ internal fun LibraryEdition(
                         page == Edition.HOME -> InkHome(current, recent, actions, select, thread)
                         page == Edition.PAPER -> PaperGrid(catalog, actions, sort, sortBy, select)
                         else -> MistList(catalog, actions, select)
+                    }
+                    opening?.let { target ->
+                        val progress = remember(target) { Animatable(0f) }
+                        LaunchedEffect(target) {
+                            progress.animateTo(1f, tween(145))
+                            opening = null
+                            action(target, LibraryBookAction.OPEN)
+                        }
+                        val cover = Modifier.align(Alignment.Center).width(160.dp).graphicsLayer {
+                            scaleX = 1f + progress.value
+                            scaleY = scaleX
+                            rotationY = -60f * progress.value
+                        }
+                        Jacket(target, cover, actions, interactive = false)
                     }
                 }
                 EditionNavigation(page, select, notebook)
@@ -266,18 +300,25 @@ private fun PaperGrid(
             }
         }
         if (books.isEmpty()) Text(stringResource(R.string.edition_empty))
+        var limit by remember(books) { mutableIntStateOf(60) }
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(books, key = { it.id }) { book ->
+            items(books.subList(0, minOf(limit, books.size)), key = { it.id }) { book ->
                 BookActions(
                     book = book,
                     savingBookUri = actions.saving,
                     trigger = { showActions -> GridBook(book, actions, showActions) },
                     onAction = { actions.dispatch(book, it) },
                 )
+            }
+            if (limit < books.size) {
+                item {
+                    LaunchedEffect(limit) { limit += 60 }
+                    CircularProgressIndicator()
+                }
             }
         }
     }

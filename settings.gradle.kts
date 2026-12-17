@@ -16,8 +16,7 @@ dependencyResolutionManagement {
                 name = "KotlinToolsCentralMirror"
                 url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
                 content {
-                    includeModule("org.jetbrains.kotlin", "kotlin-build-tools-compat")
-                    includeModule("org.jetbrains.kotlin", "kotlin-build-tools-impl")
+                    includeGroup("org.jetbrains.kotlin")
                 }
             }
         }

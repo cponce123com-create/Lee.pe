@@ -217,6 +217,10 @@ internal fun LibraryCatalog(
     val mixedShelfHeight = minOf(naturalCabinetHeight / 1.5f / MIXED_CABINET_ASPECT, availableCabinetHeight)
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(Edition.HOME) }
+    var memories by rememberSaveable { mutableStateOf(false) }
+    val visibleLibrary = remember(books, bookshelfLayout.hiddenBookIds) { books.filterNot { it.id in bookshelfLayout.hiddenBookIds } }
+    RecordFinishes(visibleLibrary)
+    if (memories) ReadingMemories(viewModel, visibleLibrary, openPassage) { memories = false }
     val onNotebook = {
         query.value = ""
         searchExpanded = false
@@ -231,6 +235,7 @@ internal fun LibraryCatalog(
             onScan = onScan,
             onNotebook = onNotebook,
             onDiscover = { discovery = true },
+            onMemory = { memories = true },
             onStats = onStats,
             onBackup = onBackup,
             onDuplicates = { showDuplicates = true },
@@ -258,7 +263,7 @@ internal fun LibraryCatalog(
     }
     if (page != Edition.CLASSIC) {
         val hidden = bookshelfLayout.hiddenBookIds
-        val available = remember(books, hidden) { books.filterNot { it.id in hidden } }
+        val available = visibleLibrary
         val displayed = remember(orderedBooks, hidden) { orderedBooks.filterNot { it.id in hidden } }
         LibraryEdition(
             page = page,

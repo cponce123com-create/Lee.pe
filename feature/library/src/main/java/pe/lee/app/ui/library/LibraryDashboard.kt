@@ -56,6 +56,7 @@ internal fun LibraryDashboardHeader(
     onScan: () -> Unit,
     onNotebook: () -> Unit,
     onDiscover: () -> Unit,
+    onMemory: () -> Unit,
     onStats: () -> Unit,
     onBackup: () -> Unit,
     onDuplicates: () -> Unit,
@@ -87,6 +88,13 @@ internal fun LibraryDashboardHeader(
                 )
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.lit_memory)) },
+                    onClick = {
+                        menuExpanded = false
+                        onMemory()
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(if (classic) R.string.edition_home else R.string.edition_classic)) },
                     onClick = {
