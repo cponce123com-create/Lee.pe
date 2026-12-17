@@ -49,6 +49,8 @@ internal fun words(es: String, en: String) = if (LocalConfiguration.current.loca
 @Composable
 internal fun Studio(card: QuoteCard, close: () -> Unit) {
     BackHandler(onBack = close)
+    val context = LocalContext.current
+    var bank by remember { mutableStateOf(Bank(installedGroups(context), packFile(context).isFile)) }
     val changes = remember { Changes(card) }
     var d by remember { mutableStateOf(changes.current) }
     val change: (Design) -> Unit = { d = changes.add(it) }
@@ -63,23 +65,23 @@ internal fun Studio(card: QuoteCard, close: () -> Unit) {
                 item { TextButton(onClick = { d = changes.move(1) }) { Text(words("Rehacer", "Redo")) } }
                 item { TextButton(onClick = { change(changes.original) }) { Text(words("Restaurar", "Reset")) } }
             }
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Proof(d, change) }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Proof(d, bank, change) }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Gallery(d, change)
-                Suggestions(d, change)
+                Gallery(d, bank, change) { bank = Bank(installedGroups(context), packFile(context).isFile) }
+                Suggestions(d, bank, change)
                 Typography(d, change)
-                SavePoster(d, change)
+                SavePoster(d, bank, change)
             }
         }
     }
 }
 
 @Composable
-private fun Proof(d: Design, change: (Design) -> Unit) {
+private fun Proof(d: Design, bank: Bank, change: (Design) -> Unit) {
     val context = LocalContext.current
     val latest by rememberUpdatedState(d)
     var proof by remember { mutableStateOf<Pair<Bitmap, Boolean>?>(null) }
-    LaunchedEffect(d) {
+    LaunchedEffect(d, bank) {
         proof = withContext(Dispatchers.Default) {
             val bitmap = Bitmap.createBitmap(540, (540 / d.ratio).toInt(), Bitmap.Config.ARGB_8888)
             bitmap to runCatching { Poster(context).draw(bitmap, d) }.getOrDefault(false)
