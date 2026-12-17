@@ -20,7 +20,10 @@ import android.text.style.ForegroundColorSpan
 import pe.lee.feature.sharecard.R
 
 internal class Poster(private val context: Context) {
-    private val logo by lazy { BitmapFactory.decodeResource(context.resources, R.drawable.leepe_brand_logo) }
+    private val logo by lazy {
+        val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+        BitmapFactory.decodeResource(context.resources, R.drawable.leepe_brand_logo, opts)
+    }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun draw(target: Bitmap, d: Design, zoom: Float = 1f): Boolean {
@@ -58,10 +61,10 @@ internal class Poster(private val context: Context) {
         val h = minOf(49f, height * .068f)
         val font = textPaint(color, 1, true).apply { textSize = h * .66f }
         val icon = if (d.brand == 2) 0f else h + 10
-        val width = icon + if (d.brand == 1) 0f else font.measureText("Lee.pe")
+        val width = icon + if (d.brand == 1) 0f else font.measureText(d.signature)
         val x = listOf(64f, (1080 - width) / 2, 1016 - width)[d.position]
         if (icon > 0) canvas.drawBitmap(logo, null, RectF(x, y - h / 2, x + h, y + h / 2), paint)
-        if (d.brand != 1) canvas.drawText("Lee.pe", x + icon, y + h * .23f, font)
+        if (d.brand != 1) canvas.drawText(d.signature, x + icon, y + h * .23f, font)
     }
 }
 
