@@ -110,13 +110,15 @@ internal fun CoverPanel(bitmap: Bitmap, fraction: Float) {
             }.background(if (index == 1) Color(0xFFA79676) else Color(0xFFF6ECD5), shape),
         )
     }
-    Box(Modifier.fillMaxSize().graphicsLayer {
-        transformOrigin = TransformOrigin(0f, .5f)
-        cameraDistance = size.width * 4f
-        rotationY = -leafAngle(fraction, 0)
-        alpha = frontOpacity(-rotationY)
-        shadowElevation = 8.dp.toPx() * fraction
-    }.clip(shape)) {
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            transformOrigin = TransformOrigin(0f, .5f)
+            cameraDistance = size.width * 4f
+            rotationY = -leafAngle(fraction, 0)
+            alpha = frontOpacity(-rotationY)
+            shadowElevation = 8.dp.toPx() * fraction
+        }.clip(shape),
+    ) {
         Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = fraction }.background(light))
     }
