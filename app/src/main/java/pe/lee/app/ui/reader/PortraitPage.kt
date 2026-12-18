@@ -16,7 +16,7 @@ private const val PAGE_RATIO = .75f
 // Large windows and split screen can override the activity orientation.
 @Composable
 internal fun PortraitPage(content: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF141616)), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         val pageWidth = if (maxWidth > maxHeight) maxHeight * PAGE_RATIO else maxWidth
         Box(Modifier.width(pageWidth).fillMaxHeight()) { content() }
     }

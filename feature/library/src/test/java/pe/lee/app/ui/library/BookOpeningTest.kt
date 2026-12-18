@@ -10,6 +10,15 @@ class BookOpeningTest {
     private val cover = Rect(20f, 40f, 120f, 190f)
 
     @Test
+    fun sourceMatchesTheDisplayedImageWithoutLetterboxing() {
+        assertEquals(Rect(20f, 90f, 120f, 140f), fittedCover(cover, 2f))
+        assertEquals(Rect(32.5f, 40f, 107.5f, 190f), fittedCover(cover, .5f))
+        assertEquals(Rect.Zero, fittedCover(cover, Float.NaN))
+        assertEquals(Rect.Zero, fittedCover(Rect.Zero, 1f))
+        assertTrue(!CoverSource().available)
+    }
+
+    @Test
     fun startsAtVisibleCoverAndKeepsSpineNearCenter() {
         assertEquals(OpeningPose(.5f, -140f, -305f, 0f, 0f), openingPose(cover, frame, 200f, 0f))
         val end = openingPose(cover, frame, 200f, 1f)

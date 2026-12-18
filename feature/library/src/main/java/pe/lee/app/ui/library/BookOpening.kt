@@ -74,8 +74,7 @@ internal fun OpeningBook(book: LocalBook, source: CoverSource?, open: () -> Unit
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress.value * .42f }.background(Color.Black))
         if (bounds.overlaps(frame)) {
             val ratio = bitmap.width.toFloat() / bitmap.height
-            val sourceWidth = minOf(bounds.width, bounds.height * ratio)
-            val fitted = Rect(bounds.center.x - sourceWidth / 2, bounds.top, bounds.center.x + sourceWidth / 2, bounds.bottom)
+            val fitted = fittedCover(bounds, ratio)
             val sheet = Modifier.fillMaxWidth(.82f).aspectRatio(ratio)
             Box(
                 sheet.graphicsLayer {
@@ -98,7 +97,7 @@ internal fun OpeningBook(book: LocalBook, source: CoverSource?, open: () -> Unit
 internal fun CoverPanel(bitmap: Bitmap, fraction: Float) {
     val shape = RoundedCornerShape(4.dp)
     val light = Brush.horizontalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x22FFFFFF)))
-    val depth = fraction * 5f
+    val depth = fraction * 2f
     repeat(3) { index ->
         Box(
             Modifier.fillMaxSize().graphicsLayer {
@@ -107,7 +106,7 @@ internal fun CoverPanel(bitmap: Bitmap, fraction: Float) {
                 rotationY = -leafAngle(fraction, 2 - index)
                 translationX = (depth * (3 - index)).dp.toPx()
                 alpha = fraction
-            }.background(if (index == 1) Color(0xFFA79676) else Color(0xFFF6ECD5), shape),
+            }.background(if (index == 1) Color(0xFFC8B899) else Color(0xFFF6ECD5), shape),
         )
     }
     Box(

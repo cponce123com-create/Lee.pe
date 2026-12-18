@@ -33,3 +33,16 @@ internal fun frontOpacity(degrees: Float): Float {
     val remaining = 90f - degrees
     return (remaining / 6f).coerceIn(0f, 1f)
 }
+
+internal fun fittedCover(bounds: Rect, ratio: Float): Rect {
+    if (!ratio.isFinite() || ratio <= 0f || bounds.isEmpty) return Rect.Zero
+    val width = minOf(bounds.width, bounds.height * ratio)
+    val height = minOf(bounds.height, bounds.width / ratio)
+    val center = bounds.center
+    return Rect(
+        center.x - width / 2,
+        center.y - height / 2,
+        center.x + width / 2,
+        center.y + height / 2,
+    )
+}
