@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
@@ -37,12 +38,21 @@ internal fun BookSurface(paper: Int, edges: Boolean, progress: Float, rtl: Boole
     Canvas(Modifier.fillMaxSize()) {
         if (paper != 0) grain(paper)
         if (edges) {
+            gutter(rtl)
             val read = (progress.coerceIn(0f, 1f) * 6).roundToInt()
             val left = if (rtl) 6 - read else read
             repeat(left) { edge(it * density, 1f) }
             repeat(6 - left) { edge(size.width - it * density, -1f) }
         }
     }
+}
+
+private fun DrawScope.gutter(rtl: Boolean) {
+    val spine = if (rtl) size.width else 0f
+    val span = minOf(22f * density, size.width * .08f) * if (rtl) -1 else 1
+    if (span == 0f) return
+    val shades = listOf(Color(0x30000000), Color(0x0D000000), Color.Transparent)
+    drawRect(Brush.horizontalGradient(shades, startX = spine, endX = spine + span))
 }
 
 private fun DrawScope.edge(x: Float, side: Float) {

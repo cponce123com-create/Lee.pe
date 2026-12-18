@@ -98,6 +98,18 @@ internal fun OpeningBook(book: LocalBook, source: CoverSource?, open: () -> Unit
 internal fun CoverPanel(bitmap: Bitmap, fraction: Float) {
     val shape = RoundedCornerShape(4.dp)
     val light = Brush.horizontalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x22FFFFFF)))
+    val depth = fraction * 5f
+    repeat(3) { index ->
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                transformOrigin = TransformOrigin(0f, .5f)
+                cameraDistance = size.width * 4f
+                rotationY = -leafAngle(fraction, 2 - index)
+                translationX = (depth * (3 - index)).dp.toPx()
+                alpha = fraction
+            }.background(if (index == 1) Color(0xFFA79676) else Color(0xFFF6ECD5), shape),
+        )
+    }
     Box(Modifier.fillMaxSize().graphicsLayer {
         transformOrigin = TransformOrigin(0f, .5f)
         cameraDistance = size.width * 4f

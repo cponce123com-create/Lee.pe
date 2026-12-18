@@ -25,4 +25,5 @@ for name in covers mixed library quote-papyrus quote-night quote-sunset editoria
     rm -f "$preview"
   fi
 done
+adb pull /sdcard/Pictures/LeepeUiPreview/ build/device-diagnostics/frames >/dev/null 2>&1 || true
 exit "$status"
