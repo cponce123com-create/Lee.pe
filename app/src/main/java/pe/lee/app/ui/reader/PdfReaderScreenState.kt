@@ -16,6 +16,7 @@ internal class PdfReaderScreenState(uri: Uri, settings: SettingsRepository) {
     )
     val pageIndex = mutableIntStateOf(0)
     val sliderPage = mutableFloatStateOf(0f)
+    val renderedIndex = mutableIntStateOf(-1)
     val bitmap = mutableStateOf<Bitmap?>(null)
 
     // Zoom and rotation are per book, so a rotation of the device (or reopening

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -148,7 +149,7 @@ private object PdfThumbnailCache {
  * built-in icon. Never show the thumbnail as if it came from a third-party API.
  */
 @Composable
-internal fun LocalPdfCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = Modifier) {
+internal fun LocalPdfCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = Modifier, ready: (Bitmap?) -> Unit = {}) {
     val sourceUri = offlineCopyUri ?: originalUri
     val context = androidx.compose.ui.platform.LocalContext.current
     val bitmap by key(sourceUri) {
@@ -159,6 +160,7 @@ internal fun LocalPdfCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Mod
             }
         }
     }
+    SideEffect { ready(bitmap) }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (bitmap == null) {
             Icon(

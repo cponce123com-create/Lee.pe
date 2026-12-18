@@ -54,9 +54,11 @@
             android:exported="false" />
         <activity
             android:name=".ui.reader.PdfReaderActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".ui.reader.ReaderActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".MainActivity"

@@ -74,7 +74,7 @@ internal fun rememberEpubPageTurnFrame(
                         false
                     }
                     if (accepted && !confirmed) return@launch
-                    if (confirmed && turn.style.curls && turn.preview == null) {
+                    if (confirmed && turn.style.curls) {
                         turn.preview = pageView?.let { capturePage(it) }?.takeIf { it.hasVisibleContent() }
                     }
                     turn.phase.value = if (accepted) PageTurnPhase.COMPLETING else PageTurnPhase.CANCELLING
@@ -174,9 +174,10 @@ internal fun rememberEpubPageTurnFrame(
 
     val current = frame.value
     LaunchedEffect(current, pageView, reversePreview) {
-        if (current != null && current.style.curls && pageView != null) {
-            withFrameNanos { }
-            if (current.phase.value == PageTurnPhase.DRAGGING) {
+        if (current != null && pageView != null) {
+            repeat(2) {
+                withFrameNanos { }
+                if (current.phase.value != PageTurnPhase.DRAGGING || current.preview != null) return@LaunchedEffect
                 current.preview = captureCurlPreview(pageView, current.isForward != reversePreview, paper)
             }
         }

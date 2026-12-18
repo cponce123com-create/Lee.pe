@@ -306,7 +306,7 @@ internal fun EpubReaderSessionEffects(
             val factory = EpubNavigatorFactory(opened)
             activity.supportFragmentManager.fragmentFactory = factory.createFragmentFactory(
                 initialLocator = initialLocator,
-                initialPreferences = session.epubPreferences.value,
+                initialPreferences = singlePage(session.epubPreferences.value),
                 configuration = EpubNavigatorFragment.Configuration(
                     selectionActionModeCallback = selectionActionCallback,
                 ),

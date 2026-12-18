@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -150,7 +151,7 @@ internal object EpubCoverCache {
 }
 
 @Composable
-fun LocalEpubCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = Modifier) {
+fun LocalEpubCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = Modifier, ready: (Bitmap?) -> Unit = {}) {
     val sourceUri = offlineCopyUri ?: originalUri
     val context = androidx.compose.ui.platform.LocalContext.current
     val cover by key(sourceUri) {
@@ -161,6 +162,7 @@ fun LocalEpubCover(originalUri: Uri, offlineCopyUri: Uri?, modifier: Modifier = 
             value = EpubCoverCache.get(context.applicationContext, sourceUri)
         }
     }
+    SideEffect { ready(cover) }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         if (cover == null) {
             Icon(

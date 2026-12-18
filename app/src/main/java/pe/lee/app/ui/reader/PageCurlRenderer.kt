@@ -39,7 +39,14 @@ internal fun EpubPageTurnOverlay(frame: EpubPageTurnFrame, modifier: Modifier = 
                     val offset = size.width * p * if (frame.isForward) -1f else 1f
                     pageBounds.set(offset, 0f, offset + size.width, size.height)
                     drawIntoCanvas {
-                        if (frame.phase.value != PageTurnPhase.COMPLETING) it.nativeCanvas.drawColor(frame.paperColor)
+                        if (frame.phase.value != PageTurnPhase.COMPLETING) {
+                            it.nativeCanvas.drawColor(frame.paperColor)
+                            frame.preview?.let { next ->
+                                val shift = if (frame.isForward) size.width else -size.width
+                                val destination = RectF(pageBounds).apply { offset(shift, 0f) }
+                                it.nativeCanvas.drawBitmap(next, null, destination, bitmapPaint)
+                            }
+                        }
                         it.nativeCanvas.drawBitmap(frame.bitmap, null, pageBounds, bitmapPaint)
                     }
                     return@onDrawBehind
@@ -56,9 +63,9 @@ internal fun EpubPageTurnOverlay(frame: EpubPageTurnFrame, modifier: Modifier = 
                     }
                     val strength = sin(PI.toFloat() * p).coerceIn(0f, 1f)
                     shadowPaint.alpha = (strength * 76).toInt()
-                    val fold = size.width * (1f - p * 1.10f)
+                    val fold = foldShadow(size.width, p, frame.isForward)
                     native.save()
-                    native.translate(if (frame.isForward) fold else size.width - fold, 0f)
+                    native.translate(fold, 0f)
                     native.scale(size.width * .25f * if (frame.isForward) 1f else -1f, 1f)
                     native.drawRect(0f, 0f, 1f, size.height, shadowPaint)
                     native.restore()
@@ -90,9 +97,11 @@ internal class FoldedPage {
                 canvas.restoreToCount(saved)
             }
         }
+        paper.shader = null
         paper.color = frame.paperColor
         paper.alpha = if (preview == null) 145 else 76
         canvas.drawPath(path, paper)
+        shadeFold(canvas, path, paper, frame)
     }
 }
 

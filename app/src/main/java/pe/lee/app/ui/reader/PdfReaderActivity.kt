@@ -101,6 +101,7 @@ internal fun PdfReaderScreen(
     var errorMessageRes by screenState.errorMessageRes
     var readerControlsVisible by screenState.readerControlsVisible
     var selectionMode by screenState.selectionMode
+    val history = remember(uri) { PreviousPage<android.graphics.Bitmap>() }
     val renderMutex = remember { Mutex() }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -194,6 +195,7 @@ internal fun PdfReaderScreen(
     LaunchedEffect(handle, pageIndex, pageCount, continuousScroll) {
         val current = handle ?: return@LaunchedEffect
         if (continuousScroll) {
+            history.clear()
             bitmap = null
             rendering = false
             return@LaunchedEffect
@@ -202,7 +204,7 @@ internal fun PdfReaderScreen(
         rendering = true
         try {
             val requestedIndex = pageIndex
-            val rendered = renderMutex.withLock {
+            val rendered = history.take(requestedIndex) ?: renderMutex.withLock {
                 withContext(Dispatchers.IO) {
                     val page = current.renderer.openPage(requestedIndex)
                     try {
@@ -214,6 +216,11 @@ internal fun PdfReaderScreen(
                 }
             }
             if (requestedIndex == pageIndex) {
+                bitmap?.let { previous ->
+                    val budget = pdfPixelBudget(context.applicationContext)
+                    history.save(screenState.renderedIndex.intValue, previous, previous.byteCount.toLong(), budget)
+                }
+                screenState.renderedIndex.intValue = requestedIndex
                 bitmap = rendered
                 checkpoints.offer(requestedIndex)
             }
@@ -445,17 +452,19 @@ class PdfReaderActivity : ComponentActivity() {
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "Documento PDF"
         setContent {
             pe.lee.app.ui.theme.LeePeTheme {
-                PdfReaderScreen(
-                    uri = uri,
-                    documentUri = documentUri,
-                    takeLocator = { intent.getStringExtra(NOTEBOOK_LOCATOR).also { intent.removeExtra(NOTEBOOK_LOCATOR) } },
-                    title = title,
-                    viewModel = readerViewModel,
-                    settings = container.settings,
-                    onReadingVisibilityChange = visibility::setReadable,
-                    onRetry = { recreate() },
-                    onBack = { finish() },
-                )
+                PortraitPage {
+                    PdfReaderScreen(
+                        uri = uri,
+                        documentUri = documentUri,
+                        takeLocator = { intent.getStringExtra(NOTEBOOK_LOCATOR).also { intent.removeExtra(NOTEBOOK_LOCATOR) } },
+                        title = title,
+                        viewModel = readerViewModel,
+                        settings = container.settings,
+                        onReadingVisibilityChange = visibility::setReadable,
+                        onRetry = { recreate() },
+                        onBack = { finish() },
+                    )
+                }
             }
         }
     }
