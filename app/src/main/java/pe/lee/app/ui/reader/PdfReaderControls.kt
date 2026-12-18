@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -129,7 +130,7 @@ internal fun PdfReaderBottomControls(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.pdf_continuous_scroll), color = Color.White, fontSize = 14.sp)
                     if (Build.VERSION.SDK_INT >= 35 && !continuousScroll) {
                         TextButton(onClick = onSelectionModeToggle) {
@@ -147,20 +148,23 @@ internal fun PdfReaderBottomControls(
             }
             if (pageCount > 1) {
                 Text(stringResource(R.string.reader_progress_label), color = Color.White)
+                val pageLabel = stringResource(R.string.access_pdf_page, sliderPage.roundToInt() + 1, pageCount)
                 Slider(
                     value = sliderPage,
                     onValueChange = onSliderChange,
                     onValueChangeFinished = onSliderFinished,
                     valueRange = 0f..(pageCount - 1).toFloat(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = pageLabel },
                 )
             }
-            if (continuousScroll) {
+            if (continuousScroll || (!selectionMode && zoomScale < PDF_LARGE_ZOOM)) {
+                val label = if (zoomScale < PDF_LARGE_ZOOM) R.string.access_pdf_large else R.string.pdf_enlarge_page
                 TextButton(onClick = {
-                    onContinuousScrollChange(false)
-                    if (zoomScale <= 1f) onZoomIn()
-                }) { Text(stringResource(R.string.pdf_enlarge_page), color = Color.White) }
-            } else {
+                    if (continuousScroll) onContinuousScrollChange(false)
+                    onZoomChange(accessiblePdfZoom(zoomScale))
+                }) { Text(stringResource(label), color = Color.White) }
+            }
+            if (!continuousScroll) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
@@ -169,12 +173,17 @@ internal fun PdfReaderBottomControls(
                     IconButton(onClick = onZoomOut, enabled = zoomScale > 1f) {
                         Icon(Icons.Default.ZoomOut, contentDescription = stringResource(R.string.pdf_zoom_out), tint = Color.White)
                     }
+                    val magnification = stringResource(R.string.access_pdf_zoom)
+                    val percent = stringResource(R.string.access_zoom_value, (zoomScale * 100).roundToInt())
                     val zoomLabel = stringResource(R.string.pdf_zoom_reset, (zoomScale * 100).roundToInt())
                     Slider(
                         value = zoomScale,
                         onValueChange = onZoomChange,
                         valueRange = 1f..3f,
-                        modifier = Modifier.weight(1f).semantics { contentDescription = zoomLabel },
+                        modifier = Modifier.weight(1f).semantics {
+                            contentDescription = magnification
+                            stateDescription = percent
+                        },
                     )
                     TextButton(onClick = onZoomReset, modifier = Modifier.semantics { contentDescription = zoomLabel }) {
                         Text("${(zoomScale * 100).roundToInt()}%", color = Color.White)
