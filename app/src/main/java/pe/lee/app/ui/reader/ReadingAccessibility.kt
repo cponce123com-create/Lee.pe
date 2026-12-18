@@ -26,3 +26,8 @@ internal fun pageTurnDuration(style: PageTurnStyle, progress: Float, usualMillis
 } else {
     usualMillis
 }
+
+internal const val PDF_LARGE_ZOOM = 1.75f
+private const val PDF_MAX_ZOOM = 3f
+
+internal fun accessiblePdfZoom(current: Float) = current.coerceIn(PDF_LARGE_ZOOM, PDF_MAX_ZOOM)

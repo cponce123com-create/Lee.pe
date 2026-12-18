@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -35,6 +36,7 @@ internal fun ReaderSizeButtons(preferences: EpubPreferences, apply: (EpubPrefere
         apply(preferences.copy(fontSize = (next * 100).roundToInt() / 100.0, publisherStyles = false))
     }
     val current = stringResource(R.string.reader_font_size, (size * 100).roundToInt())
+    val scaleLabel = stringResource(R.string.access_text_scale)
     val large = size >= LARGE_READER_SIZE
     val label = stringResource(if (large) R.string.reader_default_size else R.string.reader_large_size)
     Column(Modifier.fillMaxWidth()) {
@@ -53,7 +55,10 @@ internal fun ReaderSizeButtons(preferences: EpubPreferences, apply: (EpubPrefere
                 onValueChange = { size = it },
                 onValueChangeFinished = { change(size) },
                 valueRange = MIN_READER_SIZE..MAX_READER_SIZE,
-                modifier = Modifier.weight(1f).semantics { contentDescription = current },
+                modifier = Modifier.weight(1f).semantics {
+                    contentDescription = scaleLabel
+                    stateDescription = current
+                },
             )
             SizeAction("A+", stringResource(R.string.reader_larger), size < MAX_READER_SIZE, ink) {
                 change(adjustedTextSize(size, true))
@@ -67,7 +72,7 @@ private fun SizeAction(text: String, label: String, enabled: Boolean, ink: Color
     TextButton(
         onClick = click,
         enabled = enabled,
-        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = label },
+        modifier = Modifier.sizeIn(minWidth = 56.dp, minHeight = 56.dp).semantics { contentDescription = label },
     ) {
         Text(text, color = if (enabled) ink else ink.copy(alpha = .5f), fontSize = 18.sp)
     }

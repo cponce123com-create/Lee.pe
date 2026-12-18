@@ -1,0 +1,10 @@
+<resources>
+    <string name="access_reduce_motion">Reduce page turn motion</string>
+    <string name="access_light">High contrast · Black on white</string>
+    <string name="access_dark">High contrast · White on black</string>
+    <string name="access_pdf_large">Enlarge to 175 %</string>
+    <string name="access_pdf_zoom">PDF magnification</string>
+    <string name="access_text_scale">Text size</string>
+    <string name="access_zoom_value">%1$d%%</string>
+    <string name="access_pdf_page">Page %1$d of %2$d</string>
+</resources>

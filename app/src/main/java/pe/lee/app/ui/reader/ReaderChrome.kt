@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -267,6 +267,7 @@ internal fun ReaderChrome(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         val simple = reflowable && tools.enabled(Tool.SIMPLE)
+        val target = if (simple) 56.dp else 48.dp
         val left = reflowable && tools.enabled(Tool.LEFT)
         // Compact toolbar: the original seven actions could not fit on narrow phones.
         // Keep frequent actions visible and put everything else in an accessible menu.
@@ -277,11 +278,11 @@ internal fun ReaderChrome(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .heightIn(min = if (simple) 64.dp else 54.dp)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.size(target)) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.reader_back),
@@ -303,7 +304,7 @@ internal fun ReaderChrome(
                         modifier = Modifier.semantics { contentDescription = toolsLabel },
                     ) { Text("Aa", color = Color.White, fontSize = 21.sp) }
                 }
-                IconButton(onClick = onToggleTts) {
+                IconButton(onClick = onToggleTts, modifier = Modifier.size(target)) {
                     Icon(
                         Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = when {
@@ -315,7 +316,7 @@ internal fun ReaderChrome(
                     )
                 }
                 Box {
-                    IconButton(onClick = { showActionsMenu = true }) {
+                    IconButton(onClick = { showActionsMenu = true }, modifier = Modifier.size(target)) {
                         Icon(
                             Icons.Default.MoreVert,
                             contentDescription = stringResource(R.string.reader_more_options),

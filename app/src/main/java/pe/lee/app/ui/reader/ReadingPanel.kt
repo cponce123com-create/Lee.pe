@@ -54,6 +54,7 @@ internal fun ReadingPanel(
                 Text(stringResource(R.string.tools_title), style = MaterialTheme.typography.titleLarge)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     ProfileButtons(tools, settings, book, prefs, apply)
+                    ToolToggle(R.string.access_reduce_motion, tools, Tool.REDUCE_MOTION)
                     ToolToggle(R.string.tools_simple, tools, Tool.SIMPLE)
                     ToolToggle(R.string.tools_guide, tools, Tool.GUIDE)
                     if (tools.enabled(Tool.GUIDE)) {
@@ -95,9 +96,17 @@ private fun ProfileButtons(
         val saved = settings.getString(Store.LIBRARY, key)
         mutableStateOf(saved?.let { runCatching { serializer.deserialize(it) }.getOrNull() })
     }
-    val original = remember(key) { previous ?: prefs }
+    val original = previous ?: prefs
     fun save() {
-        if (previous == null) settings.apply(Store.LIBRARY) { putString(key, serializer.serialize(original)) }
+        if (previous == null) {
+            val simple = tools[Tool.SIMPLE]
+            val guide = tools[Tool.GUIDE]
+            settings.apply(Store.LIBRARY) {
+                putString(key, serializer.serialize(original))
+                putInt("$key:simple", simple)
+                putInt("$key:guide", guide)
+            }
+        }
         previous = original
     }
     Button(
@@ -116,13 +125,21 @@ private fun ProfileButtons(
         },
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) { Text(stringResource(R.string.tools_dyslexia)) }
-    TextButton(onClick = {
-        tools.toggle(Tool.SIMPLE, false)
-        tools.toggle(Tool.GUIDE, false)
+    TextButton(enabled = previous != null, onClick = {
+        tools[Tool.SIMPLE] = settings.getInt(Store.LIBRARY, "$key:simple", 0)
+        tools[Tool.GUIDE] = settings.getInt(Store.LIBRARY, "$key:guide", 0)
         previous = null
         apply(original)
-        settings.apply(Store.LIBRARY) { remove(key) }
+        settings.apply(Store.LIBRARY) {
+            remove(key)
+            remove("$key:simple")
+            remove("$key:guide")
+        }
     }) { Text(stringResource(R.string.tools_restore)) }
+    ContrastOptions(prefs) {
+        save()
+        apply(it)
+    }
     val label = stringResource(R.string.tools_spacing)
     var spacing by remember(prefs.letterSpacing) { mutableIntStateOf(spacingLevel(prefs)) }
     Text(label)

@@ -88,7 +88,8 @@ internal fun EpubReaderScreen(
         val saved = settings.getString(SettingsRepository.Store.LIBRARY, PAGE_TURN_STYLE_KEY)
         mutableStateOf(savedTurnStyle(saved))
     }
-    val pageAnimationsAllowed = rememberPageAnimationsAllowed(context.contentResolver)
+    val tools = remember(uri) { ReadingTools(settings, uri.toString()) }
+    val pageAnimationsAllowed = rememberPageAnimationsAllowed(context.contentResolver) && !tools.enabled(Tool.REDUCE_MOTION)
     val effectivePageTurnStyle = if (pageAnimationsAllowed) pageTurnStyle else PageTurnStyle.NONE
     val pageTurnController = remember { EpubPageTurnController() }
     val coroutineScope = rememberCoroutineScope()
@@ -96,7 +97,6 @@ internal fun EpubReaderScreen(
         ActivityResultContracts.RequestPermission(),
     ) { }
 
-    val tools = remember(uri) { ReadingTools(settings) }
     val session = remember(uri) { EpubReaderSessionState(uri, settings) }
     // Back hides the reading chrome first; a second back leaves the book.
     BackHandler(enabled = session.chromeVisible.value) {
