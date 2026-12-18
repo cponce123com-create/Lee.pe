@@ -36,6 +36,8 @@ internal fun paperProfile(prefs: EpubPreferences, index: Int) = prefs.copy(
     publisherStyles = false,
 )
 
+internal fun singlePage(prefs: EpubPreferences) = prefs.copy(columnCount = ColumnCount.ONE)
+
 internal fun spreadProfile(prefs: EpubPreferences, enabled: Boolean, landscape: Boolean): EpubPreferences = when {
     !enabled || prefs.scroll == true -> prefs
     landscape -> prefs.copy(columnCount = ColumnCount.TWO)
@@ -50,10 +52,6 @@ internal fun ExperienceOptions(tools: ReadingTools, prefs: EpubPreferences, appl
         ToolRange(stringResource(R.string.tools_level), tools, Tool.LEVEL)
     }
     CycleOption(R.string.tools_paper, papers, paperIndex(prefs)) { apply(paperProfile(prefs, it)) }
-    ToggleLine(stringResource(R.string.tools_spread), tools.enabled(Tool.SPREAD)) { enabled ->
-        tools.toggle(Tool.SPREAD, enabled)
-        apply(prefs.copy(scroll = if (enabled) false else prefs.scroll, columnCount = ColumnCount.ONE))
-    }
     ToolToggle(R.string.tools_estimate, tools, Tool.ESTIMATE)
     ToolToggle(R.string.tools_edges, tools, Tool.EDGES)
     ToolToggle(R.string.tools_immersive, tools, Tool.IMMERSIVE)

@@ -445,17 +445,19 @@ class PdfReaderActivity : ComponentActivity() {
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "Documento PDF"
         setContent {
             pe.lee.app.ui.theme.LeePeTheme {
-                PdfReaderScreen(
-                    uri = uri,
-                    documentUri = documentUri,
-                    takeLocator = { intent.getStringExtra(NOTEBOOK_LOCATOR).also { intent.removeExtra(NOTEBOOK_LOCATOR) } },
-                    title = title,
-                    viewModel = readerViewModel,
-                    settings = container.settings,
-                    onReadingVisibilityChange = visibility::setReadable,
-                    onRetry = { recreate() },
-                    onBack = { finish() },
-                )
+                PortraitPage {
+                    PdfReaderScreen(
+                        uri = uri,
+                        documentUri = documentUri,
+                        takeLocator = { intent.getStringExtra(NOTEBOOK_LOCATOR).also { intent.removeExtra(NOTEBOOK_LOCATOR) } },
+                        title = title,
+                        viewModel = readerViewModel,
+                        settings = container.settings,
+                        onReadingVisibilityChange = visibility::setReadable,
+                        onRetry = { recreate() },
+                        onBack = { finish() },
+                    )
+                }
             }
         }
     }

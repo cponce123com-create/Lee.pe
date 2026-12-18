@@ -1,7 +1,6 @@
 package pe.lee.app.ui.reader
 
 import android.Manifest
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -139,8 +137,7 @@ internal fun EpubReaderScreen(
     val publicationLayout = publication?.metadata?.layout
     val reflowable = publicationLayout != Layout.FIXED && publicationLayout != Layout.SCROLLED
     val left = reflowable && tools.enabled(Tool.LEFT)
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val displayPreferences = spreadProfile(epubPreferences, reflowable && tools.enabled(Tool.SPREAD), landscape)
+    val displayPreferences = singlePage(epubPreferences)
     LaunchedEffect(navigator, displayPreferences, loading) {
         if (!loading) navigator?.submitPreferences(displayPreferences)
     }
@@ -561,16 +558,18 @@ class ReaderActivity : FragmentActivity() {
 
         setContent {
             LeePeTheme {
-                EpubReaderScreen(
-                    uri = uri,
-                    title = title,
-                    viewModel = readerViewModel,
-                    settings = container.settings,
-                    openPublication = { openReaderEpub(this@ReaderActivity, uri, offlineCopyUri) },
-                    onReadingVisibilityChange = visibility::setReadable,
-                    onRetry = { recreate() },
-                    onBack = { finish() },
-                )
+                PortraitPage {
+                    EpubReaderScreen(
+                        uri = uri,
+                        title = title,
+                        viewModel = readerViewModel,
+                        settings = container.settings,
+                        openPublication = { openReaderEpub(this@ReaderActivity, uri, offlineCopyUri) },
+                        onReadingVisibilityChange = visibility::setReadable,
+                        onRetry = { recreate() },
+                        onBack = { finish() },
+                    )
+                }
             }
         }
     }
