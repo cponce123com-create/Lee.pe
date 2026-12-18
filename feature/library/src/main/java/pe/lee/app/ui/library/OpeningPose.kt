@@ -13,7 +13,7 @@ internal fun openingPose(source: Rect?, frame: Rect, width: Float, progress: Flo
     val scale = if (start != null && width > 0f) start.width / width else .8f
     val dx = center.x - frame.center.x
     val dy = center.y - frame.center.y
-    val spine = width * .46f
+    val spine = width * .10f
     return OpeningPose(
         scale = scale + (1f - scale) * t,
         x = dx * (1f - t) + spine * t,
@@ -24,8 +24,8 @@ internal fun openingPose(source: Rect?, frame: Rect, width: Float, progress: Flo
 }
 
 internal fun leafAngle(progress: Float, index: Int): Float {
-    val sweep = progress.coerceIn(0f, 1f) * 158f
-    val delay = index * 17f
+    val sweep = progress.coerceIn(0f, 1f) * 42f
+    val delay = index * 4f
     return (sweep - delay).coerceAtLeast(0f)
 }
 

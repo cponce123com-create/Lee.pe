@@ -2,8 +2,10 @@
 
 package pe.lee.app.ui.library
 
+import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,6 +27,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -32,25 +35,35 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun JacketImage(book: LocalBook) {
+internal fun JacketImage(book: LocalBook, ready: (Bitmap?) -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (book.format) {
-            "EPUB" -> LocalEpubCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize())
-            "PDF" -> LocalPdfCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize())
+            "EPUB" -> LocalEpubCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize(), ready)
+            "PDF" -> LocalPdfCover(book.uri, book.offlineCopyUri, Modifier.fillMaxSize(), ready)
             else -> Text(book.title, Modifier.padding(6.dp), color = Color.White, fontFamily = FontFamily.Serif, maxLines = 3)
         }
     }
 }
 
+internal class CoverSource {
+    var image: Bitmap? = null
+    var bounds = Rect.Zero
+    val available get() = image?.isRecycled == false && bounds.width > 0f && bounds.height > 0f
+}
+
 @Composable
-internal fun OpeningBook(book: LocalBook, bounds: Rect?, open: () -> Unit) {
-    val source = remember(book) { bounds }
+internal fun OpeningBook(book: LocalBook, source: CoverSource?, open: () -> Unit) {
+    val bitmap = remember(book) { source?.image }
+    val bounds = remember(book) { source?.bounds ?: Rect.Zero }
     val progress = remember(book) { Animatable(0f) }
     var frame by remember(book) { mutableStateOf(Rect.Zero) }
     LaunchedEffect(book) {
-        progress.animateTo(1f, tween(420))
+        if (bitmap != null && !bitmap.isRecycled && bounds.width > 0f) {
+            progress.animateTo(1f, tween(340))
+        }
         open()
     }
+    if (bitmap == null || bitmap.isRecycled) return
     Box(
         Modifier.fillMaxSize().onGloballyPositioned {
             val origin = it.positionInRoot()
@@ -58,12 +71,15 @@ internal fun OpeningBook(book: LocalBook, bounds: Rect?, open: () -> Unit) {
         },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress.value * .38f }.background(Color.Black))
-        if (frame.width > 0f) {
-            val sheet = Modifier.fillMaxWidth(.46f).aspectRatio(.68f)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress.value * .42f }.background(Color.Black))
+        if (bounds.overlaps(frame)) {
+            val ratio = bitmap.width.toFloat() / bitmap.height
+            val sourceWidth = minOf(bounds.width, bounds.height * ratio)
+            val fitted = Rect(bounds.center.x - sourceWidth / 2, bounds.top, bounds.center.x + sourceWidth / 2, bounds.bottom)
+            val sheet = Modifier.fillMaxWidth(.82f).aspectRatio(ratio)
             Box(
                 sheet.graphicsLayer {
-                    val pose = openingPose(source, frame, size.width, progress.value)
+                    val pose = openingPose(fitted, frame, size.width, progress.value)
                     scaleX = pose.scale
                     scaleY = pose.scale
                     translationX = pose.x
@@ -72,34 +88,24 @@ internal fun OpeningBook(book: LocalBook, bounds: Rect?, open: () -> Unit) {
                     shadowElevation = pose.shadow.dp.toPx()
                 },
             ) {
-                PaperLeaves(progress)
-                Box(
-                    Modifier.fillMaxSize().graphicsLayer {
-                        val degrees = leafAngle(progress.value, 0)
-                        transformOrigin = TransformOrigin(0f, .5f)
-                        cameraDistance = size.width * 5f
-                        rotationY = -degrees
-                        alpha = frontOpacity(degrees)
-                    }.clip(RoundedCornerShape(5.dp)).background(Color(0xFF414B49)),
-                ) { JacketImage(book) }
+                CoverPanel(bitmap, progress.value)
             }
         }
     }
 }
 
 @Composable
-private fun PaperLeaves(progress: Animatable<Float, *>) {
-    val paper = Brush.horizontalGradient(listOf(Color(0xFFAD9778), Color(0xFFFFF9EA), Color(0xFFEADDC6)))
-    Box(Modifier.fillMaxSize().background(paper))
-    repeat(3) { index ->
-        Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                val degrees = leafAngle(progress.value, index)
-                transformOrigin = TransformOrigin(0f, .5f)
-                cameraDistance = size.width * 5f
-                rotationY = -degrees
-                shadowElevation = 3.dp.toPx()
-            }.background(paper),
-        )
+internal fun CoverPanel(bitmap: Bitmap, fraction: Float) {
+    val shape = RoundedCornerShape(4.dp)
+    val light = Brush.horizontalGradient(listOf(Color(0x66000000), Color.Transparent, Color(0x22FFFFFF)))
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        transformOrigin = TransformOrigin(0f, .5f)
+        cameraDistance = size.width * 4f
+        rotationY = -leafAngle(fraction, 0)
+        alpha = frontOpacity(-rotationY)
+        shadowElevation = 8.dp.toPx() * fraction
+    }.clip(shape)) {
+        Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = fraction }.background(light))
     }
 }

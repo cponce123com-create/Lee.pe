@@ -79,7 +79,7 @@ import pe.lee.feature.library.R
 
 private class ReadingActions(
     val saving: String?,
-    val covers: MutableMap<LocalBook, Rect>,
+    val covers: MutableMap<LocalBook, CoverSource>,
     val dispatch: (LocalBook, LibraryBookAction) -> Unit,
 ) {
     fun open(book: LocalBook) = dispatch(book, LibraryBookAction.OPEN)
@@ -118,13 +118,13 @@ internal fun LibraryEdition(
     val current = recent.firstOrNull()
     var opening by remember { mutableStateOf<LocalBook?>(null) }
     val haptic = LocalHapticFeedback.current
-    val covers = remember { mutableMapOf<LocalBook, Rect>() }
+    val covers = remember { mutableMapOf<LocalBook, CoverSource>() }
     val actions = ReadingActions(saving, covers) { book, type ->
         if (type != LibraryBookAction.OPEN) {
             action(book, type)
         } else if (opening == null) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            opening = book
+            if (covers[book]?.available == true) opening = book else action(book, type)
         }
     }
     EditionBars(page)
@@ -171,17 +171,19 @@ private fun Jacket(book: LocalBook, modifier: Modifier, actions: ReadingActions,
     val shape = RoundedCornerShape(6.dp)
     val cover = modifier.aspectRatio(.68f).shadow(5.dp, shape).clip(shape).background(Color(0xFF414B49))
     val tap = if (interactive) Modifier.semantics { contentDescription = book.title }.clickable { actions.open(book) } else Modifier
+    val source = remember(book) { CoverSource() }
     DisposableEffect(book, actions.covers) {
         onDispose { actions.covers.remove(book) }
     }
     Box(
         cover.then(tap).onGloballyPositioned {
             val origin = it.positionInRoot()
-            actions.covers[book] = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
+            actions.covers[book] = source
+            source.bounds = Rect(origin.x, origin.y, origin.x + it.size.width, origin.y + it.size.height)
         },
         contentAlignment = Alignment.Center,
     ) {
-        JacketImage(book)
+        JacketImage(book) { source.image = it }
     }
 }
 

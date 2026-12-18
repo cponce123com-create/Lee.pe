@@ -10,17 +10,17 @@ class BookOpeningTest {
     private val cover = Rect(20f, 40f, 120f, 190f)
 
     @Test
-    fun startsAtVisibleCoverAndFinishesWithSpaceForBothPages() {
+    fun startsAtVisibleCoverAndKeepsSpineNearCenter() {
         assertEquals(OpeningPose(.5f, -140f, -305f, 0f, 0f), openingPose(cover, frame, 200f, 0f))
         val end = openingPose(cover, frame, 200f, 1f)
         assertEquals(1f, end.scale, .001f)
-        assertEquals(92f, end.x, .001f)
+        assertEquals(20f, end.x, .001f)
         assertEquals(0f, end.y, .001f)
         assertEquals(1f, end.opacity, .001f)
         assertEquals(12f, end.shadow, .001f)
         val middle = openingPose(cover, frame, 200f, .5f)
         assertEquals(.75f, middle.scale, .001f)
-        assertEquals(-24f, middle.x, .001f)
+        assertEquals(-60f, middle.x, .001f)
     }
 
     @Test
@@ -34,8 +34,8 @@ class BookOpeningTest {
     @Test
     fun pagesFollowTheSpineWithoutMirroringCoverText() {
         assertEquals(0f, leafAngle(.1f, 2), .001f)
-        assertEquals(158f, leafAngle(1f, 0), .001f)
-        assertEquals(124f, leafAngle(1f, 2), .001f)
+        assertEquals(42f, leafAngle(1f, 0), .001f)
+        assertEquals(34f, leafAngle(1f, 2), .001f)
         assertEquals(1f, frontOpacity(60f), .001f)
         assertEquals(.5f, frontOpacity(87f), .001f)
         assertEquals(0f, frontOpacity(100f), .001f)
