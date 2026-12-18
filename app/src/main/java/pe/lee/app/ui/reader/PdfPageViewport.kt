@@ -128,7 +128,7 @@ internal fun ColumnScope.PdfPageViewport(
             } else {
                 Modifier.fillMaxSize()
             }
-            bitmap?.let { pageBitmap ->
+            bitmap?.takeIf { state.renderedIndex.intValue == pageIndex }?.let { pageBitmap ->
                 Image(
                     bitmap = pageBitmap.asImageBitmap(),
                     contentDescription = stringResource(
