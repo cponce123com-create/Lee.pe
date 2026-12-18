@@ -11,6 +11,19 @@ class PageCurlGeometryTest {
     private val back = BooleanArray(count)
 
     @Test
+    fun shadowFollowsTheFoldAndMirrorsInBothDirections() {
+        var previous = Float.MAX_VALUE
+        repeat(101) { step ->
+            val p = step / 100f
+            val edge = foldShadow(400f, p, true)
+            assertTrue(edge < previous)
+            assertEquals(400f, edge + foldShadow(400f, p, false), .001f)
+            assertTrue(curlRadius(400f, p) > 0f)
+            previous = edge
+        }
+    }
+
+    @Test
     fun sheetIsFlatAtRestAndLeavesViewportAtCompletion() {
         fillPageCurlMesh(vertices, back, 400f, 720f, 0f, true)
         assertEquals(0f, vertices.first(), .01f)

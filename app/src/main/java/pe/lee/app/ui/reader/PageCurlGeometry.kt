@@ -6,17 +6,17 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal const val PAGE_CURL_COLUMNS = 28
-internal const val PAGE_CURL_ROWS = 4
+internal const val PAGE_CURL_COLUMNS = 40
+internal const val PAGE_CURL_ROWS = 8
 
 /** Maps the page onto a flat surface, a cylindrical bend and the returning tail. */
 internal fun fillPageCurlMesh(vertices: FloatArray, back: BooleanArray, width: Float, height: Float, progress: Float, forward: Boolean) {
     val p = progress.coerceIn(0f, 1f)
-    val radius = width * (.07f + .05f * sin(PI.toFloat() * p))
-    val retreat = width * ((p - .75f).coerceAtLeast(0f) * 2f)
+    val radius = curlRadius(width, p)
+    val retreat = curlRetreat(width, p)
     for (row in 0..PAGE_CURL_ROWS) {
         val v = row.toFloat() / PAGE_CURL_ROWS
-        val fold = width * (1f - p * (1.03f + .16f * v))
+        val fold = foldPosition(width, p, v)
         for (column in 0..PAGE_CURL_COLUMNS) {
             val u = column.toFloat() / PAGE_CURL_COLUMNS
             val x = width * if (forward) u else 1f - u
@@ -54,4 +54,15 @@ internal fun reversePageMesh(vertices: FloatArray, back: BooleanArray, reverse: 
             reverse[target * 2 + 1] = vertices[edge * 2 + 1]
         }
     }
+}
+
+internal fun curlRadius(width: Float, p: Float) = width * (.055f + .055f * sin(PI.toFloat() * p))
+
+internal fun curlRetreat(width: Float, p: Float) = width * ((p - .75f).coerceAtLeast(0f) * 2f)
+
+internal fun foldPosition(width: Float, p: Float, row: Float) = width * (1f - p * (1.03f + .16f * row))
+
+internal fun foldShadow(width: Float, p: Float, forward: Boolean): Float {
+    val edge = foldPosition(width, p, .5f) + curlRadius(width, p) - curlRetreat(width, p)
+    return if (forward) edge else width - edge
 }
