@@ -103,6 +103,14 @@ internal fun LibraryDashboardHeader(
                     },
                 )
                 DropdownMenuItem(
+                    text = { Text(stringResource(R.string.leepe_privacy_policy)) },
+                    onClick = {
+                        menuExpanded = false
+                        val policy = android.net.Uri.parse(context.getString(R.string.leepe_privacy_url))
+                        context.openExternal(Intent(Intent.ACTION_VIEW, policy))
+                    },
+                )
+                DropdownMenuItem(
                     text = { Text(stringResource(R.string.discover_shelf)) },
                     onClick = {
                         menuExpanded = false

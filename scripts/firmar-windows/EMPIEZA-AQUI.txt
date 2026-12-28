@@ -1,0 +1,10 @@
+Lee.pe 0.5.1 (17) para Google Play · Actualización de privacidad
+
+1. En la misma cuenta de Windows con la que firmaste la versión 16, extrae todo el ZIP a una carpeta nueva.
+2. Ejecuta Firmar-Leepe.cmd. Utiliza el motor local incluido sin instalar Java.
+3. Introduce la contraseña de tu clave de subida. No aparecerá mientras escribes.
+4. Tras verificar el certificado, escribe FIRMAR y pulsa Intro.
+5. Adjunta únicamente Leepe-0.5.1-17-Play.aab para continuar la configuración.
+
+El asistente comprueba la integridad del paquete y el certificado de la versión anterior. Lee la clave existente en %USERPROFILE%\.leepe-signing\upload.p12. Nunca crea ni sustituye tu clave.
+Si el archivo no existe, recupera la copia privada que usaste para la versión 16. No envíes la clave ni la contraseña.
