@@ -12,10 +12,11 @@ fun LibraryScreen(
     settings: SettingsRepository,
     backupRepository: LocalBackupRepository,
     onOpenBook: (uri: Uri, format: String, title: String, offlineCopyUri: Uri?, locator: String?) -> Unit,
+    onCreateAudiobook: (uri: Uri, format: String, title: String, offlineCopyUri: Uri?) -> Unit,
 ) {
     val state = rememberLibraryScreenState(viewModel, settings, backupRepository)
     LibraryShelfTheme {
         LibraryScreenDialogs(state)
-        LibraryScreenCatalog(state, onOpenBook)
+        LibraryScreenCatalog(state, onOpenBook) { book -> onCreateAudiobook(book.uri, book.format, book.title, book.offlineCopyUri) }
     }
 }

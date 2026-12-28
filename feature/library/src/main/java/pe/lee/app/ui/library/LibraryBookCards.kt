@@ -62,6 +62,7 @@ internal enum class LibraryBookAction {
     SAVE_OFFLINE_COPY,
     REMOVE_OFFLINE_COPY,
     EXPORT_ANNOTATIONS,
+    CREATE_AUDIOBOOK,
     TOGGLE_FAVORITE,
     EDIT_TITLE,
     ORGANIZE,
@@ -391,6 +392,15 @@ internal fun BookActions(
                     )
                 },
             )
+            if (book.format != "Audio") {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.book_create_audiobook)) },
+                    onClick = {
+                        expanded = false
+                        onAction(LibraryBookAction.CREATE_AUDIOBOOK)
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.book_export_annotations)) },
                 onClick = {

@@ -337,6 +337,12 @@ private fun PlacementMenu(
                     )
                 },
             )
+            if (book.format != "Audio") {
+                DropdownMenuItem(text = { Text(stringResource(R.string.book_create_audiobook)) }, onClick = {
+                    expanded = false
+                    onBookAction(LibraryBookAction.CREATE_AUDIOBOOK)
+                })
+            }
             DropdownMenuItem(text = { Text(stringResource(R.string.book_export_annotations)) }, onClick = {
                 expanded = false
                 onBookAction(LibraryBookAction.EXPORT_ANNOTATIONS)

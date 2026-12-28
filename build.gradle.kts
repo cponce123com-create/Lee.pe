@@ -22,6 +22,7 @@ dependencies {
     kover(project(":core:domain"))
     kover(project(":core:ui"))
     kover(project(":data"))
+    kover(project(":feature:audiobook"))
     kover(project(":feature:library"))
     kover(project(":feature:notes"))
     kover(project(":feature:sharecard"))

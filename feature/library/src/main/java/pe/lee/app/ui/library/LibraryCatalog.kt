@@ -103,6 +103,7 @@ internal fun LibraryCatalog(
     onStats: () -> Unit,
     onBackup: () -> Unit,
     onOpen: (LocalBook) -> Unit,
+    onCreateAudiobook: (LocalBook) -> Unit,
     onOfflineBooksChanged: () -> Unit,
     onExportAnnotationsFile: (String) -> Unit,
 ) {
@@ -122,6 +123,7 @@ internal fun LibraryCatalog(
     fun handleBookAction(book: LocalBook, action: LibraryBookAction) {
         when (action) {
             LibraryBookAction.OPEN -> onOpen(book)
+            LibraryBookAction.CREATE_AUDIOBOOK -> onCreateAudiobook(book)
             LibraryBookAction.REMOVE -> pendingRemoval.value = book
             LibraryBookAction.REMOVE_OFFLINE_COPY -> pendingOfflineCopyRemoval.value = book
             LibraryBookAction.SAVE_OFFLINE_COPY -> {

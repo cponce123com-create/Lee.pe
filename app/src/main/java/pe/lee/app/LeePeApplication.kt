@@ -1,6 +1,7 @@
 package pe.lee.app
 
 import android.app.Application
+import android.net.Uri
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
@@ -8,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import pe.lee.app.data.local.BookEntity
 import pe.lee.app.data.local.LeeDatabase
 import pe.lee.app.data.repository.AnnotationRepository
 import pe.lee.app.data.repository.BookRepository
@@ -16,9 +18,12 @@ import pe.lee.app.data.repository.ReadingStatsRepository
 import pe.lee.app.data.repository.SettingsRepository
 import pe.lee.app.ui.audio.PlaybackCoordinator
 import pe.lee.app.ui.library.releaseLibraryCovers
+import pe.lee.feature.audiobook.AudiobookHost
 import pe.lee.feature.sharecard.data.QuoteCardCacheCleaner
 
-class LeePeApplication : Application() {
+class LeePeApplication :
+    Application(),
+    AudiobookHost {
     internal val playback = PlaybackCoordinator()
     private val readerProgressScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     internal val readerProgress = ReaderProgressQueue(readerProgressScope)
@@ -57,6 +62,10 @@ class LeePeApplication : Application() {
 
     private val startupScope = CoroutineScope(SupervisorJob())
     val container: AppContainer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { AppContainer(this) }
+
+    override suspend fun addAudiobook(uri: Uri, title: String) = container.books.insertBooks(
+        listOf(BookEntity(uri = uri.toString(), title = title, format = "Audio", importedAt = System.currentTimeMillis())),
+    )
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)

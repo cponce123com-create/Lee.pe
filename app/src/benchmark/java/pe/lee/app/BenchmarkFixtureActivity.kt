@@ -19,14 +19,18 @@ class BenchmarkFixtureActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Synchronous setup is outside all measured blocks; finish only after durable writes.
         runBlocking(Dispatchers.IO) {
-            check(SettingsRepository(this@BenchmarkFixtureActivity).update(SettingsRepository.Store.LIBRARY) {
-                putBoolean("raven.welcome", true)
-            })
+            check(
+                SettingsRepository(this@BenchmarkFixtureActivity).update(SettingsRepository.Store.LIBRARY) {
+                    putBoolean("raven.welcome", true)
+                },
+            )
             val directory = File(filesDir, "bundled_books").apply { mkdirs() }
             val books = (0 until 60).map { index ->
                 val file = File(directory, "benchmark-$index.epub")
-                if (!file.exists()) assets.open("el-tesoro-de-los-incas.epub").use { input ->
-                    file.outputStream().use { output -> input.copyTo(output) }
+                if (!file.exists()) {
+                    assets.open("el-tesoro-de-los-incas.epub").use { input ->
+                        file.outputStream().use { output -> input.copyTo(output) }
+                    }
                 }
                 BookEntity(
                     id = "benchmark-$index",
@@ -38,9 +42,11 @@ class BenchmarkFixtureActivity : Activity() {
             }
             intent.getStringExtra("pageTurnStyle")?.let { requested ->
                 val style = PageTurnStyle.valueOf(requested)
-                check(SettingsRepository(this@BenchmarkFixtureActivity).update(SettingsRepository.Store.LIBRARY) {
-                    putString(PAGE_TURN_STYLE_KEY, style.name)
-                })
+                check(
+                    SettingsRepository(this@BenchmarkFixtureActivity).update(SettingsRepository.Store.LIBRARY) {
+                        putString(PAGE_TURN_STYLE_KEY, style.name)
+                    },
+                )
             }
             LeeDatabase.get(this@BenchmarkFixtureActivity).bookDao().insertAll(books)
         }

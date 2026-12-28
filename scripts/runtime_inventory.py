@@ -6,6 +6,10 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
+# Official release files without a POM. License checked in the project's repository.
+REVIEWED = {("com.k2fsa", "sherpa-onnx"): ["Apache License, Version 2.0"]}
+
+
 def declared_licenses(cache, group, name, version, seen=()):
     coords = (group, name, version)
     if coords in seen or len(seen) >= 12:
@@ -41,7 +45,7 @@ def inventory(rows, cache):
         item = dict(type="library", group=group, name=name, version=version, purl=purl)
         item["bom-ref"] = ref
         item["hashes"] = [{"alg": "SHA-256", "content": digest.hexdigest()}]
-        labels = declared_licenses(cache, group, name, version)
+        labels = REVIEWED.get((group, name)) or declared_licenses(cache, group, name, version)
         if labels:
             item["licenses"] = [{"license": {"name": label}} for label in labels]
         components[ref] = item
