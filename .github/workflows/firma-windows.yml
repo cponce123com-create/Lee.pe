@@ -22,6 +22,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          architecture: x64
       - name: Descargar la compilación original y comprobar su integridad
         shell: bash
         env:
@@ -38,18 +39,50 @@ jobs:
           javac -encoding UTF-8 --release 17 FirmaLeepe.java
           jar --create --file FirmaLeepe.jar --main-class FirmaLeepe FirmaLeepe.class
           rm FirmaLeepe.class
-      - name: Comprobar el inicio en Windows sin crear claves ni firmar
-        shell: cmd
-        working-directory: entrega
+      - name: Preparar un motor Java 21 portable de 64 bits
+        shell: pwsh
         run: |
-          call Firmar-en-Windows.cmd --verificar
+          $ErrorActionPreference = 'Stop'
+          & "$env:JAVA_HOME\bin\jlink.exe" --add-modules java.base,jdk.jartool,jdk.crypto.ec,jdk.crypto.mscapi,jdk.charsets --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output entrega/motor
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el motor" }
+          foreach ($path in @("bin/java.exe","bin/keytool.exe","bin/jarsigner.exe","legal/java.base/LICENSE","lib/modules")) {
+            if (!(Test-Path "entrega/motor/$path")) { throw "Falta $path" }
+          }
+          Copy-Item "$env:JAVA_HOME/release" entrega/ORIGEN-JAVA.txt
+          Add-Content entrega/ORIGEN-JAVA.txt "Eclipse Temurin 21 x64. Motor reducido mediante jlink."
+          Add-Content entrega/ORIGEN-JAVA.txt "Fuentes y compilaciones https://github.com/adoptium/temurin21-binaries/releases"
+          Add-Content entrega/ORIGEN-JAVA.txt "https://github.com/adoptium/jdk21u"
+          Rename-Item entrega/Firmar-en-Windows.cmd Firmar-Leepe.cmd
+          New-Item -ItemType Directory -Path "prueba portable" | Out-Null
+          Copy-Item entrega/* "prueba portable/" -Recurse
+          & "$env:JAVA_HOME\bin\javac.exe" --release 17 -encoding UTF-8 -cp "entrega/FirmaLeepe.jar" -d "prueba portable" scripts/firmar-windows/ProbarFirma.java
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo compilar la comprobación" }
+      - name: Iniciar el asistente y comprobar la firma real con una clave efímera fuera del ZIP
+        shell: cmd
+        working-directory: prueba portable
+        run: |
+          set "JAVA_HOME=C:\java-no-disponible"
+          set "PATH=%SystemRoot%\System32;%SystemRoot%"
+          call Firmar-Leepe.cmd --verificar
           if errorlevel 1 exit /b 1
-          if exist *.p12 exit /b 1
-          if exist *-Play.aab exit /b 1
+          type nul > prueba-aislada
+          motor\bin\java.exe "-Duser.home=%CD%\perfil-de-prueba" -cp ".;FirmaLeepe.jar" ProbarFirma
+          if errorlevel 1 exit /b 1
+          motor\bin\jarsigner.exe -verify "Leepe-0.5.0-16-Play.aab"
+          if errorlevel 1 exit /b 1
+          if exist "perfil-de-prueba\.leepe-signing\upload.p12" exit /b 1
+      - name: Comprobar que el ZIP solo lleva el AAB original sin claves
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = Get-ChildItem -Path entrega -Recurse -File -Force
+          if ($files | Where-Object { $_.Name -match '\.(p12|jks|keystore|pfx|key)$|^ProbarFirma|Play\.aab$' }) { throw "Archivo inesperado" }
+          if (($files | Where-Object { $_.Extension -eq '.aab' } | Measure-Object).Count -ne 1) { throw "Número incorrecto de AAB" }
+          if ((Get-FileHash entrega/Leepe-sin-firmar.aab).Hash -ne '9dcd00cfd3373e070ea3617cab27cd95b7ff4e0d945e67a9b82d6354d8fe6699') { throw "El AAB ha cambiado" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Leepe-0.5.0-Windows
+          name: Leepe-0.5.0-Portable-Windows-x64
           path: entrega/
           if-no-files-found: error
-          compression-level: 0
+          compression-level: 6
           retention-days: 30

@@ -1,26 +1,36 @@
 @echo off
-setlocal
+setlocal EnableExtensions DisableDelayedExpansion
+title Lee.pe - Firma local para Google Play
 pushd "%~dp0" || exit /b 1
-set "JAVA_EXE="
-if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" set "JAVA_EXE=%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe"
-if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
-for /d %%D in ("%ProgramFiles%\Eclipse Adoptium\jdk-21*" "%ProgramFiles%\Microsoft\jdk-21*" "%ProgramFiles%\Java\jdk-21*") do if exist "%%~fD\bin\java.exe" set "JAVA_EXE=%%~fD\bin\java.exe"
-if not defined JAVA_EXE set "JAVA_EXE=java.exe"
+set "JAVA_HOME=%CD%\motor"
+set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+set "PATH=%JAVA_HOME%\bin;%SystemRoot%\System32;%SystemRoot%"
+set "JAVA_TOOL_OPTIONS="
+set "_JAVA_OPTIONS="
+set "JDK_JAVA_OPTIONS="
+set "CLASSPATH="
+set "RES=1"
+if not exist "%JAVA_EXE%" goto incompleto
+if not exist "%JAVA_HOME%\bin\keytool.exe" goto incompleto
+if not exist "FirmaLeepe.jar" goto incompleto
+if not exist "Leepe-sin-firmar.aab" goto incompleto
+echo Lee.pe - Asistente portable para Windows x64
+echo Motor local incluido. No hace falta instalar Java.
 if /i "%~1"=="--verificar" goto verificar
-"%JAVA_EXE%" -version >nul 2>&1
-if errorlevel 1 (
- echo Instala JDK 21 para Windows. Consulta EMPIEZA-AQUI.txt.
- echo Cierra esta ventana y vuelve a abrir el asistente despues de instalarlo.
- goto fin
-)
 "%JAVA_EXE%" -jar "FirmaLeepe.jar"
-if errorlevel 1 echo Si Java no puede iniciar, comprueba que tienes instalado JDK 21.
-:fin
-popd
-pause
-exit /b
+set "RES=%ERRORLEVEL%"
+if not "%RES%"=="0" echo Revisa el aviso anterior. Se requiere Windows de 64 bits.
+goto fin
 :verificar
 "%JAVA_EXE%" -jar "FirmaLeepe.jar" --verificar
 set "RES=%ERRORLEVEL%"
+goto fin
+:incompleto
+echo No se encontraron todos los archivos. Usa Extraer todo en el ZIP nuevo.
+echo Abre la carpeta extraida y ejecuta Firmar-Leepe.cmd desde alli.
+:fin
 popd
+if /i "%~1"=="--verificar" exit /b %RES%
+echo.
+pause
 exit /b %RES%
