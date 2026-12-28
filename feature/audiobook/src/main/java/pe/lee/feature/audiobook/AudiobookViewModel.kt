@@ -9,6 +9,7 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +17,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import pe.lee.core.domain.audiobook.NarrationScript
+import pe.lee.core.domain.audiobook.DifficultWord
+import pe.lee.core.domain.audiobook.Pronunciation
 
 /** Implemented by the application, which owns the library. */
 interface AudiobookHost {
@@ -26,6 +28,7 @@ interface AudiobookHost {
 internal data class AudiobookUiState(
     val book: ProjectBook? = null,
     val choices: ProjectChoices? = null,
+    val words: List<DifficultWord> = emptyList(),
     val reading: Float? = null,
     val voicesReady: Boolean = false,
     val downloading: Float? = null,
@@ -40,8 +43,9 @@ internal class AudiobookViewModel(application: Application) : AndroidViewModel(a
     private val ui = MutableStateFlow(AudiobookUiState(voicesReady = VoicePack.isReady(application)))
     val state: StateFlow<AudiobookUiState> = ui.asStateFlow()
     private var project: AudiobookProject? = null
-    private var sample: Job? = null
     private var work: Job? = null
+    private var search: Job? = null
+    val preview = VoicePreview(application, viewModelScope, ui)
     val projectId: String? get() = project?.id
 
     fun open(source: AudiobookProject, uri: Uri?, title: String, pdf: Boolean) {
@@ -59,12 +63,23 @@ internal class AudiobookViewModel(application: Application) : AndroidViewModel(a
                 book.chapters.indices.filter { book.chapters[it].isNarrative }.ifEmpty { book.chapters.indices }.toSet(),
             )
             ui.update { it.copy(book = book, choices = choices, reading = null, finished = source.result.exists()) }
+            findWords(book, choices)
         }
     }
 
     fun choose(choices: ProjectChoices) {
-        stopSample()
+        preview.stop()
+        ui.value.book?.let { findWords(it, choices) }
         ui.update { it.copy(choices = choices, finished = false, savedUri = null) }
+    }
+
+    private fun findWords(book: ProjectBook, choices: ProjectChoices) {
+        search?.cancel()
+        search = viewModelScope.launch(Dispatchers.Default) {
+            val words = Pronunciation.difficultWords(choices.selected.sorted().mapNotNull(book.chapters::getOrNull), choices.words)
+            ensureActive()
+            ui.update { it.copy(words = words) }
+        }
     }
 
     fun downloadVoices() {
@@ -81,7 +96,7 @@ internal class AudiobookViewModel(application: Application) : AndroidViewModel(a
         val choices = ui.value.choices
         val source = project
         if (choices == null || source == null || work?.isActive == true) return
-        stopSample()
+        preview.stop()
         ui.update { it.copy(error = null) }
         attempt(R.string.audiobook_error_voice) {
             withContext(Dispatchers.IO) { AudiobookService.files.withLock { source.choose(choices) } }
@@ -90,23 +105,6 @@ internal class AudiobookViewModel(application: Application) : AndroidViewModel(a
     }
 
     fun recordingFinished() = ui.update { it.copy(finished = project?.result?.exists() == true) }
-
-    fun toggleSample() {
-        val cast = ui.value.choices?.cast
-        val chapter = ui.value.choices?.selected?.minOrNull()?.let { ui.value.book?.chapters?.get(it) }
-        if (sample?.isActive == true || cast == null || chapter == null) {
-            stopSample()
-            return
-        }
-        ui.update { it.copy(sampling = true, error = null) }
-        sample = viewModelScope.launch(Dispatchers.Default) {
-            val outcome = runCatching { VoiceSample.play(getApplication(), cast, NarrationScript.of(chapter)) }
-            val failed = outcome.exceptionOrNull().let { it != null && it !is CancellationException }
-            ui.update { it.copy(sampling = false, error = if (failed) R.string.audiobook_error_voice else it.error) }
-        }
-    }
-
-    fun stopSample() = sample?.cancel() ?: Unit
 
     fun save(target: Uri) {
         val source = project ?: return
@@ -139,5 +137,5 @@ internal class AudiobookViewModel(application: Application) : AndroidViewModel(a
         }
     }
 
-    override fun onCleared() = stopSample()
+    override fun onCleared() = preview.stop()
 }

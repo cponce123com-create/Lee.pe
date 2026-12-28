@@ -15,7 +15,7 @@ import pe.lee.core.domain.audiobook.SpeechAudio
 internal class AudiobookMaker(
     private val project: AudiobookProject,
     private val voiceNote: String,
-    private val speak: (text: String, voice: Int) -> ShortArray,
+    private val speak: (text: String, voice: Int, words: Map<String, String>) -> ShortArray,
     private val isActive: () -> Boolean,
     private val onProgress: (chapter: String, fraction: Float) -> Unit,
 ) {
@@ -29,7 +29,7 @@ internal class AudiobookMaker(
         selected.forEach { index ->
             val chapter = book.chapters[index]
             if (!project.chapterAudio(index).exists()) {
-                narrate(index, chapter, choices.cast) { characters -> onProgress(chapter.title, (done + characters) / total) }
+                narrate(index, chapter, choices) { characters -> onProgress(chapter.title, (done + characters) / total) }
             }
             done += chapter.characters
             onProgress(chapter.title, done / total)
@@ -37,8 +37,8 @@ internal class AudiobookMaker(
         return assemble(book, selected)
     }
 
-    private fun narrate(index: Int, chapter: BookChapter, cast: VoiceCast, onCharacters: (Int) -> Unit) {
-        val lines = NarrationScript.of(chapter)
+    private fun narrate(index: Int, chapter: BookChapter, choices: ProjectChoices, onCharacters: (Int) -> Unit) {
+        val lines = NarrationScript.of(chapter, oneVoice = choices.cast.dialogue == null)
         val draft = project.chapterDraft(index)
         val checkpoint = project.checkpoint(index)
         RandomAccessFile(draft, "rw").use { audio ->
@@ -46,9 +46,9 @@ internal class AudiobookMaker(
             var characters = lines.take(first).sumOf { it.text.length }
             lines.drop(first).forEachIndexed { offset, line ->
                 if (!isActive()) throw InterruptedException()
-                audio.write(bytes(speak(line.text, cast.voice(line.role))))
+                audio.write(bytes(speak(line.text, choices.cast.voice(line.role), choices.words)))
                 audio.write(bytes(SpeechAudio.silence(line.pauseMs, VoiceEngine.SAMPLE_RATE)))
-                checkpoint.writeText("${first + offset + 1} ${audio.filePointer}")
+                checkpoint.writeText("${first + offset + 1} ${audio.filePointer} $SCRIPT_VERSION")
                 characters += line.text.length
                 onCharacters(characters.coerceAtMost(chapter.characters))
             }
@@ -63,7 +63,7 @@ internal class AudiobookMaker(
         val saved = runCatching { checkpoint.readText().split(' ') }.getOrNull()
         val line = saved?.getOrNull(0)?.toIntOrNull() ?: 0
         val length = saved?.getOrNull(1)?.toLongOrNull() ?: 0L
-        val valid = line > 0 && length in 1..audio.length()
+        val valid = saved?.getOrNull(2) == SCRIPT_VERSION && line > 0 && length in 1..audio.length()
         audio.setLength(if (valid) length else 0L)
         audio.seek(audio.length())
         return if (valid) line else 0
@@ -85,5 +85,10 @@ internal class AudiobookMaker(
         )
         check(partial.renameTo(project.result)) { "Could not store the audiobook" }
         return project.result
+    }
+
+    private companion object {
+        /** Changes whenever a chapter is divided into different lines: the old position would skip or repeat text. */
+        const val SCRIPT_VERSION = "2"
     }
 }

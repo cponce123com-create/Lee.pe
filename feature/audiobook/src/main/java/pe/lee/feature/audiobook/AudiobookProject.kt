@@ -9,6 +9,7 @@ import pe.lee.core.domain.audiobook.BookChapter
 import pe.lee.core.domain.audiobook.BookParagraph
 import pe.lee.core.domain.audiobook.NarrationRole
 import pe.lee.core.domain.audiobook.ParagraphKind
+import pe.lee.core.domain.audiobook.Pronunciation
 
 /** [dialogue] is null when the narrator also says the dialogue. */
 internal data class VoiceCast(val narrator: Int, val quotes: Int, val dialogue: Int?) {
@@ -21,7 +22,8 @@ internal data class VoiceCast(val narrator: Int, val quotes: Int, val dialogue: 
 
 internal data class ProjectBook(val title: String, val author: String?, val chapters: List<BookChapter>)
 
-internal data class ProjectChoices(val cast: VoiceCast, val selected: Set<Int>)
+/** [words] holds how the reader wants some words to sound, by [Pronunciation.key]. */
+internal data class ProjectChoices(val cast: VoiceCast, val selected: Set<Int>, val words: Map<String, String> = emptyMap())
 
 /** An audiobook in progress. It lives in private storage so the work survives closing the app. */
 internal class AudiobookProject(val folder: File) {
@@ -48,14 +50,31 @@ internal class AudiobookProject(val folder: File) {
         write(bookFile, ProjectJson.of(book).toString())
     }
 
-    /** A new voice invalidates what was recorded; a new selection only affects the final file. */
+    /** A new voice invalidates what was recorded; a corrected word, only the chapters that mention it. */
     fun choose(choices: ProjectChoices) {
         val previous = choices()
         if (previous == choices) return
-        if (previous?.cast != choices.cast) folder.listFiles { file -> file.name.startsWith("chapter-") }?.forEach { it.delete() }
+        if (previous?.cast != choices.cast) {
+            folder.listFiles { file -> file.name.startsWith("chapter-") }?.forEach { it.delete() }
+        } else {
+            forget(previous.words.changes(choices.words))
+        }
         result.delete()
         write(choicesFile, ProjectJson.of(choices).toString())
     }
+
+    private fun forget(words: Set<String>) {
+        if (words.isEmpty()) return
+        book()?.chapters?.forEachIndexed { index, chapter ->
+            if (Pronunciation.mentions(chapter, words)) {
+                listOf(chapterAudio(index), chapterDraft(index), checkpoint(index)).forEach {
+                    it.delete()
+                }
+            }
+        }
+    }
+
+    private fun Map<String, String>.changes(other: Map<String, String>) = (keys + other.keys).filter { this[it] != other[it] }.toSet()
 
     fun delete() = folder.deleteRecursively()
 
@@ -111,9 +130,11 @@ internal object ProjectJson {
         .put("quotes", choices.cast.quotes)
         .put("dialogue", choices.cast.dialogue ?: NO_VOICE)
         .put("selected", JSONArray(choices.selected.sorted()))
+        .put("words", JSONObject(choices.words))
 
     fun choices(json: JSONObject) = ProjectChoices(
         cast = VoiceCast(json.getInt("narrator"), json.getInt("quotes"), json.getInt("dialogue").takeIf { it != NO_VOICE }),
         selected = json.getJSONArray("selected").let { list -> List(list.length()) { list.getInt(it) }.toSet() },
+        words = json.optJSONObject("words")?.let { words -> words.keys().asSequence().associateWith(words::getString) }.orEmpty(),
     )
 }

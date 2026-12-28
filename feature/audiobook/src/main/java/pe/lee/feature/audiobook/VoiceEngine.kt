@@ -40,8 +40,8 @@ internal class VoiceEngine(context: Context) : Closeable {
     private fun path(name: String) = File(folder, name).path
 
     /** Tries again when the voice stops early or rambles, and keeps the last attempt if none is convincing. */
-    fun speak(text: String, voice: Int): ShortArray {
-        val spoken = SpanishSpeech.prepare(text)
+    fun speak(text: String, voice: Int, words: Map<String, String> = emptyMap()): ShortArray {
+        val spoken = SpanishSpeech.prepare(text, words)
         if (spoken.none { it.isLetterOrDigit() }) return ShortArray(0)
         var result = ShortArray(0)
         for (attempt in 1..MAX_ATTEMPTS) {
@@ -55,6 +55,7 @@ internal class VoiceEngine(context: Context) : Closeable {
                     extra = mapOf(
                         "max_frames" to (BASE_FRAMES + spoken.length * 2).coerceAtMost(MAX_FRAMES).toString(),
                         "seed" to attempt.toString(),
+                        "temperature" to (if (spoken.length < SHORT_LINE) CALM[1] else CALM[attempt - 1]).toString(),
                     ),
                 ),
             )
@@ -75,7 +76,13 @@ internal class VoiceEngine(context: Context) : Closeable {
 
     companion object {
         const val SAMPLE_RATE = 24_000
-        private const val STEPS = 8
+
+        /** The model was made for a single step: more of them take longer and sound the same. */
+        private const val STEPS = 1
+
+        /** Freedom of the voice in each attempt. Loose words and second attempts need a calmer reading. */
+        private val CALM = listOf(0.7f, 0.5f, 0.4f)
+        private const val SHORT_LINE = 30
         private const val MAX_THREADS = 4
         private const val MAX_ATTEMPTS = 3
         private const val BASE_FRAMES = 60

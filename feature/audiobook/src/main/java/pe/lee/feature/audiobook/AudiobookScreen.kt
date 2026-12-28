@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun AudiobookScreen(state: AudiobookUiState, recording: Recording, busyElsewhere: Boolean, actions: AudiobookActions) {
     var chaptersOpen by rememberSaveable { mutableStateOf(false) }
+    var wordsOpen by rememberSaveable { mutableStateOf(false) }
     val book = state.book
     val choices = state.choices
     val editable = recording !is Recording.Running && !state.saving
@@ -73,6 +74,10 @@ internal fun AudiobookScreen(state: AudiobookUiState, recording: Recording, busy
                             actions.choose(choices.copy(selected = if (checked) choices.selected + index else choices.selected - index))
                         }
                     }
+                }
+                if (state.voicesReady) {
+                    item { WordsHeader(state.words.size, wordsOpen) { wordsOpen = !wordsOpen } }
+                    if (wordsOpen) wordRows(state, choices, editable, actions)
                 }
                 item {
                     Text(
@@ -219,19 +224,12 @@ private fun VoiceRow(@StringRes label: Int, voice: Int?, enabled: Boolean, optio
 private fun ChaptersHeader(book: ProjectBook, choices: ProjectChoices, open: Boolean, toggle: () -> Unit) {
     val seconds = choices.selected.sumOf { book.chapters[it].estimatedSeconds }
     val label = stringResource(if (open) R.string.audiobook_chapters_hide else R.string.audiobook_chapters_show)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClickLabel = label, onClick = toggle),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.audiobook_chapters, choices.selected.size, book.chapters.size),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(duration(seconds), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(label, color = MaterialTheme.colorScheme.primary)
-    }
+    SectionHeader(
+        stringResource(R.string.audiobook_chapters, choices.selected.size, book.chapters.size),
+        duration(seconds),
+        label,
+        toggle,
+    )
 }
 
 @Composable
