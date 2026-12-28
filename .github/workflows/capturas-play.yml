@@ -1,0 +1,125 @@
+name: Capturas de Lee.pe en Android para Google Play
+on:
+  push:
+    branches: [test/capturas-play-050-16]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capturas:
+    name: Capturas en español con el libro incluido
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Obtener el APK verificado de main para el emulador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18070865233/zip" > android.zip
+          echo 'f0013ed97cfb4eadd6f373cf50c8cd6556eb53134c6880116c10a3baa4f1d786  android.zip' | sha256sum -c -
+          unzip -q android.zip '*.apk' -d app-instalable
+      - name: Preparar el emulador y la navegación
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat > capturar.py <<'PY'
+          import re, subprocess as sp, time, xml.etree.ElementTree as ET
+          from pathlib import Path
+          
+          out = Path('capturas')
+          out.mkdir(exist_ok=True)
+          pkg = 'pe.lee.app.studio'
+          def adb(*args, timeout=20):
+              return sp.check_output(['adb', *map(str,args)], timeout=timeout)
+          def shell(*args):
+              return adb('shell', *args).decode('utf8', 'replace').strip()
+          def dump():
+              try:
+                  adb('shell','uiautomator','dump','/sdcard/ventana.xml',timeout=10)
+                  root=ET.fromstring(adb('exec-out','cat','/sdcard/ventana.xml'))
+                  return [(a.get('text','')+' '+a.get('content-desc',''), list(map(int,re.findall(r'\d+',a['bounds'])))) for el in root.iter('node') if (a:=el.attrib).get('package')==pkg]
+              except Exception as ex:
+                  print('Sin árbol de accesibilidad', type(ex).__name__)
+                  return []
+          def snap(name, wait=1.6):
+              time.sleep(wait)
+              if pkg not in '\n'.join(l for l in shell('dumpsys','window','windows').splitlines() if 'mCurrentFocus' in l or 'mFocusedApp' in l or 'mObscuringWindow' in l) and pkg not in '\n'.join(l for l in shell('dumpsys','activity','activities').splitlines() if 'ResumedActivity' in l or 'topResumedActivity' in l):
+                  print('No se capturó una pantalla externa')
+                  return
+              data=adb('exec-out','screencap','-p')
+              assert data[:4]==b'\x89PNG'
+              (out/(name+'.png')).write_bytes(data)
+              print(name,len(data))
+          def tap(x,y):
+              shell('input','tap',x,y)
+              time.sleep(.7)
+          def hit(patterns, fallback=None):
+              items=dump()
+              for regex in patterns:
+                  for text,box in items:
+                      if re.search(regex,text.strip(),re.I) and len(box)==4:
+                          x,y,r,b=box
+                          if 0 < r-x and 0 < b-y and r<=1080 and b<=1920:
+                              print('Seleccionando',regex,box)
+                              tap((x+r)//2,(y+b)//2)
+                              return True
+              if fallback: tap(*fallback)
+              return False
+          shell('wm','size','1080x1920')
+          shell('wm','density','400')
+          shell('settings','put','system','screen_off_timeout','600000')
+          shell('input','keyevent','KEYCODE_WAKEUP')
+          shell('wm','dismiss-keyguard')
+          apk=next(Path('app-instalable').rglob('*.apk'))
+          print(adb('install','-r','-g',apk,timeout=150).decode())
+          print(shell('cmd','locale','set-app-locales',pkg,'--user','0','--locales','es-PE'))
+          print(shell('cmd','locale','get-app-locales',pkg,'--user','0'))
+          print(shell('am','start','-W','-n',pkg+'/pe.lee.app.MainActivity'))
+          snap('01-inicio',6)
+          hit(['^Cerrar$','^Close$','^Entendido$','^Comenzar$','^Empezar$'])
+          snap('02-biblioteca-personal',3)
+          hit(['^Biblioteca$','^Library$'],(540,1770))
+          snap('03-biblioteca')
+          hit(['^Inicio$','^Home$'],(180,1770))
+          time.sleep(1.2)
+          hit(['^Abrir$','^Continuar$','^Empieza a leer$','^Open$','^Continue$',r'^El tesoro de los Incas',r'^El tesoro de los incas'])
+          snap('04-lector',6)
+          hit(['^Cerrar$','^Close$','^Entendido$','^Omitir$'])
+          snap('05-lectura',2)
+          for n in range(6):
+              shell('input','swipe','935','1005','110','1005','420')
+              snap('06-pagina-%d'%n,2)
+          tap(540,850)
+          snap('07-controles')
+          hit([r'^Ajustes de lectura',r'^Personalizar',r'^Apariencia',r'^Preferencias de lectura',r'^Configuración de lectura',r'^Opciones de lectura'])
+          snap('08-opciones')
+          shell('input','keyevent','KEYCODE_BACK')
+          time.sleep(1.6)
+          shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',pkg+'/pe.lee.app.MainActivity','--activity-clear-top')
+          snap('09-progreso',4)
+          hit(['^Biblioteca$','^Library$'],(540,1770))
+          snap('10-coleccion')
+          hit([r'^Librero 3D y colecciones',r'^Librero 3D'])
+          snap('11-librero')
+          PY
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: python3 -u capturar.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: capturas-leepe-es
+          path: capturas/*.png
+          if-no-files-found: error
+          retention-days: 7
