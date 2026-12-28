@@ -21,6 +21,14 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // sherpa-onnx publishes its official Android library only as a release file.
+        ivy {
+            name = "SherpaOnnxReleases"
+            url = uri("https://github.com/k2-fsa/sherpa-onnx/releases/download")
+            patternLayout { artifact("v[revision]/[module]-[revision].[ext]") }
+            metadataSources { artifact() }
+            content { includeModule("com.k2fsa", "sherpa-onnx") }
+        }
     }
 }
 
@@ -32,6 +40,7 @@ include(
     ":core:domain",
     ":core:ui",
     ":data",
+    ":feature:audiobook",
     ":feature:library",
     ":feature:notes",
     ":feature:sharecard",

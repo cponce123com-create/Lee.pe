@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobook_title">Create audiobook</string>
+    <string name="audiobook_back">Back</string>
+    <string name="audiobook_untitled_chapter">Section %1$d</string>
+    <string name="audiobook_reading">Reading the book…</string>
+    <string name="audiobook_download_note">The voices speak Spanish, run on your phone and are downloaded only once. Use Wi-Fi if you can.</string>
+    <string name="audiobook_download">Download voices (%1$d MB)</string>
+    <string name="audiobook_downloading">Downloading voices…</string>
+    <string name="audiobook_create">Create audiobook</string>
+    <string name="audiobook_continue">Continue</string>
+    <string name="audiobook_creating">Creating audiobook: %1$d%%</string>
+    <string name="audiobook_background_note">It can take several hours. Keep the phone charging; you can turn off the screen or use other apps.</string>
+    <string name="audiobook_pause">Pause</string>
+    <string name="audiobook_ready">Your audiobook is ready</string>
+    <string name="audiobook_save">Save to my library</string>
+    <string name="audiobook_saving">Saving…</string>
+    <string name="audiobook_saved">Saved. It is now in your library.</string>
+    <string name="audiobook_busy">Another audiobook is being created. Wait for it to finish or pause it.</string>
+    <string name="audiobook_narrator">Narrator</string>
+    <string name="audiobook_quotes">Letters and quotes</string>
+    <string name="audiobook_dialogue">Dialogue</string>
+    <string name="audiobook_same_voice">Same as narrator</string>
+    <string name="audiobook_sample">Listen to a sample</string>
+    <string name="audiobook_sample_stop">Stop the sample</string>
+    <string name="audiobook_chapters">%1$d of %2$d chapters</string>
+    <string name="audiobook_chapters_show">Choose</string>
+    <string name="audiobook_chapters_hide">Hide</string>
+    <string name="audiobook_minutes">%1$d min</string>
+    <string name="audiobook_hours">%1$d h %2$d min</string>
+    <string name="audiobook_rights">Use your own books, books you have permission for, or public-domain books. The voices are artificial: say so if you publish the audio.</string>
+    <string name="audiobook_voice_note">Narrated with AI voices. Pocket TTS by Kyutai (CC BY 4.0). Voices derived from OpenSLR 73 by Google (CC BY-SA 4.0).</string>
+    <string name="audiobook_channel">Audiobook creation</string>
+    <string name="audiobook_error_reading">The book could not be read. It may be protected, damaged or have no text.</string>
+    <string name="audiobook_error_download">The voices could not be downloaded. Check your connection and try again; finished files are kept.</string>
+    <string name="audiobook_error_space">There is not enough space on the phone.</string>
+    <string name="audiobook_error_voice">The voice could not be generated. Your progress is saved; try again.</string>
+    <string name="audiobook_error_saving">The audiobook could not be saved. Choose another location.</string>
+</resources>

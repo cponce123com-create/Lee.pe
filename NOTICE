@@ -28,6 +28,20 @@ desugar_jdk_libs (com.android.tools:desugar_jdk_libs)
   Licensed under GPL-2.0 with the Classpath Exception; see
   https://github.com/google/desugar_jdk_libs/blob/master/LICENSE.
 
+sherpa-onnx (com.k2fsa:sherpa-onnx)
+  https://github.com/k2-fsa/sherpa-onnx
+  Copyright (c) Xiaomi Corporation and the sherpa-onnx authors
+  Licensed under the Apache License, Version 2.0.
+  Its Android library includes ONNX Runtime, Copyright (c) Microsoft
+  Corporation, licensed under the MIT License.
+
+Audiobook voices (downloaded on request, not included in the application)
+  Pocket TTS, Copyright (c) Kyutai, licensed under CC BY 4.0. Converted to
+  ONNX by sunpebble/voices with the encoder of myned-ai/pocket-tts-greek.
+  The eight voices derive from "Crowdsourced high-quality Peruvian Spanish
+  speech data set", Google, OpenSLR 73, licensed under CC BY-SA 4.0.
+  Changes and sources: README.md in the branch voces-audiolibro.
+
 Bundled book: "El tesoro de los Incas" by Emilio Salgari (1901).
   Public domain. Included as sample content, not covered by the application
   license.

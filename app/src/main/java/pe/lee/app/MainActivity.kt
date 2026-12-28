@@ -18,6 +18,7 @@ import pe.lee.app.ui.library.LibraryViewModel
 import pe.lee.app.ui.reader.PdfReaderActivity
 import pe.lee.app.ui.reader.ReaderActivity
 import pe.lee.app.ui.theme.LeePeTheme
+import pe.lee.feature.audiobook.AudiobookActivity
 
 private val InkBackground = Color(0xFF141F24)
 
@@ -57,6 +58,9 @@ class MainActivity : ComponentActivity() {
                                     .putExtra(pe.lee.app.ui.reader.NOTEBOOK_LOCATOR, locator)
                                     .putExtra(OfflineBookStore.EXTRA_COPY_URI, offlineCopyUri?.toString()),
                             )
+                        },
+                        onCreateAudiobook = { uri, format, title, offlineCopyUri ->
+                            startActivity(AudiobookActivity.intent(this, uri, offlineCopyUri, title, format))
                         },
                     )
                 }

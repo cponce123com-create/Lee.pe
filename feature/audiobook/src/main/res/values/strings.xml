@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobook_title">Crear audiolibro</string>
+    <string name="audiobook_back">Volver</string>
+    <string name="audiobook_untitled_chapter">Sección %1$d</string>
+    <string name="audiobook_reading">Leyendo el libro…</string>
+    <string name="audiobook_download_note">Las voces son en español, funcionan en tu celular y solo se descargan una vez. Usa Wi-Fi si puedes.</string>
+    <string name="audiobook_download">Descargar voces (%1$d MB)</string>
+    <string name="audiobook_downloading">Descargando voces…</string>
+    <string name="audiobook_create">Crear audiolibro</string>
+    <string name="audiobook_continue">Continuar</string>
+    <string name="audiobook_creating">Creando audiolibro: %1$d %%</string>
+    <string name="audiobook_background_note">Puede tardar varias horas. Deja el celular cargando; puedes apagar la pantalla o usar otras apps.</string>
+    <string name="audiobook_pause">Pausar</string>
+    <string name="audiobook_ready">Tu audiolibro está listo</string>
+    <string name="audiobook_save">Guardar en mi biblioteca</string>
+    <string name="audiobook_saving">Guardando…</string>
+    <string name="audiobook_saved">Guardado. Ya está en tu biblioteca.</string>
+    <string name="audiobook_busy">Se está creando otro audiolibro. Espera a que termine o páusalo.</string>
+    <string name="audiobook_narrator">Narrador</string>
+    <string name="audiobook_quotes">Cartas y citas</string>
+    <string name="audiobook_dialogue">Diálogos</string>
+    <string name="audiobook_same_voice">Igual que el narrador</string>
+    <string name="audiobook_sample">Escuchar una muestra</string>
+    <string name="audiobook_sample_stop">Detener la muestra</string>
+    <string name="audiobook_chapters">%1$d de %2$d capítulos</string>
+    <string name="audiobook_chapters_show">Elegir</string>
+    <string name="audiobook_chapters_hide">Ocultar</string>
+    <string name="audiobook_minutes">%1$d min</string>
+    <string name="audiobook_hours">%1$d h %2$d min</string>
+    <string name="audiobook_rights">Usa libros tuyos, con permiso o de dominio público. Las voces son artificiales: menciónalo si publicas el audio.</string>
+    <string name="audiobook_voice_note">Narración con voces de IA. Pocket TTS, de Kyutai (CC BY 4.0). Voces a partir de OpenSLR 73, de Google (CC BY-SA 4.0).</string>
+    <string name="audiobook_channel">Creación de audiolibros</string>
+    <string name="audiobook_error_reading">No se pudo leer el libro. Puede estar protegido, dañado o no tener texto.</string>
+    <string name="audiobook_error_download">No se pudieron descargar las voces. Revisa tu conexión y vuelve a intentarlo; lo ya descargado se conserva.</string>
+    <string name="audiobook_error_space">No hay espacio suficiente en el celular.</string>
+    <string name="audiobook_error_voice">No se pudo generar la voz. Tu avance está guardado; vuelve a intentarlo.</string>
+    <string name="audiobook_error_saving">No se pudo guardar el audiolibro. Elige otra ubicación.</string>
+</resources>

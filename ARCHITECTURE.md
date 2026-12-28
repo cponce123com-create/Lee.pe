@@ -13,6 +13,7 @@ Storage Access Framework; las copias locales y los respaldos son acciones explí
 | core/datastore | Preferencias de la aplicación |
 | core/ui | Componentes visuales compartidos |
 | data | Repositorios, respaldo, almacenamiento offline y progreso |
+| feature/audiobook | Conversión de EPUB y PDF en audiolibros M4B con voces en el teléfono |
 | feature/library | Catálogo, búsqueda, organización, estadísticas y diálogos |
 | feature/notes | Anotaciones |
 | feature/sharecard | Tarjetas de citas |

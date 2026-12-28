@@ -2,6 +2,8 @@
 
 ## [Sin publicar]
 
+- Crear audiolibro: convierte un EPUB o PDF en un archivo M4B con capítulos y portada, usando voces en español que funcionan en el teléfono. Permite elegir voces y capítulos, escuchar una muestra, pausar y continuar.
+
 ## [0.3.8]
 
 - Consulta de No Para Todos, descarga voluntaria e importación de ediciones gratuitas EPUB y PDF.

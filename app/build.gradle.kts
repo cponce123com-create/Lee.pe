@@ -79,6 +79,11 @@ android {
         compose = true
     }
 
+    packaging {
+        // Lee.pe uses the Kotlin interface of sherpa-onnx, not its C and C++ ones.
+        jniLibs.excludes += setOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -93,6 +98,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:ui"))
     implementation(project(":data"))
+    implementation(project(":feature:audiobook"))
     implementation(project(":feature:notes"))
     implementation(project(":feature:library"))
     implementation(project(":feature:sharecard"))

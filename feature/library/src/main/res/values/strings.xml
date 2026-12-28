@@ -296,6 +296,7 @@
     <string name="book_remove_offline_copy">Quitar copia sin conexión</string>
     <string name="book_saving_copy">Guardando copia…</string>
     <string name="book_save_offline">Guardar sin conexión</string>
+    <string name="book_create_audiobook">Crear audiolibro</string>
     <string name="book_export_annotations">Exportar anotaciones a Markdown</string>
     <string name="book_organize_collection">Organizar en colección</string>
     <string name="shelf_decor_owl">Búho clásico</string>
