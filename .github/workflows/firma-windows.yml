@@ -1,0 +1,55 @@
+name: Lee.pe 0.5.0 · AAB y firma local para Windows
+on:
+  push:
+    branches: [build/leepe-play-050-16]
+    paths:
+      - 'scripts/firmar-windows/**'
+      - '.github/workflows/firma-windows.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preparar:
+    name: Verificar el AAB original y el asistente en Windows
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/firmar-windows
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Descargar la compilación original y comprobar su integridad
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18077139646/zip" > paquete.zip
+          echo '0885232949994445a7ffbc051b3bb2b6fe4245499a7171ce4f25611c1cf6d416  paquete.zip' | sha256sum -c -
+          mkdir entrega
+          unzip -q paquete.zip -d entrega
+          cp scripts/firmar-windows/{EMPIEZA-AQUI.txt,FirmaLeepe.java,Firmar-en-Windows.cmd} entrega/
+          cd entrega
+          sha256sum -c SHA256SUMS
+          javac -encoding UTF-8 --release 17 FirmaLeepe.java
+          jar --create --file FirmaLeepe.jar --main-class FirmaLeepe FirmaLeepe.class
+          rm FirmaLeepe.class
+      - name: Comprobar el inicio en Windows sin crear claves ni firmar
+        shell: cmd
+        working-directory: entrega
+        run: |
+          call Firmar-en-Windows.cmd --verificar
+          if errorlevel 1 exit /b 1
+          if exist *.p12 exit /b 1
+          if exist *-Play.aab exit /b 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Leepe-0.5.0-Windows
+          path: entrega/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

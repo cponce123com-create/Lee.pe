@@ -2,6 +2,10 @@ name: Lee.pe para Google Play (sin firma)
 on:
   push:
     branches: [build/leepe-play-050-16]
+    paths-ignore:
+      - 'scripts/firmar-windows/**'
+      - '.github/workflows/firma-windows.yml'
+      - '.github/workflows/build-play.yml'
 permissions:
   contents: read
 jobs:

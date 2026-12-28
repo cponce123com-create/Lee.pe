@@ -1,0 +1,24 @@
+LEE.PE    /    GOOGLE PLAY    /    0.5.0 (16)
+Paquete pe.lee.app
+
+1. Extrae el ZIP completo en una carpeta. No ejecutes el asistente dentro del ZIP.
+2. Haz doble clic en Firmar-en-Windows.cmd.
+3. Si nunca has creado una clave para Lee.pe, escribe CREAR y pulsa Intro.
+   Introduce una contraseña única de al menos 12 caracteres sin tildes ni ñ.
+   Es normal que no se vea nada mientras la escribes. Escríbela de nuevo.
+4. Guarda una copia privada del archivo upload.p12. Pulsa Windows + R y
+   abre %USERPROFILE%\.leepe-signing para encontrarlo. Guarda la contraseña
+   por separado. Nunca envíes la clave ni la contraseña a nadie.
+5. Escribe FIRMAR y pulsa Intro. Espera a que aparezca Firma verificada.
+6. El archivo para subir a la prueba interna es Leepe-0.5.0-16-Play.aab.
+   Quedará junto a este asistente. El otro AAB es el original sin firmar.
+
+Si ya tenías una clave de subida de Lee.pe, usa la original. Si está en la
+carpeta anterior con el alias leepe-upload, el asistente la reutiliza.
+Si está guardada en otro lugar, no crees una nueva.
+
+Si te falta Java, instala JDK 21 para Windows y vuelve a abrir el asistente.
+https://adoptium.net/temurin/releases/?version=21&os=windows&package=jdk
+
+La firma se realiza en tu equipo. El asistente no se conecta a internet,
+no envía datos a GitHub y no publica la aplicación.
