@@ -1,0 +1,69 @@
+name: Lee.pe para Google Play (sin firma)
+on:
+  push:
+    branches: [build/leepe-play-050-16]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    name: Generar AAB para firma local
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: ""
+      - name: Compilar el paquete de publicación sin credenciales
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+          test -z "$LEE_PE_KEYSTORE"
+          bash gradlew --no-daemon --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx4g :app:bundleRelease
+      - name: Verificar la estructura del AAB y revisar las bibliotecas ARM64
+        run: |
+          set -euo pipefail
+          mkdir entrega
+          cp app/build/outputs/bundle/release/app-release.aab entrega/Leepe-sin-firmar.aab
+          cp version.properties LICENSE NOTICE entrega/
+          cp app/src/main/assets/dictionary/THIRD_PARTY_NOTICES entrega/dictionary-notices.txt
+          git rev-parse HEAD > entrega/commit.txt
+          cd entrega
+          python3 - <<'PY' | tee validacion.txt
+          import re, struct, zipfile
+          with zipfile.ZipFile('Leepe-sin-firmar.aab') as bundle:
+              assert bundle.testzip() is None
+              names = bundle.namelist()
+              assert len(names) == len(set(names))
+              for name in ('BundleConfig.pb', 'base/dex/classes.dex', 'base/manifest/AndroidManifest.xml'):
+                  assert bundle.getinfo(name).file_size > 0, name
+              assert not any(re.match(r'(?i)^META-INF/[^/]+\.(SF|RSA|DSA|EC)$', n) for n in names)
+              print('Estructura básica verificada. AAB sin firmar.')
+              for name in names:
+                  if not name.startswith('base/lib/arm64-v8a/') or not name.endswith('.so'):
+                      continue
+                  b = bundle.read(name)
+                  assert b[:6] == b'\x7fELF\x02\x01', name
+                  ph = struct.unpack_from('<Q', b, 32)[0]
+                  size, count = struct.unpack_from('<HH', b, 54)
+                  sections = [struct.unpack_from('<IIQQQQQQ', b, ph + i*size) for i in range(count)]
+                  loads = [s for s in sections if s[0] == 1]
+                  ok = loads and all(s[7] >= 16384 and (s[2] - s[3]) % 16384 == 0 for s in loads)
+                  print(name, 'alineación ELF de 16 KB correcta' if ok else 'REVISAR compatibilidad con 16 KB')
+          PY
+          sha256sum Leepe-sin-firmar.aab | tee SHA256SUMS
+          cat version.properties validacion.txt SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Leepe-0.5.0-16-para-firmar
+          path: entrega/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
