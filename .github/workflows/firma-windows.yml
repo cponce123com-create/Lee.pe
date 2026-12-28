@@ -31,7 +31,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18077139646/zip" > paquete.zip
           echo '0885232949994445a7ffbc051b3bb2b6fe4245499a7171ce4f25611c1cf6d416  paquete.zip' | sha256sum -c -
           mkdir entrega
-          unzip -q paquete.zip -d entrega
+          (cd entrega && jar -xf ../paquete.zip)
           cp scripts/firmar-windows/{EMPIEZA-AQUI.txt,FirmaLeepe.java,Firmar-en-Windows.cmd} entrega/
           cd entrega
           sha256sum -c SHA256SUMS
