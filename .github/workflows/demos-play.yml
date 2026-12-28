@@ -1,0 +1,198 @@
+name: Demostraciones de servicios de Lee.pe para Google Play
+on:
+  push:
+    branches: [test/videos-play-050-16]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capturas:
+    name: Demostraciones en Android API ${{ matrix.api }}
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Obtener el APK verificado de main para el emulador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18070865233/zip" > android.zip
+          echo 'f0013ed97cfb4eadd6f373cf50c8cd6556eb53134c6880116c10a3baa4f1d786  android.zip' | sha256sum -c -
+          unzip -q android.zip '*.apk' -d app-instalable
+      - name: Preparar el emulador y la navegación
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null
+          echo 'Un viaje empieza con una página. Acompaña a Elena en su paseo por el jardín. Al atardecer, se sentó junto al río y abrió un cuaderno. Las primeras hojas estaban vacías. Escribió el nombre de la ciudad y trazó el mapa de su camino. Al final del sendero encontró una casa con ventanas amarillas y una biblioteca junto a la puerta. Con el libro entre las manos, volvió a escuchar el agua y siguió leyendo hasta que salieron las estrellas. Al día siguiente volvió a la misma hora, esta vez con un lápiz y un mapa nuevo.' | espeak-ng -v es -s 120 --stdin -w Viaje.wav
+          ffmpeg -loglevel error -i Viaje.wav -metadata title=Viaje Viaje.mp3
+          git ls-files | grep -Ei '(Library|Setting|Legal|About|Privacy|Ajuste|Ocr|Catalog|Editorial|Feedback|Remote|BookMenu|BookAction).*kt$' | head -180 || true
+          git grep -nE 'TextRecognition.getClient|MlKitInit|TextRecognizerOptions|url.openConnection|privacy_policy' -- '*.kt' | head -55 || true
+          cat > capturar.py <<'PY'
+          import os,traceback
+          from pathlib import Path
+          import subprocess as sp,re,time,xml.etree.ElementTree as ET
+          out=Path('evidencia')
+          out.mkdir(exist_ok=True)
+          pkg='pe.lee.app.studio'
+          def adb(*args, timeout=24): return sp.check_output(['adb',*map(str,args)],timeout=timeout)
+          def sh(*a): return adb('shell',*a).decode('utf8','replace').strip()
+          def snap(tag):
+              raw=adb('exec-out','screencap','-p')
+              if raw.startswith(b'\x89PNG'): (out/(tag+'.png')).write_bytes(raw)
+          def tree(label=''):
+              try:
+                  sh('uiautomator','dump','/sdcard/view.xml')
+                  root=ET.fromstring(adb('exec-out','cat','/sdcard/view.xml'))
+                  items=[]
+                  for e in root.iter('node'):
+                      a=e.attrib
+                      title=(a.get('text','')+' '+a.get('content-desc','')).strip()
+                      if not title: continue
+                      items.append((title,list(map(int,re.findall(r'-?\d+',a['bounds'])))))
+                  if label:
+                      print(label,repr(items)[:1800],flush=True)
+                      snap(label)
+                  return items
+              except Exception as exc:
+                  print('Reintento de lectura',exc)
+                  if label: snap(label)
+                  return []
+          def tap(x,y,ms=0):
+              if ms: sh('input','swipe',x,y,x,y,ms)
+              else: sh('input','tap',x,y)
+              time.sleep(1.1)
+          def hit(items,reg,ms=0,last=False):
+              for s,(x,y,r,b) in items[::-1] if last else items:
+                  if re.search(reg,s,re.I) and 0 <= x < r <= 1080 and 0 <= y < b <=1920:
+                      print('Seleccionando',s[:65],x,y,r,b,flush=True)
+                      tap((x+r)//2,(y+b)//2,ms)
+                      return True
+              return False
+          def back(): sh('input','keyevent','4');time.sleep(1)
+          def main():
+              sh('am','start','-W','-n',pkg+'/pe.lee.app.MainActivity','--activity-clear-top')
+              time.sleep(3)
+          def start(tag):
+              global recorder
+              recorder=sp.Popen(['adb','shell','screenrecord','--size','720x1280','--bit-rate','2500000','--time-limit','110','/sdcard/'+tag+'.mp4'])
+              time.sleep(2)
+          def finish(tag):
+              time.sleep(2)
+              sh('pkill','-2','screenrecord')
+              try:recorder.wait(timeout=9)
+              except sp.TimeoutExpired:recorder.terminate()
+              time.sleep(.5)
+              adb('pull','/sdcard/'+tag+'.mp4',out/(tag+'.mp4'),timeout=60)
+          def notify(tag):
+              time.sleep(2.5)
+              print('Servicio',sh('dumpsys','activity','services',pkg)[:1000])
+              sh('input','keyevent','3');time.sleep(2)
+              sh('cmd','statusbar','expand-notifications')
+              time.sleep(2.5);snap(tag+'-notif');time.sleep(3)
+              sh('cmd','statusbar','collapse');time.sleep(.8)
+          def convert():
+              main()
+              tap(540,1780)
+              boxes=tree('01-biblioteca')
+              assert hit(boxes,r'El tesoro de los incas',750) or tap(272,790,850) is None
+              items=tree('02-opciones')
+              for i in range(3):
+                  if hit(items,'Crear audiolibro'): break
+                  if i==0 and hit(items,'^M.s opciones|^Acciones|^Herramientas'): pass
+                  else: sh('input','swipe','550','1520','550','480','530');time.sleep(1)
+                  items=tree('03-opciones-'+str(i))
+              else: return
+              time.sleep(4)
+              items=tree('04-voz')
+              if hit(items,'Descargar voces'):
+                  for _ in range(23):
+                      time.sleep(4)
+                      items=tree()
+                      if any('Escuchar una muestra' in x or 'Narrador' in x or 'Pausar' in x for x,_ in items): break
+              tree('05-eleccion')
+              start('conversion')
+              try:
+                  for i in range(5):
+                      items=tree('06-accion-'+str(i))
+                      if hit([it for it in items if it[1][1]>230],r'^Crear audiolibro$',last=True):break
+                      sh('input','swipe','550','1440','550','620','470');time.sleep(.9)
+                  else:return
+                  time.sleep(4)
+                  items=tree('07-inicio')
+                  if hit(items,'^Permitir$|^Allow$|^Confirmar$|^Continuar$|^Aceptar$'):time.sleep(3)
+                  snap('08-avance');notify('09')
+              finally:finish('conversion')
+          def play():
+              main()
+              hit(tree('10-inicio'),'^Importar libro$|^A.adir libros$') or tap(975,130)
+              items=tree('11-importar')
+              hit(items,'audiolibro|archivo de audio|importar audio|^audio$')
+              items=tree('12-archivo')
+              if not hit(items,'Viaje|Muestra'):
+                  if not hit(items,'Downloads|Descargas'):
+                      tap(87,149)
+                      hit(tree('13-carpetas'),'Downloads|Descargas')
+                  hit(tree('14-seleccion'),'Viaje|Muestra')
+              time.sleep(4)
+              items=tree('15-libro')
+              if not any('Reproducir' in s or 'Pausar' in s for s,_ in items):
+                  tap(540,1780);time.sleep(1)
+                  items=tree('16-coleccion')
+              start('escucha')
+              try:
+                  hit(items,'Viaje|Muestra')
+                  time.sleep(2)
+                  items=tree('17-reproductor')
+                  hit(items,'^Reproducir$|^Play$')
+                  time.sleep(3);snap('18-play')
+                  notify('19')
+              finally:finish('escucha')
+          sh('wm','size','1080x1920')
+          sh('wm','density','400')
+          sh('settings','put','system','screen_off_timeout','600000')
+          sh('settings','put','system','show_touches','1')
+          sh('input','keyevent','KEYCODE_WAKEUP')
+          sh('wm','dismiss-keyguard')
+          apk=next(Path('app-instalable').rglob('*.apk'))
+          print(adb('install','-r','-g',apk,timeout=140).decode())
+          sh('cmd','locale','set-app-locales',pkg,'--user','0','--locales','es-PE')
+          adb('push','Viaje.mp3','/sdcard/Download/Viaje.mp3')
+          sh('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Download/Viaje.mp3')
+          main();time.sleep(4)
+          hit(tree(),'^Cerrar$|^Close$') or tap(797,1200)
+          time.sleep(2)
+          try:convert()
+          except Exception: traceback.print_exc()
+          sh('am','force-stop',pkg)
+          if sh('getprop','ro.build.version.sdk')=='35':
+              try:play()
+              except Exception:traceback.print_exc()
+          PY
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          disable-animations: true
+          script: python3 -u capturar.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: demostraciones-api-${{ matrix.api }}
+          path: evidencia/
+          if-no-files-found: error
+          retention-days: 7
+
