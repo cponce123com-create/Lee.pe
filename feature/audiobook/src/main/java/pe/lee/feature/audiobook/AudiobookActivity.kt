@@ -49,7 +49,8 @@ class AudiobookActivity : ComponentActivity() {
                         close = ::finish,
                         choose = viewModel::choose,
                         download = viewModel::downloadVoices,
-                        sample = viewModel::toggleSample,
+                        sample = viewModel.preview::toggle,
+                        hear = viewModel.preview::hear,
                         create = ::askAndRecord,
                         pause = { AudiobookService.pause(this) },
                         save = { destination.launch(fileName(state.book?.title ?: title)) },
@@ -78,7 +79,7 @@ class AudiobookActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        viewModel.stopSample()
+        viewModel.preview.stop()
         super.onStop()
     }
 

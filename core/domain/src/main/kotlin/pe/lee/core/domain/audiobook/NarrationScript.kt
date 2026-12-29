@@ -9,6 +9,9 @@ data class NarrationLine(val text: String, val role: NarrationRole, val pauseMs:
 object NarrationScript {
     private const val MAX_LINE = 230
     private const val MAX_QUOTE_LINE = 150
+
+    /** The voice stumbles over a couple of loose words: it needs a sentence around them. */
+    private const val SHORT_LINE = 45
     private const val SENTENCE_PAUSE = 380
     private const val QUOTE_SENTENCE_PAUSE = 500
     private const val TAG_PAUSE = 160
@@ -23,7 +26,8 @@ object NarrationScript {
     private val DASH = Regex("[—―]")
     private val LEADING_MARKS = Regex("^[.,;:\\s]+")
 
-    fun of(chapter: BookChapter): List<NarrationLine> {
+    /** With [oneVoice], a character and the narrator share the line instead of being recorded in pieces. */
+    fun of(chapter: BookChapter, oneVoice: Boolean = false): List<NarrationLine> {
         val lines = mutableListOf<NarrationLine>()
         val spokenTitle = chapter.paragraphs.firstOrNull { it.kind != ParagraphKind.BREAK }?.kind == ParagraphKind.HEADING
         if (!spokenTitle) lines += NarrationLine(chapter.title, NarrationRole.NARRATOR, HEADING_PAUSE)
@@ -31,15 +35,35 @@ object NarrationScript {
             if (paragraph.kind == ParagraphKind.BREAK) {
                 if (lines.isNotEmpty()) lines += lines.removeAt(lines.lastIndex).copy(pauseMs = SCENE_PAUSE)
             } else {
-                lines += lines(paragraph, chapter.paragraphs.getOrNull(index + 1))
+                lines += lines(paragraph, chapter.paragraphs.getOrNull(index + 1), oneVoice)
             }
         }
-        return lines
+        return lines.fold(mutableListOf()) { joined, line ->
+            val last = joined.lastOrNull()
+            if (last != null && belongTogether(last, line)) joined[joined.lastIndex] = join(last, line) else joined += line
+            joined
+        }
     }
 
-    private fun lines(paragraph: BookParagraph, next: BookParagraph?): List<NarrationLine> {
+    private fun belongTogether(first: NarrationLine, second: NarrationLine): Boolean {
+        val headings = first.pauseMs == HEADING_PAUSE && second.pauseMs == HEADING_PAUSE
+        return first.role == second.role &&
+            first.text.length + second.text.length < MAX_LINE &&
+            (headings || first.pauseMs <= PARAGRAPH_PAUSE && minOf(first.text.length, second.text.length) < SHORT_LINE)
+    }
+
+    private fun join(first: NarrationLine, second: NarrationLine): NarrationLine {
+        val separator = if (first.text.last().isLetterOrDigit()) ". " else " "
+        return second.copy(text = first.text + separator + second.text)
+    }
+
+    private fun lines(paragraph: BookParagraph, next: BookParagraph?, oneVoice: Boolean): List<NarrationLine> {
         val quote = paragraph.kind == ParagraphKind.QUOTE
-        val parts = if (isDialogue(paragraph)) speech(paragraph.text) else listOf(plainRole(quote) to paragraph.text)
+        val parts = when {
+            !isDialogue(paragraph) -> listOf(plainRole(quote) to paragraph.text)
+            oneVoice -> listOf(NarrationRole.NARRATOR to paragraph.text.drop(1).trim())
+            else -> speech(paragraph.text)
+        }
         val spoken = parts.flatMapIndexed { index, (role, text) ->
             val pieces = pieces(text, if (quote) MAX_QUOTE_LINE else MAX_LINE)
             pieces.mapIndexed { piece, value ->

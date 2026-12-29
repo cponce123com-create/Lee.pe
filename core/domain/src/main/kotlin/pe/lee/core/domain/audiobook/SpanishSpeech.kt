@@ -15,7 +15,11 @@ object SpanishSpeech {
     private val MILLIONS = Regex("(?<=\\d)['’´](?=\\d{3})")
     private val CAPITALS = Regex("\\b\\p{Lu}{4,}\\b")
     private val SPACES = Regex("\\s+")
-    private val WORD = Regex("\\p{L}+")
+    private val WORD = Regex("\\p{L}+(?:['’]\\p{L}+)*")
+    private val HYPHEN = Regex("(?<=\\p{L})-(?=\\p{L})")
+
+    /** `—Hola —dijo Ana` needs a pause where the dash was. */
+    private val INNER_DASH = Regex("(?<=[\\p{L}\\d])\\s*[—―–]\\s*(?=[\\p{L}¿¡«“])")
     private val ROMAN = Regex("\\b(siglo|cap[íi]tulo|parte|tomo|volumen|libro|acto|secci[óo]n) ([IVXLC]+)\\b", RegexOption.IGNORE_CASE)
     private val HOUR = Regex("(?<![\\d:])([01]?\\d|2[0-3]):([0-5]\\d)(?![\\d:])")
     private val GROUPED = Regex("(?<![\\d.,])\\d{1,3}(?:([.,  ])\\d{3})(?:\\1\\d{3})*(?!\\d|[.,]\\d{3})")
@@ -38,11 +42,14 @@ object SpanishSpeech {
             "ibañez narvaez galvez lapiz"
         ).split(' ').toSet()
 
-    fun prepare(text: String): String {
-        val expanded = ABBREVIATIONS.fold(text) { current, (pattern, full) -> pattern.replace(current, full) }
+    /** [corrections] holds how the reader wants some words to sound, by [Pronunciation.key]. */
+    fun prepare(text: String, corrections: Map<String, String> = emptyMap()): String {
+        val expanded = ABBREVIATIONS.fold(INNER_DASH.replace(text, ", ")) { current, (pattern, full) -> pattern.replace(current, full) }
         // A word in capitals could be spelled out letter by letter.
-        val lowered = CAPITALS.replace(numbers(expanded)) { it.value.lowercase() }
-        val spoken = WORD.replace(lowered) { seseo(it.value) }
+        val lowered = CAPITALS.replace(numbers(expanded)) { it.value.lowercase() }.replace(HYPHEN, " ")
+        val spoken = WORD.replace(lowered) { word ->
+            corrections[Pronunciation.key(word.value)] ?: ForeignWords.respell(word.value).split(' ').joinToString(" ", transform = ::seseo)
+        }
         val clean = spoken.replace(
             "&",
             " y ",
@@ -112,12 +119,15 @@ object SpanishSpeech {
         return lower.endsWith("z") && lower.none { it in ACCENTED } && nuclei(lower).size > 1
     }
 
-    private fun accent(word: String): String {
+    private fun accent(word: String): String = stressed(word, if (word.lowercase() in FLAT_SURNAMES) 2 else 1)
+
+    /** Marks the stressed syllable, unless the word is a monosyllable or already shows it. */
+    internal fun stressed(word: String, syllableFromEnd: Int): String {
         val lower = word.lowercase()
         val nuclei = nuclei(lower)
-        val position = if (lower in FLAT_SURNAMES) nuclei[nuclei.size - 2] else nuclei.last()
+        val position = nuclei.getOrNull(nuclei.size - syllableFromEnd) ?: 0
         val plain = "aeiou".indexOf(lower[position])
-        if (plain < 0) return word
+        if (plain < 0 || nuclei.size < 2 || lower.any { it in ACCENTED }) return word
         val vowel = ACCENTED[plain].let { if (word[position].isUpperCase()) it.uppercaseChar() else it }
         return word.replaceRange(position, position + 1, vowel.toString())
     }

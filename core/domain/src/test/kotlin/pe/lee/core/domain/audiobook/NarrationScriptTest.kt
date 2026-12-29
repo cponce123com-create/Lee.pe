@@ -99,4 +99,54 @@ class NarrationScriptTest {
         assertEquals("parte uno. Mar y Sal.", SpanishSpeech.prepare("PARTE I. Mar & Sal"))
         assertEquals("El señor Mora sonrió.", SpanishSpeech.prepare("El Sr. Mora sonrió"))
     }
+
+    @Test
+    fun aSingleVoiceReadsDialogueInOneBreath() {
+        val chapter = BookChapter(
+            "Capítulo 1",
+            listOf(
+                BookParagraph("CAPÍTULO I", ParagraphKind.HEADING),
+                BookParagraph("El regreso", ParagraphKind.HEADING),
+                BookParagraph("—¿Quién es? —dijo Tomás."),
+                BookParagraph("—Soy yo —respondió Inés—. Abre la puerta, que está lloviendo."),
+                BookParagraph("", ParagraphKind.BREAK),
+                BookParagraph("Nadie."),
+            ),
+        )
+        val lines = NarrationScript.of(chapter, oneVoice = true)
+
+        assertEquals(
+            listOf(
+                "capítulo uno. El regreso.",
+                "Quién es? dijo Tomás. Soy yo, respondió Inés. Abre la puerta, que está lloviendo.",
+                "Nadie.",
+            ),
+            lines.map { SpanishSpeech.prepare(it.text) },
+        )
+        assertEquals(2000, lines[1].pauseMs)
+    }
+
+    @Test
+    fun respellsForeignNames() {
+        val expected = mapOf(
+            "John" to "Yon.", "Burthon" to "Burton.", "Webber" to "Uéber.", "Auschwitz" to "Áushvits.", "O’Connor" to "Okónor.",
+            "Ruth" to "Rut.", "canwass-bach" to "canuas baj.", "kilómetro" to "kilómetro.", "leer" to "leer.", "Áncash" to "Áncash.",
+            "NIETZSCHE" to "niche.",
+        )
+        expected.forEach { (written, spoken) -> assertEquals(spoken, SpanishSpeech.prepare(written)) }
+    }
+
+    @Test
+    fun findsTheDifficultWordsAndAppliesCorrections() {
+        val chapter = BookChapter("Uno", listOf(BookParagraph("Ayer vino Dussel con Margot. Luego Dussel leyó. Margot salió.")))
+        val words = Pronunciation.difficultWords(listOf(chapter), mapOf("margot" to "margó"))
+
+        assertEquals(listOf("Margot" to "margó", "Dussel" to "dúsel"), words.map { it.written to it.spoken })
+        assertEquals(listOf(2, 2), words.map { it.count })
+        assertEquals("Dúsel y margó.", SpanishSpeech.prepare("Dussel y Margot", mapOf("margot" to "margó")))
+        val long = BookChapter("Dos", listOf(BookParagraph("Margot salió. Al día siguiente Margot volvió con flores.")))
+        assertEquals("Al día siguiente Margot volvió con flores.", Pronunciation.example(listOf(long), "margot"))
+        assertTrue(Pronunciation.mentions(chapter, setOf("margot")))
+        assertTrue(!Pronunciation.mentions(chapter, setOf("peter")))
+    }
 }

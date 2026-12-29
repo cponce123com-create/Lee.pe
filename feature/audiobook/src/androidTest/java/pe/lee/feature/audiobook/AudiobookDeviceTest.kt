@@ -33,7 +33,7 @@ class AudiobookDeviceTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val project = AudiobookProject.of(context, "content://test/book")
     private val chapters = List(3) { number ->
-        BookChapter("Capítulo ${number + 1}", List(4) { BookParagraph("Una frase de prueba, la número $it.") })
+        BookChapter("Capítulo ${number + 1}", List(4) { BookParagraph("Una frase de prueba con el tamaño justo, la número $it.") })
     }
     private val tone = ShortArray(VoiceEngine.SAMPLE_RATE) { (8000 * sin(2 * PI * 200 * it / VoiceEngine.SAMPLE_RATE)).toInt().toShort() }
 
@@ -51,7 +51,7 @@ class AudiobookDeviceTest {
     private fun maker(spoken: MutableList<String>, limit: Int = Int.MAX_VALUE) = AudiobookMaker(
         project = project,
         voiceNote = "Prueba",
-        speak = { text, _ ->
+        speak = { text, _, _ ->
             spoken += text
             tone
         },
@@ -61,7 +61,7 @@ class AudiobookDeviceTest {
 
     @Test
     fun resumesAnInterruptedNarrationWithoutRepeatingLines() {
-        val expected = listOf(0, 2).flatMap { NarrationScript.of(chapters[it]) }.map { it.text }
+        val expected = listOf(0, 2).flatMap { NarrationScript.of(chapters[it], oneVoice = true) }.map { it.text }
         val before = mutableListOf<String>()
         assertTrue(runCatching { maker(before, limit = 7).run() }.exceptionOrNull() is InterruptedException)
         assertTrue(project.chapterAudio(0).exists())
@@ -74,7 +74,7 @@ class AudiobookDeviceTest {
         val data = MediaMetadataRetriever()
         data.setDataSource(result.path)
         val seconds = requireNotNull(data.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)).toLong() / 1000.0
-        val pauses = listOf(0, 2).flatMap { NarrationScript.of(chapters[it]) }.sumOf { it.pauseMs } / 1000.0
+        val pauses = listOf(0, 2).flatMap { NarrationScript.of(chapters[it], oneVoice = true) }.sumOf { it.pauseMs } / 1000.0
         assertEquals(expected.size + pauses, seconds, 1.0)
         data.release()
         assertTrue("Capítulo 3" in result.readBytes().toString(Charsets.UTF_8).substringAfterLast("chpl"))
@@ -90,6 +90,19 @@ class AudiobookDeviceTest {
         assertFalse(project.chapterAudio(0).exists())
         assertEquals(ProjectChoices(VoiceCast(4, 1, null), setOf(0)), project.choices())
         assertEquals(chapters, project.book()?.chapters)
+    }
+
+    @Test
+    fun aCorrectedWordOnlyInvalidatesTheChaptersThatMentionIt() {
+        val named = BookChapter("Capítulo 4", listOf(BookParagraph("Burthon llegó tarde a la cena.")))
+        project.create(ProjectBook("Mi libro", null, chapters + named), null)
+        val choices = ProjectChoices(VoiceCast(0, 1, null), setOf(0, 3))
+        project.choose(choices)
+        maker(mutableListOf()).run()
+        project.choose(choices.copy(words = mapOf("burthon" to "burton")))
+        assertTrue(project.chapterAudio(0).exists())
+        assertFalse(project.chapterAudio(3).exists())
+        assertFalse(project.result.exists())
     }
 
     /** Starting a foreground service with the wrong type closes the app on recent Android versions. */

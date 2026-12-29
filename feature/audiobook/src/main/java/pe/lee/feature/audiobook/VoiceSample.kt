@@ -16,7 +16,7 @@ internal object VoiceSample {
     private const val MILLIS = 1000L
     private const val RATE = VoiceEngine.SAMPLE_RATE
 
-    suspend fun play(context: Context, cast: VoiceCast, lines: List<NarrationLine>) {
+    suspend fun play(context: Context, cast: VoiceCast, lines: List<NarrationLine>, words: Map<String, String>) {
         val job = kotlin.coroutines.coroutineContext[Job]
         val isActive = { job?.isActive != false }
         val track = track()
@@ -26,7 +26,7 @@ internal object VoiceSample {
                 var remaining = RATE * SECONDS
                 for (line in lines) {
                     if (remaining <= 0 || !isActive()) break
-                    val audio = engine.speak(line.text, cast.voice(line.role)) + SpeechAudio.silence(line.pauseMs, RATE)
+                    val audio = engine.speak(line.text, cast.voice(line.role), words) + SpeechAudio.silence(line.pauseMs, RATE)
                     write(track, audio, isActive)
                     remaining -= audio.size
                 }

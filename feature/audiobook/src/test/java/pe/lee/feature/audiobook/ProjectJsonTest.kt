@@ -16,9 +16,15 @@ class ProjectJsonTest {
             assertEquals(book, ProjectJson.book(JSONObject(ProjectJson.of(book).toString())))
         }
         listOf(null, 6).forEach { dialogue ->
-            val choices = ProjectChoices(VoiceCast(5, 3, dialogue), setOf(4, 1))
+            val choices = ProjectChoices(VoiceCast(5, 3, dialogue), setOf(4, 1), mapOf("o'connor" to "okónor"))
             assertEquals(choices, ProjectJson.choices(JSONObject(ProjectJson.of(choices).toString())))
         }
+    }
+
+    @Test
+    fun projectsWithoutCorrectionsStillOpen() {
+        val saved = JSONObject("""{"narrator":5,"quotes":3,"dialogue":-1,"selected":[0]}""")
+        assertEquals(ProjectChoices(VoiceCast(5, 3, null), setOf(0)), ProjectJson.choices(saved))
     }
 
     @Test
