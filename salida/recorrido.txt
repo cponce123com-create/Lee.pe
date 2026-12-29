@@ -1,0 +1,89 @@
+restarting adbd as root
+faro.epub: 1 file pushed, 0 skipped. 30.7 MB/s (2685 bytes in 0.000s)
+app/src/main/assets/el-tesoro-de-los-incas.epub: 1 file pushed, 0 skipped. 7.6 MB/s (327680 bytes in 0.041s)
+Starting: Intent { dat=file:///... cmp=pe.lee.app.studio/pe.lee.feature.audiobook.AudiobookActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: pe.lee.app.studio/pe.lee.feature.audiobook.AudiobookActivity
+TotalTime: 3422
+WaitTime: 3426
+Complete
+
+a 0 0.1 
+FOTO a-0
+AudioPlaybackConfiguration piid:103 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+a 1 1.5 
+FOTO a-1
+AudioPlaybackConfiguration piid:103 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+a 2 2.5 
+FOTO a-2
+AudioPlaybackConfiguration piid:103 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+a 3 3.6 
+FOTO a-3
+AudioPlaybackConfiguration piid:103 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+a 4 4.7 
+FOTO a-4
+
+a 5 5.6 
+FOTO a-5
+
+a 6 6.5 
+FOTO a-6
+
+a 7 7.4 
+FOTO a-7
+
+a 8 8.3 
+FOTO a-8
+
+a 9 9.2 
+FOTO a-9
+
+a 10 10.1 
+FOTO a-10
+
+a 11 11.0 
+FOTO a-11
+
+b 0 0.1 
+FOTO b-0
+AudioPlaybackConfiguration piid:111 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+b 1 1.2 
+FOTO b-1
+AudioPlaybackConfiguration piid:111 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+b 2 2.1 
+FOTO b-2
+AudioPlaybackConfiguration piid:111 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+b 3 3.1 
+FOTO b-3
+AudioPlaybackConfiguration piid:111 deviceId:2 type:android.media.AudioTrack u/pid:10209/3672 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle
+b 4 4.0 
+FOTO b-4
+
+b 5 4.8 
+FOTO b-5
+
+b 6 5.7 
+FOTO b-6
+
+b 7 6.6 
+FOTO b-7
+
+b 8 7.5 
+FOTO b-8
+
+b 9 8.4 
+FOTO b-9
+
+b 10 9.3 
+FOTO b-10
+
+b 11 10.2 
+FOTO b-11
+
+12-29 00:17:34.558  3672  3703 D nativeloader: Load /data/app/~~ALF1RO8wFFByAG2YBqJ8qg==/pe.lee.app.studio-_yUifLaDwPZXG0js2jALaQ==/base.apk!/lib/x86_64/libsherpa-onnx-jni.so using ns clns-7 from class loader (caller=/data/app/~~ALF1RO8wFFByAG2YBqJ8qg==/pe.lee.app.studio-_yUifLaDwPZXG0js2jALaQ==/base.apk!classes23.dex): ok
+12-29 00:17:37.907  3672  3703 W AudioTrack: restartIfDisabled(16): releaseBuffer() track 0x72ec6585ee80 disabled due to previous underrun, restarting
+12-29 00:17:38.900  3672  3703 D AudioTrack: stop(16): called with 42480 frames delivered
+12-29 00:18:01.027  3672  3703 W AudioTrack: restartIfDisabled(17): releaseBuffer() track 0x72ec6586e320 disabled due to previous underrun, restarting
+12-29 00:18:02.081  3672  3703 D AudioTrack: stop(17): called with 37200 frames delivered
+
