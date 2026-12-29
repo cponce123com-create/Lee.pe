@@ -9,6 +9,7 @@ import pe.lee.app.data.repository.SettingsRepository.Store
 
 internal enum class Tool(val maximum: Int = 1, val initial: Int = 0) {
     SIMPLE,
+    REDUCE_MOTION,
     GUIDE,
     POSITION(90, 50),
     BAND(5, 2),
@@ -26,14 +27,20 @@ internal enum class Tool(val maximum: Int = 1, val initial: Int = 0) {
     IMMERSIVE,
 }
 
-internal class ReadingTools(private val settings: SettingsRepository) {
+internal class ReadingTools(private val settings: SettingsRepository, private val book: String? = null) {
     private val values = mutableStateMapOf<Tool, Int>()
     var open by mutableStateOf(false)
     var automatic by mutableStateOf(false)
 
+    private fun key(tool: Tool): String {
+        val base = "reader.tools.${tool.name}"
+        return if (book != null && (tool == Tool.SIMPLE || tool == Tool.GUIDE)) "$base:$book" else base
+    }
+
     init {
         for (tool in Tool.entries) {
-            values[tool] = settings.getInt(Store.LIBRARY, "reader.tools.${tool.name}", tool.initial).coerceIn(0, tool.maximum)
+            val legacy = settings.getInt(Store.LIBRARY, "reader.tools.${tool.name}", tool.initial)
+            values[tool] = settings.getInt(Store.LIBRARY, key(tool), legacy).coerceIn(0, tool.maximum)
         }
     }
 
@@ -42,7 +49,7 @@ internal class ReadingTools(private val settings: SettingsRepository) {
     operator fun set(tool: Tool, value: Int) {
         val bounded = value.coerceIn(0, tool.maximum)
         values[tool] = bounded
-        settings.apply(Store.LIBRARY) { putInt("reader.tools.${tool.name}", bounded) }
+        settings.apply(Store.LIBRARY) { putInt(key(tool), bounded) }
     }
 
     fun enabled(tool: Tool) = get(tool) == 1

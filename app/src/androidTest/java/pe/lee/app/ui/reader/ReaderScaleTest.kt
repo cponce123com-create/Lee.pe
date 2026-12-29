@@ -4,6 +4,9 @@ package pe.lee.app.ui.reader
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,8 +30,12 @@ class ReaderScaleTest {
         compose.onNodeWithContentDescription(context.getString(R.string.reader_larger)).performClick()
         val larger = context.getString(R.string.reader_font_size, 110)
         compose.onNodeWithText(larger).assertExists()
-        compose.onNodeWithContentDescription(larger).performSemanticsAction(SemanticsActions.SetProgress) { it(1.75f) }
-        compose.onNodeWithText(context.getString(R.string.reader_font_size, 175)).assertExists()
+        val slider = compose.onNodeWithContentDescription(context.getString(R.string.access_text_scale))
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, larger))
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1.75f) }
+        val updated = context.getString(R.string.reader_font_size, 175)
+        compose.onNodeWithText(updated).assertExists()
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, updated))
         compose.runOnIdle { assertEquals(1.75, prefs.value.fontSize) }
         compose.onNodeWithText(context.getString(R.string.reader_default_size)).performClick()
         compose.runOnIdle { assertEquals(1.0, prefs.value.fontSize) }
